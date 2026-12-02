@@ -16,3 +16,9 @@ export function slugify(s: string): string {
 export function soDigitos(s: string): string {
   return s.replace(/\D/g, "");
 }
+
+/** Número para o wa.me: só dígitos e com o código do Brasil (55) quando vier sem. */
+export function whatsappInternacional(s: string): string {
+  const d = soDigitos(s);
+  return d.length === 10 || d.length === 11 ? `55${d}` : d;
+}

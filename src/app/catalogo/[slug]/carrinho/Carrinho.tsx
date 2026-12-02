@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { brl } from "@/lib/format";
+import { brl, whatsappInternacional } from "@/lib/format";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
 
 export default function Carrinho({ slug, nomeLoja, whatsapp }: { slug: string; nomeLoja: string; whatsapp: string | null }) {
@@ -34,7 +34,7 @@ export default function Carrinho({ slug, nomeLoja, whatsapp }: { slug: string; n
     ...(total > 0 && !temPrecoFaltando ? [`Total: ${brl(total)}`] : []),
     ...(nome.trim() ? [`Nome: ${nome.trim()}`] : []),
   ].join("\n");
-  const link = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(texto)}` : null;
+  const link = whatsapp ? `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}` : null;
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-4">
