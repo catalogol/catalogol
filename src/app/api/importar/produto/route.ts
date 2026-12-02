@@ -3,6 +3,7 @@ import { clienteDoLojista } from "@/lib/supabase-token";
 import { baixaFoto, leAlbum } from "@/lib/yupoo/scrape";
 import { parseTitulo } from "@/lib/yupoo/parse-title";
 import { sobeFoto } from "@/lib/r2";
+import { ehFotoDeProduto } from "@/lib/yupoo/foto-valida";
 
 export const maxDuration = 60;
 
@@ -39,10 +40,13 @@ export async function POST(request: Request) {
     // Versão única no nome: as fotos têm cache de 1 ano, então reimportar não pode reusar o nome.
     const versao = Date.now().toString(36);
     const urls: string[] = [];
+    // Só sobem fotos do produto: tabelas de medidas e artes de fundo branco do fornecedor ficam de fora.
     for (let i = 0; i < album.fotos.length; i++) {
       const { dados: buf, tipo } = await baixaFoto(album.fotos[i], albumUrl);
+      if (!(await ehFotoDeProduto(buf))) continue;
       urls.push(await sobeFoto(`${lojaId}/${album.id}-${i + 1}-${versao}`, buf, tipo));
     }
+    if (urls.length === 0) return Response.json({ erro: "Álbum sem fotos do produto (só tabela de medidas)." }, { status: 422 });
 
     const p = parseTitulo(album.titulo);
     const { data: produto, error } = await db
