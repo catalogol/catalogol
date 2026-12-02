@@ -5,8 +5,9 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
+import { FAQ_PADRAO, TIPOS_RECEBE, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 
-type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string };
+type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[] };
 
 export default function Aparencia() {
   const router = useRouter();
@@ -18,9 +19,9 @@ export default function Aparencia() {
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
-    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor,recebe,faq").eq("dono_id", sessao.session.user.id).maybeSingle();
     if (!data) return router.replace("/painel");
-    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111" } as Estado);
+    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111", recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : FAQ_PADRAO } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export default function Aparencia() {
         cor_secundaria: e.cor_secundaria,
         banner_modo: e.banner_modo,
         header_cor: e.header_cor,
+        recebe: TIPOS_RECEBE.flatMap((t) => e.recebe.filter((r) => r.tipo === t.tipo).map((r) => ({ tipo: r.tipo, ...(r.texto?.trim() && r.texto.trim() !== t.texto ? { texto: r.texto.trim() } : {}) }))),
+        faq: e.faq.map((q) => ({ p: q.p.trim(), r: q.r.trim() })).filter((q) => q.p && q.r),
         banners: e.banners.map((b) => ({ url: b.url, ...(b.link?.trim() ? { link: b.link.trim() } : {}) })),
       })
       .eq("id", e.id);
@@ -141,6 +144,56 @@ export default function Aparencia() {
           </div>
         ))}
         <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
+      </section>
+
+
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
+        <h2 className="font-semibold">Como o cliente recebe</h2>
+        <p className="text-xs text-zinc-500">Marque o(s) tipo(s) de envio que a sua loja trabalha. Só os marcados aparecem na página inicial, na seção “Como você recebe”. Se não marcar nenhum, a seção fica escondida. Você pode editar o texto de cada um.</p>
+        {TIPOS_RECEBE.map((t) => {
+          const item = e.recebe.find((r) => r.tipo === t.tipo);
+          return (
+            <div key={t.tipo} className={`rounded-lg border p-3 ${item ? "border-zinc-900" : "border-zinc-200"}`}>
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={!!item}
+                  onChange={(ev) => setE({ ...e, recebe: ev.target.checked ? [...e.recebe, { tipo: t.tipo }] : e.recebe.filter((r) => r.tipo !== t.tipo) })}
+                />
+                {t.titulo}
+              </label>
+              {item && (
+                <textarea
+                  value={item.texto ?? t.texto}
+                  onChange={(ev) => setE({ ...e, recebe: e.recebe.map((r) => (r.tipo === t.tipo ? { ...r, texto: ev.target.value } : r)) })}
+                  rows={3}
+                  maxLength={300}
+                  className={`${campo} mt-2 text-sm`}
+                />
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
+        <h2 className="font-semibold">Perguntas frequentes</h2>
+        <p className="text-xs text-zinc-500">Aparecem no final da página inicial. Troque as respostas pelas da sua loja (prazo, pagamento, troca...). Se apagar todas, a seção fica escondida.</p>
+        {e.faq.map((q, i) => (
+          <div key={i} className="space-y-2 rounded-lg border border-zinc-200 p-3">
+            <input value={q.p} onChange={(ev) => setE({ ...e, faq: e.faq.map((x, k) => (k === i ? { ...x, p: ev.target.value } : x)) })} placeholder="Pergunta" maxLength={120} className={`${campo} font-semibold`} />
+            <textarea value={q.r} onChange={(ev) => setE({ ...e, faq: e.faq.map((x, k) => (k === i ? { ...x, r: ev.target.value } : x)) })} placeholder="Resposta" rows={3} maxLength={600} className={`${campo} text-sm`} />
+            <div className="flex gap-4 text-xs">
+              <button type="button" disabled={i === 0} onClick={() => { const f = [...e.faq]; [f[i - 1], f[i]] = [f[i], f[i - 1]]; setE({ ...e, faq: f }); }} className="underline disabled:opacity-30">Subir</button>
+              <button type="button" disabled={i === e.faq.length - 1} onClick={() => { const f = [...e.faq]; [f[i + 1], f[i]] = [f[i], f[i + 1]]; setE({ ...e, faq: f }); }} className="underline disabled:opacity-30">Descer</button>
+              <button type="button" onClick={() => setE({ ...e, faq: e.faq.filter((_, k) => k !== i) })} className="text-red-600 underline">Remover</button>
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setE({ ...e, faq: [...e.faq, { p: "", r: "" }] })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar pergunta</button>
+          <button type="button" onClick={() => setE({ ...e, faq: FAQ_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar perguntas sugeridas</button>
+        </div>
       </section>
 
       <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">

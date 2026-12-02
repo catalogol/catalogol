@@ -2,6 +2,7 @@ import { cache } from "react";
 import { supabasePublico } from "@/lib/supabase/public";
 import { achaTime, type Time } from "@/lib/times";
 import { slugify } from "@/lib/format";
+import type { ItemRecebe, PerguntaFaq } from "@/lib/padroes";
 
 export type Banner = { url: string; link?: string };
 export type Loja = {
@@ -17,6 +18,8 @@ export type Loja = {
   banners: Banner[];
   banner_modo: "contido" | "tela_cheia";
   header_cor: string;
+  recebe: ItemRecebe[];
+  faq: PerguntaFaq[] | null;
   personalizacao_ativa: boolean;
   personalizacao_valor: number;
 };
@@ -24,11 +27,11 @@ export type Loja = {
 export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
   const { data } = await supabasePublico()
     .from("lojas")
-    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,header_cor,personalizacao_ativa,personalizacao_valor")
+    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,header_cor,recebe,faq,personalizacao_ativa,personalizacao_valor")
     .eq("slug", slug)
     .maybeSingle();
   if (!data) return null;
-  return { ...data, banners: Array.isArray(data.banners) ? data.banners : [] } as Loja;
+  return { ...data, banners: Array.isArray(data.banners) ? data.banners : [], recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : null } as Loja;
 });
 
 export { textoSobre } from "@/lib/cores";

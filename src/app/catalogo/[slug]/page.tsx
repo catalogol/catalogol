@@ -7,6 +7,9 @@ import Carrossel from "./_c/Carrossel";
 import CartaoProduto, { type ProdutoCard } from "./_c/CartaoProduto";
 import CompreTime, { type GrupoTimes } from "./_c/CompreTime";
 import Vitrine from "./_c/Vitrine";
+import ComoRecebe from "./_c/ComoRecebe";
+import Faq from "./_c/Faq";
+import { FAQ_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
 const POR_PAGINA = 24;
@@ -123,6 +126,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
               Ver todas as camisas
             </Link>
           </div>
+          <ComoRecebe itens={loja.recebe} />
+          <Faq itens={loja.faq ?? FAQ_PADRAO} cor={cor} />
         </>
       )}
 
