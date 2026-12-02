@@ -53,20 +53,53 @@ export async function listaAlbuns(urlGaleria: string, pagina = 1): Promise<{ alb
   return { albuns, temMais: proxima && albuns.length > 0 };
 }
 
-/** Abre um álbum e devolve o título e as fotos em alta resolução. */
+const MINIATURAS = new Set(["small", "medium", "square", "thumb", "big"]);
+
+function idDaFoto(url: string): string | null {
+  const partes = new URL(url).pathname.split("/").filter(Boolean);
+  return partes.length >= 2 ? partes[partes.length - 2] : null;
+}
+
+function ehMiniatura(url: string): boolean {
+  const arquivo = new URL(url).pathname.split("/").pop() ?? "";
+  return MINIATURAS.has(arquivo.replace(/\.[a-z0-9]+$/i, ""));
+}
+
+/**
+ * Tira as fotos do HTML de um álbum: uma por foto (versão grande, sem miniaturas repetidas)
+ * e com a capa do álbum em primeiro, porque o fornecedor define como capa a foto da frente.
+ */
+export function extraiFotos(html: string, origem: string): { titulo: string; fotos: string[] } {
+  const $ = cheerio.load(html);
+  const titulo = ($(".showalbumheader__gallerytitle").first().text() || $("title").text().split("|")[0]).trim();
+
+  const porId = new Map<string, string>();
+  $(".showalbum__children img").each((_, el) => {
+    const src = absoluta($(el).attr("data-origin-src") || $(el).attr("data-src") || $(el).attr("src"), origem);
+    if (!src) return;
+    const id = idDaFoto(src);
+    if (!id) return;
+    const atual = porId.get(id);
+    if (!atual || (ehMiniatura(atual) && !ehMiniatura(src))) porId.set(id, src);
+  });
+
+  let fotos = [...porId.values()];
+  const capa = absoluta($('meta[property="og:image"]').attr("content"), origem);
+  const idCapa = capa ? idDaFoto(capa) : null;
+  if (idCapa && porId.has(idCapa)) {
+    const urlCapa = porId.get(idCapa)!;
+    fotos = [urlCapa, ...fotos.filter((f) => f !== urlCapa)];
+  }
+  return { titulo, fotos };
+}
+
+/** Abre um álbum e devolve o título e as fotos em alta resolução (capa primeiro). */
 export async function leAlbum(urlAlbum: string): Promise<AlbumCompleto> {
   const u = baseDe(urlAlbum);
   const id = u.pathname.match(/\/albums\/(\d+)/)?.[1];
   if (!id) throw new Error("Link de álbum inválido.");
   const html = await baixaHtml(u.toString());
-  const $ = cheerio.load(html);
-  const titulo = ($(".showalbumheader__gallerytitle").first().text() || $("title").text().split("|")[0]).trim();
-  const fotos: string[] = [];
-  $(".showalbum__children img, .image__imagewrap img").each((_, el) => {
-    const src = absoluta($(el).attr("data-origin-src") || $(el).attr("data-src") || $(el).attr("src"), u.origin);
-    if (src && !fotos.includes(src)) fotos.push(src);
-  });
-  return { id, titulo, fotos };
+  return { id, ...extraiFotos(html, u.origin) };
 }
 
 /** Baixa uma foto com o Referer certo. */
