@@ -15,12 +15,14 @@ export default function Painel() {
   const [loja, setLoja] = useState<Loja | null>(null);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [msg, setMsg] = useState("");
+  const [admin, setAdmin] = useState(false);
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
     const { data: l } = await db.from("lojas").select("id,slug,nome,cor_principal,whatsapp,ativa").eq("dono_id", sessao.session.user.id).maybeSingle();
     setLoja(l);
+    db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     if (l) {
       const { data: p } = await db.from("produtos").select("id,nome,categoria,preco,ativo").eq("loja_id", l.id).order("criado_em", { ascending: false }).limit(500);
       setProdutos(p ?? []);
@@ -91,7 +93,10 @@ export default function Painel() {
     <main className="mx-auto max-w-3xl space-y-8 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{loja.nome}</h1>
-        <button onClick={sair} className="text-sm text-zinc-600 underline">Sair</button>
+        <div className="flex gap-4">
+          {admin && <Link href="/admin" className="text-sm text-zinc-600 underline">Admin</Link>}
+          <button onClick={sair} className="text-sm text-zinc-600 underline">Sair</button>
+        </div>
       </header>
 
       <section className="rounded border p-4">
