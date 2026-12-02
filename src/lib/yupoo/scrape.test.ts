@@ -19,6 +19,16 @@ describe("extraiFotos", () => {
     expect(r.fotos[0]).toContain("/AAA/aaa111.jpg");
     expect(r.fotos).toHaveLength(2);
   });
+  it("usa a capa da lista quando a página não tem og:image", () => {
+    const semOg = html("AAA").replace(/<meta[^>]+>/, "");
+    const r = extraiFotos(semOg, "https://x.yupoo.com", "https://photo.yupoo.com/1/BBB/small.jpg");
+    expect(r.fotos[0]).toContain("/BBB/bbb222.jpg");
+    expect(r.capaAchada).toBe(true);
+  });
+  it("avisa quando não acha a capa", () => {
+    const semOg = html("AAA").replace(/<meta[^>]+>/, "");
+    expect(extraiFotos(semOg, "https://x.yupoo.com").capaAchada).toBe(false);
+  });
   it("lê o título", () => {
     expect(extraiFotos(html("AAA"), "https://x.yupoo.com").titulo).toContain("Vasco da Gama");
   });

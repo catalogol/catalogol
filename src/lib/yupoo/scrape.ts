@@ -5,7 +5,7 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 export type AlbumResumo = { id: string; titulo: string; url: string; capa: string | null };
-export type AlbumCompleto = { id: string; titulo: string; fotos: string[] };
+export type AlbumCompleto = { id: string; titulo: string; fotos: string[]; capaAchada: boolean };
 
 function baseDe(url: string): URL {
   const u = new URL(url);
@@ -69,7 +69,11 @@ function ehMiniatura(url: string): boolean {
  * Tira as fotos do HTML de um álbum: uma por foto (versão grande, sem miniaturas repetidas)
  * e com a capa do álbum em primeiro, porque o fornecedor define como capa a foto da frente.
  */
-export function extraiFotos(html: string, origem: string): { titulo: string; fotos: string[] } {
+export function extraiFotos(
+  html: string,
+  origem: string,
+  capaReserva?: string | null,
+): { titulo: string; fotos: string[]; capaAchada: boolean } {
   const $ = cheerio.load(html);
   const titulo = ($(".showalbumheader__gallerytitle").first().text() || $("title").text().split("|")[0]).trim();
 
@@ -84,22 +88,29 @@ export function extraiFotos(html: string, origem: string): { titulo: string; fot
   });
 
   let fotos = [...porId.values()];
-  const capa = absoluta($('meta[property="og:image"]').attr("content"), origem);
-  const idCapa = capa ? idDaFoto(capa) : null;
-  if (idCapa && porId.has(idCapa)) {
-    const urlCapa = porId.get(idCapa)!;
-    fotos = [urlCapa, ...fotos.filter((f) => f !== urlCapa)];
+  const candidatas = [$('meta[property="og:image"]').attr("content"), capaReserva ?? undefined]
+    .map((c) => absoluta(c, origem))
+    .filter((c): c is string => !!c);
+  let capaAchada = false;
+  for (const c of candidatas) {
+    const idCapa = idDaFoto(c);
+    if (idCapa && porId.has(idCapa)) {
+      const urlCapa = porId.get(idCapa)!;
+      fotos = [urlCapa, ...fotos.filter((f) => f !== urlCapa)];
+      capaAchada = true;
+      break;
+    }
   }
-  return { titulo, fotos };
+  return { titulo, fotos, capaAchada };
 }
 
 /** Abre um álbum e devolve o título e as fotos em alta resolução (capa primeiro). */
-export async function leAlbum(urlAlbum: string): Promise<AlbumCompleto> {
+export async function leAlbum(urlAlbum: string, capaReserva?: string | null): Promise<AlbumCompleto> {
   const u = baseDe(urlAlbum);
   const id = u.pathname.match(/\/albums\/(\d+)/)?.[1];
   if (!id) throw new Error("Link de álbum inválido.");
   const html = await baixaHtml(u.toString());
-  return { id, ...extraiFotos(html, u.origin) };
+  return { id, ...extraiFotos(html, u.origin, capaReserva) };
 }
 
 /** Baixa uma foto com o Referer certo. */

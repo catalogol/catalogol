@@ -85,10 +85,11 @@ export default function Importar() {
       const { ok, dados } = await chama("/api/importar/produto", {
         lojaId,
         albumUrl: a.url,
+        capa: a.capa,
         preco: preco > 0 ? preco : null,
       });
       feitos++;
-      setLog((l) => [`${ok ? "✓" : "✗"} ${a.previa.nome}${ok ? "" : ": " + dados.erro}`, ...l].slice(0, 200));
+      setLog((l) => [`${ok ? "✓" : "✗"} ${a.previa.nome}${ok ? (dados.capaAchada === false ? " (atenção: capa não encontrada, confira a foto da frente)" : "") : ": " + dados.erro}`, ...l].slice(0, 200));
       setMsg(`Importando ${feitos} de ${fila.length}...`);
       if (ok) setAlbuns((x) => x.map((y) => (y.id === a.id ? { ...y, jaImportado: true } : y)));
     }
