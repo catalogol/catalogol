@@ -113,13 +113,13 @@ export default function Aparencia() {
                 key={cor}
                 type="button"
                 onClick={() => setE({ ...e, header_cor: cor })}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.header_cor.toLowerCase() === cor ? "border-zinc-900 bg-zinc-50" : "border-zinc-300"}`}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.header_cor.toLowerCase() === cor ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-300"}`}
               >
                 <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />
                 {nome}
               </button>
             ))}
-            <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${["#111111", "#ffffff"].includes(e.header_cor.toLowerCase()) ? "border-zinc-300" : "border-zinc-900 bg-zinc-50"}`}>
+            <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${["#111111", "#ffffff"].includes(e.header_cor.toLowerCase()) ? "border-zinc-300" : "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15"}`}>
               Outra cor
               <input type="color" value={e.header_cor} onChange={(ev) => setE({ ...e, header_cor: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
             </label>
@@ -153,7 +153,7 @@ export default function Aparencia() {
         {TIPOS_RECEBE.map((t) => {
           const item = e.recebe.find((r) => r.tipo === t.tipo);
           return (
-            <div key={t.tipo} className={`rounded-lg border p-3 ${item ? "border-zinc-900" : "border-zinc-200"}`}>
+            <div key={t.tipo} className={`rounded-lg border p-3 ${item ? "border-[#0A5CFF] ring-2 ring-[#0A5CFF]/15" : "border-zinc-200"}`}>
               <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
                 <input
                   type="checkbox"
@@ -203,7 +203,7 @@ export default function Aparencia() {
             ["contido", "Pequeno", "Dentro da largura do site, com cantos arredondados."],
             ["tela_cheia", "Tela inteira", "Cobre a largura toda da tela, de ponta a ponta."],
           ] as const).map(([v, t, d]) => (
-            <label key={v} className={`cursor-pointer rounded-lg border p-3 ${e.banner_modo === v ? "border-zinc-900 bg-zinc-50" : "border-zinc-200"}`}>
+            <label key={v} className={`cursor-pointer rounded-lg border p-3 ${e.banner_modo === v ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-200"}`}>
               <input type="radio" name="banner_modo" checked={e.banner_modo === v} onChange={() => setE({ ...e, banner_modo: v })} className="mr-2" />
               <b>{t}</b>
               <span className="mt-1 block text-xs text-zinc-500">{d}</span>

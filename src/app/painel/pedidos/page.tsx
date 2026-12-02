@@ -44,7 +44,7 @@ export default function Pedidos() {
       <Titulo>Pedidos</Titulo>
       <div className="mb-3 flex flex-wrap gap-2">
         {(["todos", "novo", "atendido", "cancelado"] as const).map((f) => (
-          <button key={f} onClick={() => setFiltro(f)} className={`rounded-full border px-3 py-1 text-sm ${filtro === f ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white"}`}>
+          <button key={f} onClick={() => setFiltro(f)} className={`rounded-full border px-3 py-1 text-sm ${filtro === f ? "border-transparent p-btn-primario" : "border-zinc-300 bg-white"}`}>
             {f === "todos" ? "Todos" : ROTULO[f]} ({f === "todos" ? lista.length : lista.filter((p) => p.status === f).length})
           </button>
         ))}

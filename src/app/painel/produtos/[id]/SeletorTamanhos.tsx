@@ -37,7 +37,7 @@ export default function SeletorTamanhos({ valor, onChange }: { valor: string; on
         key={t}
         onClick={() => alterna(t)}
         aria-pressed={on}
-        className={`min-w-12 rounded-lg border px-3 py-2 text-sm font-semibold transition ${on ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500"}`}
+        className={`min-w-12 rounded-lg border px-3 py-2 text-sm font-semibold transition ${on ? "border-transparent p-btn-primario" : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500"}`}
       >
         {t}
       </button>

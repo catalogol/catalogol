@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "./LojaContext";
-import { card, Selo, Titulo } from "./ui";
+import { btnPreto, card, Selo, Titulo } from "./ui";
 
 type Pedido = { id: string; numero: number | null; total: number | null; status: string; cliente_nome: string | null; criado_em: string };
 
@@ -42,64 +42,97 @@ export default function Inicio() {
   ];
   const faltam = passos.filter((p) => !p.ok);
 
-  return (
-    <div className="space-y-5">
-      <Titulo>Olá, {loja.nome}</Titulo>
+  const feitos = passos.length - faltam.length;
+  const hora = new Date().getHours();
+  const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metrica rotulo="Pedidos (7 dias)" valor={String(ult7.length)} />
-        <Metrica rotulo="Valor (7 dias)" valor={brl(soma(ult7))} />
-        <Metrica rotulo="Pedidos (30 dias)" valor={String(validos.length)} />
-        <Metrica rotulo="Produtos no ar" valor={`${prod.ativos} de ${prod.total}`} />
+  return (
+    <div className="space-y-6">
+      <Titulo sub="Resumo da sua loja nos últimos dias." acoes={<Link href="/painel/produtos/importar" className={btnPreto}>+ Importar produtos</Link>}>
+        {saudacao}, <span className="p-texto-marca">{loja.nome}</span>
+      </Titulo>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Metrica rotulo="Pedidos (7 dias)" valor={String(ult7.length)} icone="M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" />
+        <Metrica rotulo="Valor (7 dias)" valor={brl(soma(ult7))} icone="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.5 9.5 11 12 11.5s5 1.2 5 4S14.8 20 12 20s-5-.8-5-3" destaque />
+        <Metrica rotulo="Pedidos (30 dias)" valor={String(validos.length)} icone="M3 17l6-6 4 4 8-8M15 7h6v6" />
+        <Metrica rotulo="Produtos no ar" valor={`${prod.ativos} de ${prod.total}`} icone="M20 7l-8-4-8 4v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" />
       </div>
 
       {faltam.length > 0 && (
         <section className={card}>
-          <h2 className="mb-1 font-semibold">Falta pouco para sua loja ficar completa</h2>
-          <p className="mb-3 text-sm text-zinc-500">{passos.length - faltam.length} de {passos.length} passos feitos</p>
-          <ul className="space-y-1.5 text-sm">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">Falta pouco para sua loja ficar completa</h2>
+              <p className="mt-0.5 text-sm text-zinc-500">{feitos} de {passos.length} passos feitos</p>
+            </div>
+            <span className="text-2xl font-extrabold p-texto-marca">{Math.round((feitos / passos.length) * 100)}%</span>
+          </div>
+          <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF] transition-all" style={{ width: `${(feitos / passos.length) * 100}%` }} />
+          </div>
+          <ul className="space-y-1 text-sm">
             {passos.map((p) => (
-              <li key={p.texto} className="flex items-center gap-2">
-                <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${p.ok ? "bg-emerald-600 text-white" : "border border-zinc-300"}`}>{p.ok ? "✓" : ""}</span>
-                {p.ok ? <span className="text-zinc-400 line-through">{p.texto}</span> : <Link href={p.href} className="font-medium underline">{p.texto}</Link>}
+              <li key={p.texto}>
+                {p.ok ? (
+                  <span className="flex items-center gap-3 rounded-xl px-2 py-2 text-zinc-400">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-xs text-white">✓</span>
+                    <span className="line-through">{p.texto}</span>
+                  </span>
+                ) : (
+                  <Link href={p.href} className="group flex items-center gap-3 rounded-xl px-2 py-2 font-semibold hover:bg-blue-50/70">
+                    <span className="h-5 w-5 rounded-full border-2 border-zinc-300 group-hover:border-[#0A5CFF]" />
+                    {p.texto}
+                    <span className="ml-auto text-[#0A5CFF] opacity-0 transition group-hover:opacity-100">→</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className={card}>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Pedidos recentes {novos > 0 && <Selo cor="amarelo">{novos} novo(s)</Selo>}</h2>
-          <Link href="/painel/pedidos" className="text-sm underline">Ver todos</Link>
-        </div>
-        {pedidos.length === 0 ? (
-          <p className="text-sm text-zinc-500">Quando um cliente enviar um pedido pelo WhatsApp, ele aparece aqui.</p>
-        ) : (
-          <ul className="divide-y divide-zinc-100 text-sm">
-            {pedidos.slice(0, 5).map((p) => (
-              <li key={p.id} className="flex items-center justify-between py-2">
-                <span>#{p.numero} · {p.cliente_nome || "Cliente"} <span className="text-zinc-400">· {new Date(p.criado_em).toLocaleDateString("pt-BR")}</span></span>
-                <span className="font-semibold">{brl(p.total)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <section className={`${card} lg:col-span-3`}>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-bold">Pedidos recentes {novos > 0 && <Selo cor="azul">{novos} novo(s)</Selo>}</h2>
+            <Link href="/painel/pedidos" className="text-sm font-semibold text-[#0A5CFF] hover:underline">Ver todos</Link>
+          </div>
+          {pedidos.length === 0 ? (
+            <p className="rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500">Quando um cliente enviar um pedido pelo WhatsApp, ele aparece aqui.</p>
+          ) : (
+            <ul className="divide-y divide-zinc-100 text-sm">
+              {pedidos.slice(0, 5).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+                  <span className="min-w-0 truncate"><b className="font-semibold">#{p.numero}</b> · {p.cliente_nome || "Cliente"} <span className="text-zinc-400">· {new Date(p.criado_em).toLocaleDateString("pt-BR")}</span></span>
+                  <span className="shrink-0 font-bold">{brl(p.total)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className={card}>
-        <p className="text-sm text-zinc-500">Link do seu catálogo</p>
-        <Link href={`/catalogo/${loja.slug}`} target="_blank" className="font-semibold underline">catalogol.vercel.app/catalogo/{loja.slug}</Link>
-      </section>
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A5CFF] to-[#00B8FF] p-5 text-white shadow-sm lg:col-span-2">
+          <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/cubo-branco.svg" alt="" className="absolute -bottom-4 -right-3 h-32 w-auto opacity-20" />
+          <p className="relative text-sm font-medium text-white/80">Link do seu catálogo</p>
+          <Link href={`/catalogo/${loja.slug}`} target="_blank" className="relative mt-1 block break-all text-lg font-extrabold leading-snug hover:underline">catalogol.vercel.app/catalogo/{loja.slug}</Link>
+          <p className="relative mt-3 text-sm text-white/80">Compartilhe no Instagram e no WhatsApp para começar a receber pedidos.</p>
+        </section>
+      </div>
     </div>
   );
 }
 
-function Metrica({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Metrica({ rotulo, valor, icone, destaque }: { rotulo: string; valor: string; icone: string; destaque?: boolean }) {
   return (
-    <div className={card}>
-      <p className="text-xs text-zinc-500">{rotulo}</p>
-      <p className="mt-1 text-xl font-bold">{valor}</p>
+    <div className={`${card} relative overflow-hidden`}>
+      <span className={`grid h-10 w-10 place-items-center rounded-xl ${destaque ? "bg-gradient-to-br from-[#0A5CFF] to-[#00B8FF] text-white shadow-md shadow-blue-500/30" : "bg-blue-50 text-[#0A5CFF]"}`}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={icone} /></svg>
+      </span>
+      <p className="mt-3 text-xs font-semibold text-zinc-500">{rotulo}</p>
+      <p className="mt-0.5 text-2xl font-extrabold tracking-tight">{valor}</p>
     </div>
   );
 }

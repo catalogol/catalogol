@@ -23,7 +23,7 @@ const MENU = [
 
 function Icone({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   );
@@ -72,17 +72,29 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     router.replace("/entrar");
   }
 
-  if (estado === "carregando") return <div className="painel grid place-items-center text-sm text-zinc-500">Carregando...</div>;
+  if (estado === "carregando")
+    return (
+      <div className="painel grid place-items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo/cubo.svg" alt="" className="h-14 w-auto animate-pulse" />
+      </div>
+    );
 
   if (estado === "sem-loja" || !loja) {
+    const f = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px]";
     return (
       <div className="painel grid place-items-center p-4">
-        <form onSubmit={criaLoja} className="w-full max-w-md space-y-3 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-bold">Crie sua loja</h1>
-          <input name="nome" required placeholder="Nome da loja" className="w-full rounded-lg border border-zinc-300 p-3" />
-          <input name="slug" placeholder="Endereço (ex.: minhaloja)" className="w-full rounded-lg border border-zinc-300 p-3" />
-          <input name="whatsapp" required placeholder="WhatsApp com DDD (ex.: 21999999999)" className="w-full rounded-lg border border-zinc-300 p-3" />
-          <button className="w-full rounded-lg bg-zinc-900 p-3 font-semibold text-white">Criar loja</button>
+        <form onSubmit={criaLoja} className="p-entra w-full max-w-md space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-8 shadow-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/cubo.svg" alt="" className="h-12 w-auto" />
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Crie sua loja</h1>
+            <p className="mt-1 text-sm text-zinc-500">Leva menos de um minuto. Depois é só importar seus produtos.</p>
+          </div>
+          <input name="nome" required placeholder="Nome da loja" className={f} />
+          <input name="slug" placeholder="Endereço (ex.: minhaloja)" className={f} />
+          <input name="whatsapp" required placeholder="WhatsApp com DDD (ex.: 21999999999)" className={f} />
+          <button className="p-btn-primario w-full rounded-xl p-3.5 font-semibold">Criar loja</button>
           {msg && <p className="text-sm text-red-600">{msg}</p>}
         </form>
       </div>
@@ -90,78 +102,126 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }
 
   const ativo = (href: string) => (href === "/painel" ? caminho === "/painel" : caminho.startsWith(href));
+  const inicial = (loja.nome || "?").trim().charAt(0).toUpperCase();
   const nav = (
-    <nav className="flex flex-col gap-0.5 p-3">
-      {MENU.map((m) => (
-        <div key={m.href}>
-          <Link href={m.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${ativo(m.href) && !m.href.endsWith("/produtos") ? "bg-white text-zinc-900 shadow-sm" : m.href.endsWith("/produtos") && caminho.startsWith("/painel/produtos") ? "text-zinc-900" : "text-zinc-600 hover:bg-zinc-200/70"}`}>
-            <Icone d={m.icone} />
-            {m.rotulo}
-          </Link>
-          {m.href.endsWith("/produtos") && caminho.startsWith("/painel/produtos") && (
-            <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-zinc-300 pl-3">
-              {SUB_PRODUTOS.map((s) => {
-                const sub = SUB_PRODUTOS.slice(1).some((x) => caminho.startsWith(x.href));
-                const on = s.href === "/painel/produtos" ? !sub : caminho.startsWith(s.href);
-                return (
-                  <Link key={s.href} href={s.href} className={`rounded-lg px-3 py-1.5 text-sm ${on ? "bg-white font-medium text-zinc-900 shadow-sm" : "text-zinc-600 hover:bg-zinc-200/70"}`}>
-                    {s.rotulo}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ))}
+    <nav className="flex flex-col gap-1 px-3 py-2">
+      {MENU.map((m) => {
+        const ehProdutos = m.href.endsWith("/produtos");
+        const on = ativo(m.href);
+        return (
+          <div key={m.href}>
+            <Link href={m.href} className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${on && !ehProdutos ? "p-menu-ativo" : on && ehProdutos ? "bg-white/10 text-white" : "text-sky-100/70 hover:bg-white/8 hover:text-white"}`}>
+              <Icone d={m.icone} />
+              {m.rotulo}
+            </Link>
+            {ehProdutos && on && (
+              <div className="ml-[1.35rem] mt-1 mb-1 flex flex-col gap-0.5 border-l border-white/15 pl-3">
+                {SUB_PRODUTOS.map((sp) => {
+                  const sub = SUB_PRODUTOS.slice(1).some((x) => caminho.startsWith(x.href));
+                  const marcado = sp.href === "/painel/produtos" ? !sub : caminho.startsWith(sp.href);
+                  return (
+                    <Link key={sp.href} href={sp.href} className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${marcado ? "p-menu-ativo" : "text-sky-100/65 hover:bg-white/8 hover:text-white"}`}>
+                      {sp.rotulo}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </nav>
+  );
+
+  const rodape = (
+    <div className="mt-auto space-y-2 p-3">
+      <div className="flex items-center gap-3 rounded-xl bg-white/8 p-3 ring-1 ring-white/10">
+        {loja.logo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={loja.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5" />
+        ) : (
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#0A5CFF] to-[#00B8FF] text-sm font-extrabold text-white">{inicial}</span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-white">{loja.nome}</p>
+          <p className="truncate text-xs text-sky-100/60">{email}</p>
+        </div>
+      </div>
+      <div className="flex gap-2 text-[13px] font-semibold">
+        {admin && <Link href="/admin" className="flex-1 rounded-lg px-3 py-2 text-center text-sky-100/75 ring-1 ring-white/10 hover:bg-white/8 hover:text-white">Admin</Link>}
+        <button onClick={sair} className="flex-1 rounded-lg px-3 py-2 text-sky-100/75 ring-1 ring-white/10 hover:bg-white/8 hover:text-white">Sair</button>
+      </div>
+    </div>
+  );
+
+  const marca = (
+    <div className="flex items-center gap-2.5 px-5 pb-3 pt-5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="h-[18px] w-auto" />
+    </div>
   );
 
   return (
     <LojaCtx.Provider value={{ loja, email, db, recarrega: carrega }}>
       <div className="painel flex">
         {/* menu lateral (desktop) */}
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-100 md:flex">
-          <div className="flex items-center gap-2 px-5 py-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-7 w-auto" />
-          </div>
+        <aside className="p-lateral sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
+          {marca}
+          <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
           {nav}
-          <div className="mt-auto space-y-1 border-t border-zinc-200 p-3 text-sm">
-            {admin && <Link href="/admin" className="block rounded-lg px-3 py-2 text-zinc-600 hover:bg-zinc-200/70">Admin da plataforma</Link>}
-            <button onClick={sair} className="block w-full rounded-lg px-3 py-2 text-left text-zinc-600 hover:bg-zinc-200/70">Sair</button>
-          </div>
+          {rodape}
         </aside>
 
         <div className="min-w-0 flex-1">
           {/* barra superior */}
-          <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-200 bg-zinc-900 px-4 py-2.5 text-white">
-            <button className="md:hidden" aria-label="Menu" onClick={() => setAberto(true)}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-200/70 bg-white/80 px-4 py-3 backdrop-blur-md sm:px-6">
+            <button className="grid h-9 w-9 place-items-center rounded-lg border border-zinc-200 bg-white md:hidden" aria-label="Menu" onClick={() => setAberto(true)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
-            <span className="font-semibold">{loja.nome}</span>
-            {!loja.ativa && <span className="rounded bg-red-500 px-2 py-0.5 text-xs">Loja desativada</span>}
-            <Link href={`/catalogo/${loja.slug}`} target="_blank" className="ml-auto rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20">
-              Ver loja ↗
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-zinc-900">{loja.nome}</p>
+              <p className="hidden truncate text-xs text-zinc-500 sm:block">catalogol.vercel.app/catalogo/{loja.slug}</p>
+            </div>
+            {!loja.ativa && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>}
+            <Link href={`/catalogo/${loja.slug}`} target="_blank" className="p-btn-primario ml-auto inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
+              Ver loja
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </Link>
           </header>
 
           {/* menu lateral (celular) */}
           {aberto && (
             <div className="fixed inset-0 z-40 md:hidden">
-              <div className="absolute inset-0 bg-black/40" onClick={() => setAberto(false)} />
-              <div className="absolute left-0 top-0 flex h-full w-64 flex-col bg-zinc-100 shadow-xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <div className="px-5 py-4"><img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-7 w-auto" /></div>
+              <div className="absolute inset-0 bg-[#060d22]/60 backdrop-blur-sm" onClick={() => setAberto(false)} />
+              <div className="p-lateral absolute left-0 top-0 flex h-full w-72 flex-col shadow-xl">
+                {marca}
+                <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
                 {nav}
-                <div className="mt-auto space-y-1 border-t border-zinc-200 p-3 text-sm">
-                  {admin && <Link href="/admin" className="block rounded-lg px-3 py-2 text-zinc-600">Admin da plataforma</Link>}
-                  <button onClick={sair} className="block w-full rounded-lg px-3 py-2 text-left text-zinc-600">Sair</button>
-                </div>
+                {rodape}
               </div>
             </div>
           )}
 
-          <main className="mx-auto max-w-5xl p-4 sm:p-6">{children}</main>
+          <main key={caminho} className="p-entra mx-auto max-w-5xl p-4 pb-28 sm:p-8 md:pb-8">{children}</main>
+
+          {/* barra de abas (celular), estilo iOS com ícones de contorno */}
+          <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/80 bg-white/85 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+            <ul className="mx-auto flex max-w-lg items-stretch justify-around px-2 pt-1.5 pb-1.5">
+              {MENU.map((m) => {
+                const on = ativo(m.href);
+                return (
+                  <li key={m.href} className="flex-1">
+                    <Link href={m.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold transition ${on ? "text-[#0A5CFF]" : "text-zinc-400"}`}>
+                      <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={m.icone} /></svg>
+                      {m.rotulo}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         </div>
       </div>
     </LojaCtx.Provider>

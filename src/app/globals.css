@@ -38,10 +38,77 @@ body {
 .faixa-rolante { display: flex; width: max-content; animation: faixa 30s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .faixa-rolante { animation: none; } }
 
-/* Painel do lojista: sempre claro, fundo cinza como no Shopify. */
+/* Painel do lojista: identidade Catalogol (azul #0A5CFF -> ciano #00D4FF, navy profundo). */
+.painel, .ui-marca {
+  --color-zinc-50: #f7f9fe;
+  --color-zinc-100: #eef3fb;
+  --color-zinc-200: #e1e8f5;
+  --color-zinc-300: #cbd5e8;
+  --color-zinc-400: #94a3c4;
+  --color-zinc-500: #5b6b8c;
+  --color-zinc-600: #46567a;
+  --color-zinc-700: #2f3e63;
+  --color-zinc-800: #1b2850;
+  --color-zinc-900: #0b1735;
+  --color-zinc-950: #060d22;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.8rem;
+  --radius-xl: 1.05rem;
+  --shadow-sm: 0 1px 2px rgb(10 30 80 / 0.05), 0 6px 20px -8px rgb(10 60 160 / 0.14);
+  --shadow-xl: 0 20px 50px -12px rgb(7 16 42 / 0.35);
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
 .painel {
-  background: #f1f1f1;
-  color: #171717;
+  background: #f3f6fc;
+  background-image: radial-gradient(900px 380px at 85% -80px, rgb(10 92 255 / 0.08), transparent 70%);
+  background-repeat: no-repeat;
+  color: #0b1735;
   color-scheme: light;
   min-height: 100vh;
 }
+.painel h1, .painel h2, .painel h3 { letter-spacing: -0.02em; }
+.painel input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
+.painel select,
+.painel textarea {
+  border-radius: 0.75rem;
+  border-color: #d5deef;
+  background-color: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.painel input:focus, .painel select:focus, .painel textarea:focus {
+  outline: none;
+  border-color: #0a5cff;
+  box-shadow: 0 0 0 4px rgb(10 92 255 / 0.14);
+}
+.painel input[type="checkbox"], .painel input[type="radio"] { accent-color: #0a5cff; }
+.painel ::selection { background: rgb(10 92 255 / 0.2); }
+.painel table th { font-weight: 600; }
+
+/* componentes do painel */
+.p-btn-primario {
+  background-image: linear-gradient(135deg, #0a5cff 0%, #0a8cff 55%, #00b8ff 100%);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgb(10 92 255 / 0.55);
+  transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.p-btn-primario:hover:not(:disabled) { filter: brightness(1.07); box-shadow: 0 8px 20px -6px rgb(10 92 255 / 0.65); }
+.p-btn-primario:active:not(:disabled) { transform: translateY(1px); }
+.p-texto-marca {
+  background-image: linear-gradient(90deg, #0a5cff, #00b8ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.p-menu-ativo {
+  background-image: linear-gradient(135deg, rgb(10 92 255 / 0.95), rgb(0 160 255 / 0.9));
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgb(10 92 255 / 0.8);
+}
+.p-lateral {
+  background: radial-gradient(420px 260px at 0% 0%, rgb(10 92 255 / 0.35), transparent 70%), linear-gradient(180deg, #08112b 0%, #0a1a45 100%);
+}
+@keyframes p-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.p-entra { animation: p-entra 0.3s ease both; }
+@media (prefers-reduced-motion: reduce) { .p-entra { animation: none; } }

@@ -173,14 +173,14 @@ export default function Importar() {
 
       <div className="flex gap-2">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link do Yupoo (https://...yupoo.com/albums)" className="flex-1 rounded border p-3" />
-        <button disabled={!url || !lojaId || ocupado} onClick={() => carrega(1)} className="rounded bg-zinc-900 px-4 font-semibold text-white disabled:opacity-50">
+        <button disabled={!url || !lojaId || ocupado} onClick={() => carrega(1)} className="p-btn-primario rounded-xl px-5 font-semibold disabled:opacity-50">
           Carregar
         </button>
         <button disabled={!url || !lojaId || fase === "lendo" || fase === "importando" || ocupado} onClick={varreTudo} className="rounded bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50">
           Puxar todos os produtos
         </button>
       </div>
-      <fieldset disabled={fase === "importando"} className="rounded border bg-white p-3 text-sm">
+      <fieldset disabled={fase === "importando"} className="rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm shadow-sm">
         <legend className="px-1 font-semibold">O que você quer puxar?</legend>
         <label className="flex cursor-pointer items-start gap-2 py-1">
           <input type="radio" name="escopo" checked={escopo === "esportivo"} onChange={() => setEscopo("esportivo")} className="mt-1" />
@@ -195,26 +195,26 @@ export default function Importar() {
       {msg && <p className="text-sm text-zinc-700">{msg}</p>}
 
       {(fase === "lendo" || fase === "importando") && (
-        <div className="rounded border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 text-sm text-zinc-900">
           {fase === "importando" && (
             <div className="mb-2">
               <div className="mb-1 flex justify-between font-medium">
                 <span>Importando {progresso.feitos + progresso.falhas} de {progresso.total}</span>
                 <span>{progresso.falhas > 0 ? `${progresso.falhas} com erro` : ""}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded bg-emerald-200">
+              <div className="h-2 overflow-hidden rounded bg-blue-100">
                 <div className="h-full bg-emerald-600 transition-all" style={{ width: `${progresso.total ? ((progresso.feitos + progresso.falhas) / progresso.total) * 100 : 0}%` }} />
               </div>
               <p className="mt-2 text-xs">Deixe esta aba aberta até terminar.</p>
             </div>
           )}
-          <button onClick={() => (parar.current = true)} className="rounded border border-emerald-700 px-3 py-1.5 font-semibold">Parar</button>
+          <button onClick={() => (parar.current = true)} className="rounded border border-zinc-300 px-3 py-1.5 font-semibold">Parar</button>
         </div>
       )}
 
       {fase === "pronto" && todos && todos.some((a) => !a.jaImportado && entra(a)) && (
-        <section className="space-y-3 rounded border border-emerald-300 bg-emerald-50 p-4">
-          <p className="text-sm text-emerald-900">
+        <section className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
+          <p className="text-sm text-zinc-900">
             Vou importar <b>{todos.filter((a) => !a.jaImportado && entra(a)).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -225,7 +225,7 @@ export default function Importar() {
               </label>
             ))}
           </div>
-          <button onClick={importaTodos} className="rounded bg-emerald-700 px-5 py-3 font-semibold text-white">
+          <button onClick={importaTodos} className="p-btn-primario rounded-xl px-5 py-3 font-semibold">
             Importar {todos.filter((a) => !a.jaImportado && entra(a)).length} produtos agora
           </button>
         </section>
@@ -233,7 +233,7 @@ export default function Importar() {
 
       {albuns.length > 0 && (
         <>
-          <section className="rounded border p-4">
+          <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-semibold">Preço de venda por categoria (R$)</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {categorias.map((c) => (
@@ -244,7 +244,7 @@ export default function Importar() {
                     value={precos[c] ?? ""}
                     onChange={(e) => setPrecos({ ...precos, [c]: e.target.value })}
                     placeholder="0,00"
-                    className="mt-1 w-full rounded border p-2"
+                    className="mt-1 w-full rounded-xl border border-zinc-300 p-2"
                   />
                 </label>
               ))}
@@ -252,20 +252,20 @@ export default function Importar() {
           </section>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={marcaNovos} className="rounded border px-3 py-2 text-sm">Marcar todos os novos</button>
-            <button disabled={ocupado || marcados.size === 0} onClick={importa} className="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button onClick={marcaNovos} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm">Marcar todos os novos</button>
+            <button disabled={ocupado || marcados.size === 0} onClick={importa} className="p-btn-primario rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               Importar {marcados.size} selecionados
             </button>
             <span className="ml-auto flex gap-2 text-sm">
-              <button disabled={pagina <= 1 || ocupado} onClick={() => carrega(pagina - 1)} className="rounded border px-3 py-2 disabled:opacity-40">Anterior</button>
+              <button disabled={pagina <= 1 || ocupado} onClick={() => carrega(pagina - 1)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 disabled:opacity-40">Anterior</button>
               <span className="py-2">Página {pagina}</span>
-              <button disabled={!temMais || ocupado} onClick={() => carrega(pagina + 1)} className="rounded border px-3 py-2 disabled:opacity-40">Próxima</button>
+              <button disabled={!temMais || ocupado} onClick={() => carrega(pagina + 1)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 disabled:opacity-40">Próxima</button>
             </span>
           </div>
 
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {albuns.map((a) => (
-              <li key={a.id} className={`rounded border p-2 text-xs ${a.jaImportado ? "opacity-50" : ""}`}>
+              <li key={a.id} className={`rounded-xl border border-zinc-200 bg-white p-2 text-xs ${a.jaImportado ? "opacity-50" : ""}`}>
                 <label className="block cursor-pointer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {a.capa && <img src={a.capa} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = "none")} className="mb-2 aspect-square w-full rounded object-cover" />}
@@ -280,7 +280,7 @@ export default function Importar() {
       )}
 
       {log.length > 0 && (
-        <pre className="max-h-64 overflow-auto rounded bg-zinc-100 p-3 text-xs">{log.join("\n")}</pre>
+        <pre className="max-h-64 overflow-auto rounded-xl bg-zinc-100 p-3 text-xs">{log.join("\n")}</pre>
       )}
     </div>
   );

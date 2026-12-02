@@ -42,14 +42,14 @@ export default function Entrar() {
   const campo = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#0A5CFF] focus:ring-4 focus:ring-[#0A5CFF]/15";
 
   return (
-    <main className="grid min-h-screen bg-white text-zinc-900 lg:grid-cols-2" style={{ colorScheme: "light" }}>
+    <main className="ui-marca grid min-h-screen bg-white text-zinc-900 lg:grid-cols-2" style={{ colorScheme: "light" }}>
       {/* lado da marca */}
       <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#031a4d] via-[#0a3fa8] to-[#020b24] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#0A5CFF]/30 blur-3xl" />
         <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-[#00D4FF]/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/catalogol-logo-branco.svg" alt="Catalogol" className="h-11 w-auto" />
+          <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="h-9 w-auto" />
         </div>
 
         <div className="relative max-w-md space-y-6">
@@ -82,7 +82,7 @@ export default function Entrar() {
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-9 w-auto" />
+            <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-7 w-auto" />
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight">{entrar ? "Bem-vindo de volta" : "Crie sua conta"}</h1>

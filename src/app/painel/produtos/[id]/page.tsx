@@ -169,7 +169,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
                       <div className="relative aspect-square overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={x.url} alt="" className="h-full w-full object-cover" />
-                        {i === 0 && <span className="absolute left-1 top-1 rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] text-white">Capa</span>}
+                        {i === 0 && <span className="p-btn-primario absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold">Capa</span>}
                       </div>
                       <div className="flex justify-between text-xs">
                         <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 disabled:opacity-30">←</button>
