@@ -49,8 +49,9 @@ export async function listaAlbuns(urlGaleria: string, pagina = 1): Promise<{ alb
       capa: absoluta(img.attr("data-origin-src") || img.attr("data-src") || img.attr("src"), u.origin),
     });
   });
-  const proxima = $(`.pagination a[href*="page=${pagina + 1}"]`).length > 0;
-  return { albuns, temMais: proxima && albuns.length > 0 };
+  // A paginação do Yupoo só mostra uma janela de páginas, então o link "page=N+1" nem sempre existe.
+  // Enquanto a página trouxer álbuns, assumimos que pode haver mais; quem chama para quando vier vazia ou repetida.
+  return { albuns, temMais: albuns.length > 0 };
 }
 
 const MINIATURAS = new Set(["small", "medium", "square", "thumb", "big"]);

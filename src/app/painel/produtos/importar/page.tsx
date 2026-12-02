@@ -77,7 +77,7 @@ export default function Importar() {
     setTodos(null);
     const achados: Album[] = [];
     const vistos = new Set<string>();
-    for (let p = 1; p <= 300 && !parar.current; p++) {
+    for (let p = 1; p <= 500 && !parar.current; p++) {
       setMsg(`Lendo o Yupoo... página ${p} (${achados.length} álbuns até agora)`);
       const { ok, dados } = await chama("/api/importar/albuns", { lojaId, url, pagina: p });
       if (!ok) {
@@ -85,8 +85,9 @@ export default function Importar() {
         if (achados.length === 0) return setFase("parado");
         break;
       }
-      for (const a of dados.albuns as Album[]) if (!vistos.has(a.id)) { vistos.add(a.id); achados.push(a); }
-      if (!dados.temMais) break;
+      let novos = 0;
+      for (const a of dados.albuns as Album[]) if (!vistos.has(a.id)) { vistos.add(a.id); achados.push(a); novos++; }
+      if (!dados.temMais || novos === 0) break;
     }
     setTodos(achados);
     setAlbuns([]);
