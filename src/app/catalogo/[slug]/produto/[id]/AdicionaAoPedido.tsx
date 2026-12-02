@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { brl } from "@/lib/format";
+import { sugereTamanho } from "@/lib/tamanhos";
 
 export type ItemPedido = { id: string; nome: string; preco: number | null; tamanho: string; qtd: number; foto?: string; personalizacao?: string };
 
@@ -40,6 +41,9 @@ export default function AdicionaAoPedido({
   const [nome, setNome] = useState("");
   const [numero, setNumero] = useState("");
   const [aviso, setAviso] = useState("");
+  const [prov, setProv] = useState(false);
+  const [altura, setAltura] = useState("");
+  const [peso, setPeso] = useState("");
   const [feito, setFeito] = useState(false);
   const [fav, setFav] = useState(false);
   const chaveFav = `catalogol:fav:${slug}`;
@@ -49,6 +53,8 @@ export default function AdicionaAoPedido({
       setFav((JSON.parse(localStorage.getItem(chaveFav) ?? "[]") as string[]).includes(produto.id));
     } catch {}
   }, [chaveFav, produto.id]);
+
+  const sugerido = peso ? sugereTamanho(tamanhos, Number(peso), altura ? Number(altura) : undefined) : null;
 
   function favorita() {
     try {
@@ -87,7 +93,11 @@ export default function AdicionaAoPedido({
     <div className="space-y-5">
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <p className="font-bold">Tamanho <span className="text-red-600">*</span></p>
+          <p className="font-bold">{tamanho ? `Tamanho: ${tamanho}` : <>Tamanho <span className="text-red-600">*</span></>}</p>
+          <button type="button" onClick={() => setProv(!prov)} className="flex items-center gap-1.5 text-sm font-bold" style={{ color: cor }}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 15l12-12 6 6-12 12zM7 11l2 2M10 8l2 2M13 5l2 2" /></svg>
+            Provador virtual
+          </button>
         </div>
         <div className="flex flex-wrap gap-2">
           {tamanhos.map((t) => {
@@ -99,6 +109,21 @@ export default function AdicionaAoPedido({
             );
           })}
         </div>
+        {prov && (
+          <div className="mt-3 space-y-3 rounded-xl bg-zinc-100 p-4">
+            <p className="text-sm text-zinc-600">Preencha peso (e altura) pra ver a sugestão</p>
+            <div className="grid grid-cols-2 gap-3">
+              <input value={altura} onChange={(e) => setAltura(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="Altura cm" inputMode="numeric" className="rounded-xl border border-zinc-300 bg-white p-3 text-sm" />
+              <input value={peso} onChange={(e) => setPeso(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="Peso kg" inputMode="numeric" className="rounded-xl border border-zinc-300 bg-white p-3 text-sm" />
+            </div>
+            {sugerido && (
+              <p className="text-sm">
+                Seu tamanho ideal: <b style={{ color: cor }}>{sugerido}</b> —{" "}
+                <button type="button" className="font-bold underline" style={{ color: cor }} onClick={() => { setTamanho(sugerido); setFeito(false); setAviso(""); }}>selecionar</button>
+              </p>
+            )}
+          </div>
+        )}
         {aviso && <p className="mt-2 text-sm font-medium text-red-600">{aviso}</p>}
       </div>
 

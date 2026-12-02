@@ -18,6 +18,7 @@ export default function AlterarValores() {
   const [prods, setProds] = useState<P[]>([]);
   const [modo, setModo] = useState<"definir" | "reajuste">("definir");
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [antigos, setAntigos] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
@@ -66,28 +67,51 @@ export default function AlterarValores() {
     return { cat, qtd: mapa.get(cat)!.length, min: precos.length ? Math.min(...precos) : null, max: precos.length ? Math.max(...precos) : null };
   });
 
+  const descontoPrevia = (l: Linha) => {
+    const de = num(antigos[l.cat] ?? "");
+    const por = temPreco(l) ? num(vals[l.cat]) : l.min != null && l.min === l.max ? l.min : NaN;
+    return Number.isFinite(de) && Number.isFinite(por) && de > por && por > 0 ? Math.round((1 - por / de) * 100) : 0;
+  };
   const num = (s: string) => Number(s.replace(",", "."));
-  const preenchidas = linhas.filter((l) => (vals[l.cat] ?? "").trim() !== "");
+  const preenchidas = linhas.filter((l) => (vals[l.cat] ?? "").trim() !== "" || (modo === "definir" && (antigos[l.cat] ?? "").trim() !== ""));
+  const temPreco = (l: Linha) => (vals[l.cat] ?? "").trim() !== "";
+  const temAntigo = (l: Linha) => modo === "definir" && (antigos[l.cat] ?? "").trim() !== "";
 
   async function aplica() {
     if (preenchidas.length === 0) return setMsg("Preencha o valor de pelo menos uma categoria.");
     for (const l of preenchidas) {
-      const n = num(vals[l.cat]);
-      if (!Number.isFinite(n) || (modo === "definir" && n < 0)) return setMsg(`Valor inválido em ${l.cat}.`);
+      if (temPreco(l)) {
+        const n = num(vals[l.cat]);
+        if (!Number.isFinite(n) || (modo === "definir" && n < 0)) return setMsg(`Valor inválido em ${l.cat}.`);
+      }
+      if (temAntigo(l)) {
+        const a = num(antigos[l.cat]);
+        if (!Number.isFinite(a) || a < 0) return setMsg(`Valor "de" inválido em ${l.cat}.`);
+      }
     }
     const total = preenchidas.reduce((s, l) => s + l.qtd, 0);
-    const resumo = preenchidas.map((l) => `${l.cat}: ${modo === "definir" ? brl(num(vals[l.cat])) : `${num(vals[l.cat]) > 0 ? "+" : ""}${num(vals[l.cat])}%`}`).join("\n");
+    const resumo = preenchidas
+      .map((l) => {
+        const partes = [];
+        if (temPreco(l)) partes.push(modo === "definir" ? brl(num(vals[l.cat])) : `${num(vals[l.cat]) > 0 ? "+" : ""}${num(vals[l.cat])}%`);
+        if (temAntigo(l)) partes.push(num(antigos[l.cat]) === 0 ? "sem preço riscado" : `de ${brl(num(antigos[l.cat]))} (riscado)`);
+        return `${l.cat}: ${partes.join(" · ")}`;
+      })
+      .join("\n");
     if (!confirm(`Alterar o preço de ${total} produto(s)?\n\n${resumo}`)) return;
     setOcupado(true);
     setMsg("Salvando...");
     try {
       for (const l of preenchidas) {
-        const n = num(vals[l.cat]);
+        const n = temPreco(l) ? num(vals[l.cat]) : 0;
         const alvo = mapa.get(l.cat)!;
         if (modo === "definir") {
           const ids = alvo.map((p) => p.id);
+          const campos: Record<string, number | null> = {};
+          if (temPreco(l)) campos.preco = n;
+          if (temAntigo(l)) campos.preco_antigo = num(antigos[l.cat]) === 0 ? null : num(antigos[l.cat]);
           for (let i = 0; i < ids.length; i += 100) {
-            const { error } = await db.from("produtos").update({ preco: n }).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+            const { error } = await db.from("produtos").update(campos).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
             if (error) throw new Error(error.message);
           }
         } else {
@@ -104,6 +128,7 @@ export default function AlterarValores() {
         }
       }
       setVals({});
+      setAntigos({});
       await publicaAgora();
       setMsg("Preços atualizados e já visíveis no catálogo.");
       await carrega();
@@ -116,7 +141,7 @@ export default function AlterarValores() {
   return (
     <div className="max-w-2xl space-y-4">
       <Titulo>Alterar valores</Titulo>
-      <p className="text-sm text-zinc-600">Defina o preço de cada categoria de uma vez. Só as categorias que você preencher serão alteradas.</p>
+      <p className="text-sm text-zinc-600">Defina o preço de cada categoria de uma vez. Só as categorias que você preencher serão alteradas. Em “De (riscado)” coloque o valor de simulação: o catálogo mostra o preço riscado e o selo de desconto calculado. Use 0 para remover o riscado.</p>
 
       <section className={`${card} space-y-3`}>
         <div className="flex items-center justify-between gap-3">
@@ -141,7 +166,7 @@ export default function AlterarValores() {
 
       <div className="inline-flex rounded-lg border border-zinc-300 bg-white p-0.5 text-sm">
         {(["definir", "reajuste"] as const).map((m) => (
-          <button key={m} onClick={() => { setModo(m); setVals({}); }} className={`rounded-md px-3 py-1.5 font-medium ${modo === m ? "bg-zinc-900 text-white" : ""}`}>
+          <button key={m} onClick={() => { setModo(m); setVals({}); setAntigos({}); }} className={`rounded-md px-3 py-1.5 font-medium ${modo === m ? "bg-zinc-900 text-white" : ""}`}>
             {m === "definir" ? "Definir preço" : "Reajustar em %"}
           </button>
         ))}
@@ -158,9 +183,18 @@ export default function AlterarValores() {
                   {l.qtd} produto(s) · {l.min == null ? "sem preço" : l.min === l.max ? `hoje ${brl(l.min)}` : `hoje de ${brl(l.min)} a ${brl(l.max)}`}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-zinc-500">{modo === "definir" ? "R$" : "%"}</span>
-                <input className={`${campo} !w-28 text-right`} inputMode="decimal" placeholder={modo === "definir" ? "129,90" : "10"} value={vals[l.cat] ?? ""} onChange={(e) => setVals({ ...vals, [l.cat]: e.target.value })} />
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {modo === "definir" && (
+                  <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+                    De (riscado)
+                    <input className={`${campo} !w-24 text-right`} inputMode="decimal" placeholder="199,90" value={antigos[l.cat] ?? ""} onChange={(e) => setAntigos({ ...antigos, [l.cat]: e.target.value })} />
+                  </label>
+                )}
+                <label className="flex items-center gap-1.5 text-sm text-zinc-500">
+                  {modo === "definir" ? "Por R$" : "%"}
+                  <input className={`${campo} !w-24 text-right`} inputMode="decimal" placeholder={modo === "definir" ? "129,90" : "10"} value={vals[l.cat] ?? ""} onChange={(e) => setVals({ ...vals, [l.cat]: e.target.value })} />
+                </label>
+                {modo === "definir" && descontoPrevia(l) > 0 && <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">-{descontoPrevia(l)}% OFF</span>}
               </div>
             </li>
           ))}
