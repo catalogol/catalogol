@@ -16,4 +16,7 @@ describe("sugereTamanho", () => {
   it("altura alta sobe um tamanho", () => expect(sugereTamanho(pt, 62, 190)).toBe("G"));
   it("peso inválido não sugere", () => expect(sugereTamanho(pt, 10)).toBeNull());
   it("traduz lista em inglês", () => expect(expandeTamanhos("S, M, L, XL, XXL, 3XL, 4XL")).toEqual(["P", "M", "G", "GG", "2GG", "3G", "4G"]));
+  it("aceita travessão longo na faixa", () => {
+    expect(expandeTamanhos("S–3XL")).toEqual(["P", "M", "G", "GG", "2GG", "3G"]);
+  });
 });

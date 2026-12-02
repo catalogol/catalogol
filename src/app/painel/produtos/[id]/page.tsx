@@ -1,4 +1,5 @@
 "use client";
+import SeletorTamanhos from "./SeletorTamanhos";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -144,9 +145,9 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
                 <input list="cats" className={`${campo} mt-1`} value={f.categoria} onChange={(e) => set("categoria", e.target.value)} placeholder="Torcedor" />
                 <datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
               </label>
-              <label className="block text-sm font-medium sm:col-span-2">Tamanhos
-                <input className={`${campo} mt-1`} value={f.tamanhos} onChange={(e) => set("tamanhos", e.target.value)} placeholder="P, M, G, GG, 2GG, 3G, 4G ou S-4XL" />
-              </label>
+              <div className="block text-sm font-medium sm:col-span-2">Tamanhos disponíveis
+                <SeletorTamanhos valor={f.tamanhos} onChange={(v) => set("tamanhos", v)} />
+              </div>
             </div>
           </section>
 

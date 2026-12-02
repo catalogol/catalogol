@@ -13,8 +13,9 @@ export function expandeTamanhos(faixa: string | null): string[] {
   return expandeBruto(faixa).map(tamanhoEmPortugues);
 }
 
-function expandeBruto(faixa: string | null): string[] {
-  if (!faixa || !faixa.trim()) return ["P", "M", "G", "GG"];
+function expandeBruto(bruto: string | null): string[] {
+  if (!bruto || !bruto.trim()) return ["P", "M", "G", "GG"];
+  const faixa = bruto.replace(/[–—]/g, "-"); // o fornecedor escreve "S–4XL" com travessão longo
   if (/[,;/ ]/.test(faixa.trim())) return faixa.split(/[,;/ ]+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
   const m = faixa.toUpperCase().match(/^([A-Z0-9]+)-([A-Z0-9]+)$/);
   if (!m) return [faixa];
