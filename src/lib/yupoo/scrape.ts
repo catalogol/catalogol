@@ -1,0 +1,78 @@
+import * as cheerio from "cheerio";
+
+// O Yupoo só entrega as fotos com o Referer do próprio site, por isso tudo passa por aqui.
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+export type AlbumResumo = { id: string; titulo: string; url: string; capa: string | null };
+export type AlbumCompleto = { id: string; titulo: string; fotos: string[] };
+
+function baseDe(url: string): URL {
+  const u = new URL(url);
+  if (!u.hostname.endsWith(".yupoo.com")) throw new Error("O link precisa ser de um Yupoo (…yupoo.com).");
+  return u;
+}
+
+async function baixaHtml(url: string): Promise<string> {
+  const origem = baseDe(url).origin;
+  const r = await fetch(url, { headers: { "User-Agent": UA, Referer: origem + "/" }, cache: "no-store" });
+  if (!r.ok) throw new Error(`Yupoo respondeu ${r.status} em ${url}`);
+  return r.text();
+}
+
+function absoluta(src: string | undefined, base: string): string | null {
+  if (!src) return null;
+  if (src.startsWith("//")) return "https:" + src;
+  if (src.startsWith("http")) return src;
+  return new URL(src, base).toString();
+}
+
+/** Lista os álbuns de uma página da galeria (ex.: …/albums?tab=gallery&page=2). */
+export async function listaAlbuns(urlGaleria: string, pagina = 1): Promise<{ albuns: AlbumResumo[]; temMais: boolean }> {
+  const u = baseDe(urlGaleria);
+  u.pathname = "/albums";
+  u.searchParams.set("tab", "gallery");
+  u.searchParams.set("page", String(pagina));
+  const html = await baixaHtml(u.toString());
+  const $ = cheerio.load(html);
+  const albuns: AlbumResumo[] = [];
+  $("a.album__main").each((_, el) => {
+    const href = $(el).attr("href") ?? "";
+    const id = href.match(/\/albums\/(\d+)/)?.[1];
+    if (!id) return;
+    const img = $(el).find("img").first();
+    const titulo = ($(el).attr("title") || img.attr("alt") || $(el).text()).trim();
+    albuns.push({
+      id,
+      titulo,
+      url: absoluta(href, u.origin) as string,
+      capa: absoluta(img.attr("data-origin-src") || img.attr("data-src") || img.attr("src"), u.origin),
+    });
+  });
+  const proxima = $(`.pagination a[href*="page=${pagina + 1}"]`).length > 0;
+  return { albuns, temMais: proxima && albuns.length > 0 };
+}
+
+/** Abre um álbum e devolve o título e as fotos em alta resolução. */
+export async function leAlbum(urlAlbum: string): Promise<AlbumCompleto> {
+  const u = baseDe(urlAlbum);
+  const id = u.pathname.match(/\/albums\/(\d+)/)?.[1];
+  if (!id) throw new Error("Link de álbum inválido.");
+  const html = await baixaHtml(u.toString());
+  const $ = cheerio.load(html);
+  const titulo = ($(".showalbumheader__gallerytitle").first().text() || $("title").text().split("|")[0]).trim();
+  const fotos: string[] = [];
+  $(".showalbum__children img, .image__imagewrap img").each((_, el) => {
+    const src = absoluta($(el).attr("data-origin-src") || $(el).attr("data-src") || $(el).attr("src"), u.origin);
+    if (src && !fotos.includes(src)) fotos.push(src);
+  });
+  return { id, titulo, fotos };
+}
+
+/** Baixa uma foto com o Referer certo. */
+export async function baixaFoto(urlFoto: string, referer: string): Promise<{ dados: Buffer; tipo: string }> {
+  const r = await fetch(urlFoto, { headers: { "User-Agent": UA, Referer: referer }, cache: "no-store" });
+  if (!r.ok) throw new Error(`Foto bloqueada (${r.status}): ${urlFoto}`);
+  const tipo = r.headers.get("content-type") || "image/jpeg";
+  return { dados: Buffer.from(await r.arrayBuffer()), tipo };
+}
