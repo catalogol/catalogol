@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 type Props = { slug: string; nome: string; logo: string | null; slogan: string | null; cor: string };
 
-export default function Cabecalho({ slug, nome, logo, slogan, cor }: Props) {
+export default function Cabecalho({ slug, nome, logo, cor }: Props) {
   const router = useRouter();
   const [busca, setBusca] = useState(false);
   const [q, setQ] = useState("");
@@ -44,14 +44,13 @@ export default function Cabecalho({ slug, nome, logo, slogan, cor }: Props) {
           </button>
         </div>
         <Link href={`/catalogo/${slug}`} className="flex items-center gap-3">
-          {logo && (
+          {logo ? (
+            // Com logotipo, mostra só a logo. Sem ela, só o nome da loja, até o lojista enviar a logotipo.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt={nome} className="h-11 w-auto max-w-[120px] object-contain" />
-          )}
-          <span className="text-left leading-tight">
+            <img src={logo} alt={nome} className="h-12 w-auto max-w-[200px] object-contain" />
+          ) : (
             <span className="block text-lg font-extrabold tracking-tight">{nome}</span>
-            {slogan && <span className="block text-[11px] font-semibold" style={{ color: cor }}>{slogan}</span>}
-          </span>
+          )}
         </Link>
         <div className="flex justify-end">
           <Link href={`/catalogo/${slug}/carrinho`} aria-label="Meu pedido" className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-100">
