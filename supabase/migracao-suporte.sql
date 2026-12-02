@@ -56,3 +56,8 @@ begin
 end $$;
 drop trigger if exists chamado_msg_trg on public.chamado_mensagens;
 create trigger chamado_msg_trg after insert on public.chamado_mensagens for each row execute function public.chamado_nova_msg();
+
+-- Permissões da API (sem isso dá "permission denied for table chamados")
+grant select, insert, update on public.chamados to authenticated;
+grant select, insert on public.chamado_mensagens to authenticated;
+grant all on public.chamados, public.chamado_mensagens to service_role;
