@@ -10,6 +10,9 @@ describe("ehArtigoEsportivo", () => {
     expect(ehArtigoEsportivo("Barcelona 26/27 Third Away Shorts S-4XL")).toBe(true);
     expect(ehArtigoEsportivo("Flamengo 26/27 Home")).toBe(true);
   });
+  it("agasalhos de marca entram", () => {
+    expect(ehArtigoEsportivo("NK 26/27 Royal Blue Full-Zip Hooded Windbreaker Jacket S–3XL")).toBe(true);
+  });
   it("roupas casuais não são", () => {
     expect(ehArtigoEsportivo("NK Dark Grey Cargo Sports Shorts")).toBe(false);
     expect(ehArtigoEsportivo("JB Royal Blue And White Mesh Basketball Shorts")).toBe(false);
