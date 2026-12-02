@@ -6,15 +6,25 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { enviaImagem } from "@/lib/imagem";
 import { achaTime } from "@/lib/times";
 import { slugify } from "@/lib/format";
+import { AvisoProvider, useMsg } from "../../painel/Aviso";
+import { card } from "../../painel/ui";
 
 type Item = { nome: string; chave: string; qtd: number; img: string | null; temPadrao: boolean };
 
 export default function AdminEscudos() {
+  return (
+    <AvisoProvider>
+      <EscudosInterno />
+    </AvisoProvider>
+  );
+}
+
+function EscudosInterno() {
   const router = useRouter();
   const db = supabaseBrowser();
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [itens, setItens] = useState<Item[]>([]);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [soFaltando, setSoFaltando] = useState(true);
 
   const carrega = useCallback(async () => {
@@ -58,34 +68,39 @@ export default function AdminEscudos() {
     }
   }
 
-  if (estado === "carregando") return <main className="p-6">Carregando...</main>;
-  if (estado === "negado") return <main className="p-6">Acesso restrito.</main>;
+  if (estado === "carregando")
+    return (
+      <div className="painel grid place-items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo/cubo.svg" alt="" className="h-14 w-auto animate-pulse" />
+      </div>
+    );
+  if (estado === "negado") return <div className="painel p-6">Acesso restrito.</div>;
   const lista = soFaltando ? itens.filter((i) => !i.img) : itens;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+    <div className="painel"><main className="p-entra mx-auto max-w-3xl space-y-4 p-4 sm:p-8">
       <div className="flex items-center justify-between">
-        <Link href="/admin" className="text-sm underline">← Admin</Link>
+        <Link href="/admin" className="rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold shadow-sm ring-1 ring-zinc-200 hover:bg-zinc-50">← Admin</Link>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={soFaltando} onChange={(e) => setSoFaltando(e.target.checked)} /> Só os sem escudo</label>
       </div>
-      <h1 className="text-2xl font-bold">Escudos dos times</h1>
-      <p className="text-sm text-neutral-400">Times que aparecem nos produtos das lojas. Envie o escudo uma vez e ele vale para todos os catálogos. Use PNG com fundo transparente, de preferência quadrado.</p>
-      {msg && <p className="text-sm text-neutral-300">{msg}</p>}
-      <ul className="divide-y divide-neutral-800">
+      <h1 className="text-2xl font-extrabold tracking-tight">Escudos dos times</h1>
+      <p className="text-sm text-zinc-500">Times que aparecem nos produtos das lojas. Envie o escudo uma vez e ele vale para todos os catálogos. Use PNG com fundo transparente, de preferência quadrado.</p>
+            <ul className={`${card} divide-y divide-zinc-100 !py-2`}>
         {lista.map((i) => (
           <li key={i.chave} className="flex items-center gap-3 py-3">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
-              {i.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={i.img} alt={i.nome} className="h-full w-full object-contain p-2" /> : <span className="text-xs text-neutral-500">sem</span>}
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-white">
+              {i.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={i.img} alt={i.nome} className="h-full w-full object-contain p-2" /> : <span className="text-xs text-zinc-500">sem</span>}
             </span>
             <div className="flex-1">
-              <div className="font-medium">{i.nome}</div>
-              <div className="text-xs text-neutral-400">{i.qtd} produto(s){i.temPadrao ? " · escudo padrão" : ""}</div>
+              <div className="font-semibold">{i.nome}</div>
+              <div className="text-xs text-zinc-500">{i.qtd} produto(s){i.temPadrao ? " · escudo padrão" : ""}</div>
             </div>
             <input type="file" accept="image/png,image/jpeg,image/webp" className="w-48 text-xs" onChange={(e) => { sobe(i, e.target.files?.[0]); e.target.value = ""; }} />
           </li>
         ))}
-        {lista.length === 0 && <li className="py-6 text-neutral-400">Todos os times já têm escudo.</li>}
+        {lista.length === 0 && <li className="py-6 text-center text-zinc-500">Todos os times já têm escudo.</li>}
       </ul>
-    </main>
+    </main></div>
   );
 }

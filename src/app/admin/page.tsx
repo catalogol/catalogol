@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { AvisoProvider, useMsg } from "../painel/Aviso";
+import { btn, btnPreto, card, Selo } from "../painel/ui";
 
 type Loja = {
   id: string;
@@ -20,12 +22,20 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const dataBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export default function Admin() {
+  return (
+    <AvisoProvider>
+      <AdminInterno />
+    </AvisoProvider>
+  );
+}
+
+function AdminInterno() {
   const router = useRouter();
   const db = supabaseBrowser();
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [busca, setBusca] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
@@ -69,41 +79,57 @@ export default function Admin() {
     return { total: lojas.length, ativas, vencidas };
   }, [lojas]);
 
-  if (estado === "carregando") return <main className="p-6">Carregando...</main>;
-  if (estado === "negado")
+  const casca = (children: React.ReactNode) => (
+    <div className="painel">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-[18px] w-auto" />
+          <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
+          <nav className="ml-auto flex gap-2 text-sm font-semibold">
+            <Link href="/admin/escudos" className={btn}>Escudos</Link>
+            <Link href="/painel" className={btn}>Meu painel</Link>
+          </nav>
+        </div>
+      </header>
+      <main className="p-entra mx-auto max-w-4xl p-4 sm:p-8">{children}</main>
+    </div>
+  );
+
+  if (estado === "carregando")
     return (
-      <main className="mx-auto max-w-md p-6">
-        <h1 className="text-xl font-bold">Acesso restrito</h1>
-        <p className="mt-2 text-neutral-400">Esta área é só para o administrador do Catalogol.</p>
-        <Link href="/painel" className="mt-4 inline-block underline">
-          Ir para o meu painel
-        </Link>
-      </main>
+      <div className="painel grid place-items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo/cubo.svg" alt="" className="h-14 w-auto animate-pulse" />
+      </div>
+    );
+  if (estado === "negado")
+    return casca(
+      <div className={card}>
+        <h1 className="text-xl font-extrabold">Acesso restrito</h1>
+        <p className="mt-2 text-sm text-zinc-500">Esta área é só para o administrador do Catalogol.</p>
+        <Link href="/painel" className={`${btnPreto} mt-4 inline-block`}>Ir para o meu painel</Link>
+      </div>,
     );
 
-  return (
-    <main className="mx-auto max-w-4xl p-4 sm:p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Admin Catalogol</h1>
-        <div className="flex gap-4">
-          <Link href="/admin/escudos" className="text-sm underline">
-            Escudos
-          </Link>
-          <Link href="/painel" className="text-sm underline">
-            Meu painel
-          </Link>
-        </div>
+  return casca(
+    <>
+      <div className="mb-6">
+        <h1 className="text-2xl font-extrabold tracking-tight">Lojas da plataforma</h1>
+        <p className="mt-1 text-sm text-zinc-500">Planos, vencimentos e status de cada cliente.</p>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         {[
           ["Lojas", resumo.total],
           ["Ativas", resumo.ativas],
           ["Vencidas", resumo.vencidas],
-        ].map(([rotulo, valor]) => (
-          <div key={rotulo} className="rounded-lg border border-neutral-700 p-3">
-            <div className="text-xs text-neutral-400">{rotulo}</div>
-            <div className="text-2xl font-bold">{valor}</div>
+        ].map(([rotulo, valor], i) => (
+          <div key={rotulo} className={`${card} !p-4`}>
+            <div className="text-xs font-semibold text-zinc-500">{rotulo}</div>
+            <div className={`mt-1 text-2xl font-extrabold ${i === 2 && resumo.vencidas > 0 ? "text-red-600" : ""}`}>{valor}</div>
           </div>
         ))}
       </div>
@@ -112,60 +138,57 @@ export default function Admin() {
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
         placeholder="Buscar por nome ou endereço"
-        className="mt-4 w-full rounded-lg border border-neutral-600 bg-transparent p-3"
+        className="mt-5 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm"
       />
-      {msg && <p className="mt-2 text-sm text-neutral-400">{msg}</p>}
+      {msg && <p className="mt-2 text-sm text-zinc-500">{msg}</p>}
 
       <ul className="mt-4 space-y-3">
         {filtradas.map((l) => {
           const vencida = !!l.pago_ate && l.pago_ate < hoje();
           return (
-            <li key={l.id} className="rounded-lg border border-neutral-700 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-semibold">{l.nome}</div>
-                  <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-sm text-green-500 underline">
+            <li key={l.id} className={card}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold">{l.nome}</div>
+                  <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-sm font-semibold text-[#0A5CFF] hover:underline">
                     /catalogo/{l.slug}
                   </Link>
-                  <div className="text-xs text-neutral-400">
+                  <div className="mt-0.5 text-xs text-zinc-500">
                     {l.produtos?.[0]?.count ?? 0} produtos · WhatsApp {l.whatsapp || "—"} · criada em {dataBr(l.criado_em)}
                   </div>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs ${l.ativa ? "bg-green-900 text-green-200" : "bg-red-900 text-red-200"}`}>
-                  {l.ativa ? "Ativa" : "Desligada"}
-                </span>
+                <div className="flex gap-1.5">
+                  {vencida && <Selo cor="vermelho">Vencida</Selo>}
+                  <Selo cor={l.ativa ? "verde" : "cinza"}>{l.ativa ? "Ativa" : "Desligada"}</Selo>
+                </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                <select
-                  value={l.plano}
-                  onChange={(e) => atualiza(l.id, { plano: e.target.value as Loja["plano"] })}
-                  className="rounded border border-neutral-600 bg-neutral-900 p-2"
-                >
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 text-sm">
+                <select value={l.plano} onChange={(e) => atualiza(l.id, { plano: e.target.value as Loja["plano"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
                   <option value="mensal">Mensal</option>
                   <option value="anual">Anual</option>
                 </select>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 font-semibold text-zinc-600">
                   Pago até
                   <input
                     type="date"
                     defaultValue={l.pago_ate ?? ""}
                     onBlur={(e) => e.target.value !== (l.pago_ate ?? "") && atualiza(l.id, { pago_ate: e.target.value || null })}
-                    className={`rounded border bg-neutral-900 p-2 ${vencida ? "border-red-500" : "border-neutral-600"}`}
+                    className={`rounded-xl border bg-white px-3 py-2 ${vencida ? "!border-red-400" : "border-zinc-300"}`}
                   />
                 </label>
-                <button onClick={() => renova(l)} className="rounded bg-green-700 px-3 py-2 font-medium">
+                <button onClick={() => renova(l)} className={btnPreto}>
                   Renovar {l.plano === "anual" ? "+12 meses" : "+1 mês"}
                 </button>
-                <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className="rounded border border-neutral-600 px-3 py-2">
+                <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn}>
                   {l.ativa ? "Desligar" : "Ligar"}
                 </button>
               </div>
             </li>
           );
         })}
-        {filtradas.length === 0 && <li className="text-neutral-400">Nenhuma loja encontrada.</li>}
+        {filtradas.length === 0 && <li className="rounded-2xl bg-white p-6 text-center text-sm text-zinc-500">Nenhuma loja encontrada.</li>}
       </ul>
-    </main>
+    </>,
   );
 }
