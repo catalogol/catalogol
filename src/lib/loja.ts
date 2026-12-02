@@ -15,12 +15,14 @@ export type Loja = {
   slogan: string | null;
   aviso: string | null;
   banners: Banner[];
+  personalizacao_ativa: boolean;
+  personalizacao_valor: number;
 };
 
 export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
   const { data } = await supabasePublico()
     .from("lojas")
-    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners")
+    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,personalizacao_ativa,personalizacao_valor")
     .eq("slug", slug)
     .maybeSingle();
   if (!data) return null;

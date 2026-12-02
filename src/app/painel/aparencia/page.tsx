@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { enviaImagem } from "@/lib/imagem";
+import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 
 type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[] };
@@ -54,7 +55,8 @@ export default function Aparencia() {
         banners: e.banners.map((b) => ({ url: b.url, ...(b.link?.trim() ? { link: b.link.trim() } : {}) })),
       })
       .eq("id", e.id);
-    setMsg(error ? error.message : "Salvo! O catálogo atualiza em até 1 minuto.");
+    if (!error) await publicaAgora();
+    setMsg(error ? error.message : "Salvo! Já está visível no seu catálogo.");
   }
 
   if (!e) return <main className="p-6">Carregando...</main>;

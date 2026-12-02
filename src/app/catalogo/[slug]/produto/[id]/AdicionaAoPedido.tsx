@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { brl } from "@/lib/format";
 
 export type ItemPedido = { id: string; nome: string; preco: number | null; tamanho: string; qtd: number; foto?: string; personalizacao?: string };
 
@@ -24,11 +25,14 @@ export default function AdicionaAoPedido({
   produto,
   tamanhos,
   cor,
+  personalizacao: valorPers,
 }: {
   slug: string;
   produto: { id: string; nome: string; preco: number | null; foto?: string };
   tamanhos: string[];
   cor: string;
+  /** null = loja não oferece personalização; número = valor adicional (0 = grátis) */
+  personalizacao: number | null;
 }) {
   const [tamanho, setTamanho] = useState("");
   const [qtd, setQtd] = useState(1);
@@ -62,7 +66,8 @@ export default function AdicionaAoPedido({
       return;
     }
     setAviso("");
-    const personalizacao = pers && (nome.trim() || numero.trim()) ? [nome.trim() && `Nome: ${nome.trim()}`, numero.trim() && `Nº ${numero.trim()}`].filter(Boolean).join(" · ") : undefined;
+    const preenchida = valorPers != null && pers && (nome.trim() !== "" || numero.trim() !== "");
+    const personalizacao = preenchida ? [nome.trim() && `Nome: ${nome.trim()}`, numero.trim() && `Nº ${numero.trim()}`].filter(Boolean).join(" · ") : undefined;
     const chave = `catalogol:pedido:${slug}`;
     let itens: ItemPedido[] = [];
     try {
@@ -70,7 +75,7 @@ export default function AdicionaAoPedido({
     } catch {}
     const existente = itens.find((i) => i.id === produto.id && i.tamanho === tamanho && i.personalizacao === personalizacao);
     if (existente) existente.qtd += qtd;
-    else itens.push({ ...produto, tamanho, qtd, ...(personalizacao ? { personalizacao } : {}) });
+    else itens.push({ ...produto, preco: produto.preco != null && personalizacao ? produto.preco + (valorPers ?? 0) : produto.preco, tamanho, qtd, ...(personalizacao ? { personalizacao } : {}) });
     try {
       localStorage.setItem(chave, JSON.stringify(itens));
       window.dispatchEvent(new Event("catalogol:pedido"));
@@ -97,19 +102,21 @@ export default function AdicionaAoPedido({
         {aviso && <p className="mt-2 text-sm font-medium text-red-600">{aviso}</p>}
       </div>
 
-      <div className="rounded-xl border border-zinc-200">
-        <button type="button" onClick={() => setPers(!pers)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-bold">
-          <span>✎ Personalizar (nome/número)</span>
-          <span>{pers ? "−" : "+"}</span>
-        </button>
-        {pers && (
-          <div className="grid grid-cols-3 gap-2 border-t border-zinc-100 p-4">
-            <input value={nome} onChange={(e) => setNome(e.target.value.slice(0, 14))} placeholder="Nome" className="col-span-2 rounded-lg border border-zinc-300 p-2.5 text-sm" />
-            <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="Nº" inputMode="numeric" className="rounded-lg border border-zinc-300 p-2.5 text-sm" />
-            <p className="col-span-3 text-xs text-zinc-500">O valor da personalização é combinado com a loja no WhatsApp.</p>
-          </div>
-        )}
-      </div>
+      {valorPers != null && (
+        <div className="rounded-xl border border-zinc-200">
+          <button type="button" onClick={() => setPers(!pers)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-bold">
+            <span>✎ Personalizar (nome/número){valorPers > 0 ? ` +${brl(valorPers)}` : " · grátis"}</span>
+            <span>{pers ? "−" : "+"}</span>
+          </button>
+          {pers && (
+            <div className="grid grid-cols-3 gap-2 border-t border-zinc-100 p-4">
+              <input value={nome} onChange={(e) => setNome(e.target.value.slice(0, 14))} placeholder="Nome" className="col-span-2 rounded-lg border border-zinc-300 p-2.5 text-sm" />
+              <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="Nº" inputMode="numeric" className="rounded-lg border border-zinc-300 p-2.5 text-sm" />
+              {valorPers > 0 && <p className="col-span-3 text-xs text-zinc-500">{brl(valorPers)} por camisa personalizada, somado ao valor do produto.</p>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex gap-3">
         <div className="flex h-14 items-center rounded-xl border border-zinc-300">

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "../../LojaContext";
+import { publicaAgora } from "@/lib/revalida";
 import { btnPreto, campo, card, Titulo } from "../../ui";
 
 type P = { id: string; categoria: string | null; preco: number | null };
@@ -10,7 +11,10 @@ type Linha = { cat: string; qtd: number; min: number | null; max: number | null 
 const PRIMEIRAS = ["Torcedor", "Jogador", "Feminino", "Infantil"];
 
 export default function AlterarValores() {
-  const { loja, db } = useLoja();
+  const { loja, db, recarrega } = useLoja();
+  const [persAtiva, setPersAtiva] = useState(false);
+  const [persValor, setPersValor] = useState("");
+  const [persMsg, setPersMsg] = useState("");
   const [prods, setProds] = useState<P[]>([]);
   const [modo, setModo] = useState<"definir" | "reajuste">("definir");
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -25,6 +29,26 @@ export default function AlterarValores() {
   useEffect(() => {
     carrega();
   }, [carrega]);
+
+  useEffect(() => {
+    db.from("lojas").select("personalizacao_ativa,personalizacao_valor").eq("id", loja.id).maybeSingle().then((r: { data: unknown }) => {
+      const d = r.data as { personalizacao_ativa: boolean; personalizacao_valor: number } | null;
+      if (!d) return;
+      setPersAtiva(!!d.personalizacao_ativa);
+      setPersValor(Number(d.personalizacao_valor) > 0 ? String(d.personalizacao_valor).replace(".", ",") : "");
+    });
+  }, [db, loja.id]);
+
+  async function salvaPers(ativa: boolean, valorTxt: string) {
+    const v = valorTxt.trim() === "" ? 0 : Number(valorTxt.replace(",", "."));
+    if (!Number.isFinite(v) || v < 0) return setPersMsg("Valor inválido.");
+    if (ativa && valorTxt.trim() === "") return setPersMsg("Digite o valor da personalização (use 0 se for grátis).");
+    const { error } = await db.from("lojas").update({ personalizacao_ativa: ativa, personalizacao_valor: v }).eq("id", loja.id);
+    if (error) return setPersMsg(error.message);
+    await publicaAgora();
+    recarrega();
+    setPersMsg(ativa ? "Personalização ativa e já visível no seu catálogo." : "Personalização desativada no catálogo.");
+  }
 
   const SEM = "Sem categoria";
   const mapa = new Map<string, P[]>();
@@ -80,7 +104,8 @@ export default function AlterarValores() {
         }
       }
       setVals({});
-      setMsg("Preços atualizados. O catálogo mostra os novos valores em até 1 minuto.");
+      await publicaAgora();
+      setMsg("Preços atualizados e já visíveis no catálogo.");
       await carrega();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Falha ao salvar.");
@@ -92,6 +117,27 @@ export default function AlterarValores() {
     <div className="max-w-2xl space-y-4">
       <Titulo>Alterar valores</Titulo>
       <p className="text-sm text-zinc-600">Defina o preço de cada categoria de uma vez. Só as categorias que você preencher serão alteradas.</p>
+
+      <section className={`${card} space-y-3`}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Personalização (nome e número)</h2>
+            <p className="text-xs text-zinc-500">Quando ativa, aparece em todas as camisas do catálogo, com o valor adicional abaixo.</p>
+          </div>
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input type="checkbox" className="h-5 w-5" checked={persAtiva} onChange={(e) => { setPersAtiva(e.target.checked); if (!e.target.checked) salvaPers(false, persValor); }} />
+            {persAtiva ? "Ativada" : "Desativada"}
+          </label>
+        </div>
+        {persAtiva && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-zinc-600">Valor adicional: +R$</span>
+            <input className={`${campo} !w-28 text-right`} inputMode="decimal" placeholder="44,90" value={persValor} onChange={(e) => setPersValor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && salvaPers(true, persValor)} />
+            <button className={btnPreto} onClick={() => salvaPers(true, persValor)}>Salvar e publicar</button>
+          </div>
+        )}
+        {persMsg && <p className="text-sm text-zinc-600">{persMsg}</p>}
+      </section>
 
       <div className="inline-flex rounded-lg border border-zinc-300 bg-white p-0.5 text-sm">
         {(["definir", "reajuste"] as const).map((m) => (

@@ -19,3 +19,7 @@ grant update, delete on public.pedidos to authenticated;
 -- Página de produto: preço "de" (riscado) e descrição própria.
 alter table public.produtos add column if not exists preco_antigo numeric(10,2);
 alter table public.produtos add column if not exists descricao text;
+
+-- Personalização (nome/número): desligada por padrão; o lojista liga e define o valor.
+alter table public.lojas add column if not exists personalizacao_ativa boolean not null default false;
+alter table public.lojas add column if not exists personalizacao_valor numeric(10,2) not null default 0;
