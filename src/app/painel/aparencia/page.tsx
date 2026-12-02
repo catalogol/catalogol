@@ -49,7 +49,7 @@ export default function Aparencia() {
       .update({
         logo_url: e.logo_url,
         slogan: e.slogan.trim() || null,
-        aviso: e.aviso.trim() || null,
+        aviso: e.aviso.split("\n").map((x) => x.trim()).filter(Boolean).join("\n") || null,
         cor_principal: e.cor_principal,
         cor_secundaria: e.cor_secundaria,
         banner_modo: e.banner_modo,
@@ -61,6 +61,7 @@ export default function Aparencia() {
   }
 
   if (!e) return <main className="p-6">Carregando...</main>;
+  const frases = e.aviso === "" ? [] : e.aviso.split("\n");
   const move = (i: number, d: number) => {
     const b = [...e.banners];
     const j = i + d;
@@ -104,9 +105,21 @@ export default function Aparencia() {
       </section>
 
       <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Faixa de avisos no topo</h2>
-        <textarea value={e.aviso} onChange={(ev) => setE({ ...e, aviso: ev.target.value })} rows={4} placeholder={"Promoção: 3 camisas por R$ 500\nPronta entrega disponível\nÚltimas unidades de vários modelos"} className={campo} />
-        <p className="text-xs text-zinc-500">Um aviso por linha. Eles rolam sozinhos. Deixe vazio para esconder a faixa.</p>
+        <h2 className="font-semibold">Barra rotativa no topo</h2>
+        <p className="text-xs text-zinc-500">Frases que passam uma de cada vez, uma depois da outra (ex.: “Parcele em até 3x sem juros”, “Frete grátis acima de R$ 299”). Deixe vazio para esconder a barra.</p>
+        {frases.map((f, i) => (
+          <div key={i} className="flex gap-2">
+            <input
+              value={f}
+              onChange={(ev) => setE({ ...e, aviso: frases.map((x, k) => (k === i ? ev.target.value : x)).join("\n") })}
+              placeholder={`Frase ${i + 1}`}
+              maxLength={90}
+              className={`${campo} flex-1`}
+            />
+            <button type="button" onClick={() => setE({ ...e, aviso: frases.filter((_, k) => k !== i).join("\n") })} className="rounded border border-zinc-300 px-3 text-sm text-red-600">Remover</button>
+          </div>
+        ))}
+        <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
       </section>
 
       <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">

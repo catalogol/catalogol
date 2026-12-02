@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getLoja, textoSobre } from "@/lib/loja";
 import { whatsappInternacional } from "@/lib/format";
+import { supabasePublico } from "@/lib/supabase/public";
+import AvisoRotativo from "./_c/AvisoRotativo";
 import Cabecalho from "./_c/Cabecalho";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -14,27 +16,22 @@ export default async function LojaLayout({ children, params }: { children: React
   if (!loja) notFound();
 
   const avisos = (loja.aviso ?? "").split("\n").map((a) => a.trim()).filter(Boolean);
+  const { data: filtros } = await supabasePublico().from("produtos").select("categoria,time_nome").eq("loja_id", loja.id).eq("ativo", true).limit(3000);
+  const cont = new Map<string, number>();
+  const nomesTimes = new Set<string>();
+  for (const f of filtros ?? []) {
+    if (f.categoria) cont.set(f.categoria, (cont.get(f.categoria) ?? 0) + 1);
+    if (f.time_nome) nomesTimes.add(f.time_nome);
+  }
+  const lnk = (k: string, v: string) => `/catalogo/${slug}?${k}=${encodeURIComponent(v)}#produtos`;
+  const categorias = [...cont.entries()].sort((a, b) => b[1] - a[1]).map(([nome]) => ({ nome, href: lnk("categoria", nome) }));
+  const times = [...nomesTimes].sort((a, b) => a.localeCompare(b)).map((nome) => ({ nome, href: lnk("time", nome) }));
   const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
     <div className="loja overflow-x-clip" style={{ ["--cor" as string]: loja.cor_principal }}>
-      {avisos.length > 0 && (
-        <div className="overflow-hidden py-2 text-xs font-bold sm:text-sm" style={{ background: loja.cor_secundaria, color: textoSobre(loja.cor_secundaria) }}>
-          <div className="faixa-rolante">
-            {[0, 1].map((k) => (
-              <div key={k} className="flex shrink-0 items-center" aria-hidden={k === 1}>
-                {avisos.map((a, i) => (
-                  <span key={i} className="flex items-center">
-                    <span className="px-6">{a}</span>
-                    <span className="h-1.5 w-1.5 rotate-45 bg-current opacity-70" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} slogan={loja.slogan} cor={loja.cor_principal} />
+      <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
+      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} categorias={categorias} times={times} />
       {children}
       {whats && (
         <a
