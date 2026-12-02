@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/loja";
 
-export default function Carrossel({ banners }: { banners: Banner[] }) {
+export default function Carrossel({ banners, modo = "contido" }: { banners: Banner[]; modo?: "contido" | "tela_cheia" }) {
   const [i, setI] = useState(0);
   const n = banners.length;
   useEffect(() => {
@@ -15,12 +15,18 @@ export default function Carrossel({ banners }: { banners: Banner[] }) {
   const vai = (d: number) => setI((v) => (v + d + n) % n);
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-zinc-100">
+    <section
+      className={
+        modo === "tela_cheia"
+          ? "relative left-1/2 -mt-5 w-screen -translate-x-1/2 overflow-hidden bg-zinc-100 sm:-mt-8"
+          : "relative overflow-hidden rounded-3xl bg-zinc-100"
+      }
+    >
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {banners.map((b, k) => {
           const img = (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.url} alt="" className="aspect-[16/8] w-full object-cover sm:aspect-[16/6]" loading={k === 0 ? "eager" : "lazy"} />
+            <img src={b.url} alt="" className={modo === "tela_cheia" ? "aspect-[16/8] w-full object-cover sm:aspect-[1920/620]" : "h-auto w-full"} loading={k === 0 ? "eager" : "lazy"} />
           );
           return (
             <div key={b.url + k} className="w-full shrink-0">

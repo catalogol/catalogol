@@ -81,7 +81,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
         <div className="mt-12">
           <Vitrine titulo="Você também pode gostar">
             {relacionados.map((r) => (
-              <CartaoProduto key={r.id} slug={slug} p={r} cor={cor} largura="w-44 shrink-0 snap-start sm:w-56" />
+              <CartaoProduto key={r.id} slug={slug} p={r} cor={cor} largura="w-44 shrink-0 sm:w-56" />
             ))}
           </Vitrine>
         </div>

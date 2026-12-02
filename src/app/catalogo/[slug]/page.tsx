@@ -13,7 +13,7 @@ const POR_PAGINA = 24;
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; time?: string; q?: string; pagina?: string }>;
+  searchParams: Promise<{ categoria?: string; time?: string; q?: string; pagina?: string; todas?: string }>;
 };
 
 type Linha = { id: string; nome: string; preco: number | null; categoria: string | null; produto_fotos: { url: string; ordem: number }[] | null };
@@ -28,12 +28,12 @@ const CAMPOS = "id,nome,preco,categoria,produto_fotos(url,ordem)";
 
 export default async function Catalogo({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { categoria, time, q, pagina } = await searchParams;
+  const { categoria, time, q, pagina, todas } = await searchParams;
   const loja = await getLoja(slug);
   if (!loja) notFound();
   const db = supabasePublico();
   const cor = loja.cor_principal;
-  const filtrando = !!(categoria || time || q);
+  const filtrando = !!(categoria || time || q || todas);
 
   const pg = Math.max(1, Number(pagina) || 1);
   let consulta = db
@@ -85,25 +85,48 @@ export default async function Catalogo({ params, searchParams }: Props) {
     const { data } = await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12);
     lancamentos = (data ?? []).map((p) => paraCard(p as unknown as Linha));
   }
+  // Home: uma fileira em carrossel por categoria (as maiores primeiro).
+  let fileiras: { categoria: string; itens: ProdutoCard[] }[] = [];
+  if (!filtrando) {
+    const top = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
+    const respostas = await Promise.all(
+      top.map((c) => db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).eq("categoria", c).order("criado_em", { ascending: false }).limit(14)),
+    );
+    fileiras = top
+      .map((c, i) => ({ categoria: c, itens: (respostas[i].data ?? []).map((p) => paraCard(p as unknown as Linha)) }))
+      .filter((f) => f.itens.length > 0);
+  }
   const tituloGrade = q ? `Resultados para “${q}”` : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
       {!filtrando && (
         <>
-          <Carrossel banners={loja.banners} />
+          <Carrossel banners={loja.banners} modo={loja.banner_modo} />
           {lancamentos.length > 0 && (
             <Vitrine titulo="Lançamentos" subtitulo="As camisas que acabaram de chegar na loja.">
               {lancamentos.map((p) => (
-                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 snap-start sm:w-[23%]" />
+                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
               ))}
             </Vitrine>
           )}
           <CompreTime grupos={grupos} cor={cor} />
+          {fileiras.map((f) => (
+            <Vitrine key={f.categoria} titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
+              {f.itens.map((p) => (
+                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
+              ))}
+            </Vitrine>
+          ))}
+          <div className="text-center">
+            <Link href={href({ todas: "1" })} className="inline-block rounded-full px-6 py-3 text-sm font-bold text-white" style={{ background: cor }}>
+              Ver todas as camisas
+            </Link>
+          </div>
         </>
       )}
 
-      {(porCategoria.size > 0 || filtrando) && (
+      {filtrando && (
         <section className="scroll-mt-24">
           <div className="flex items-center gap-4">
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Compre por Categoria</h2>
@@ -114,7 +137,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
               Todas
             </Link>
             {[...porCategoria.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => (
-              <Link key={c} href={href({ categoria: categoria === c ? undefined : c, time })} className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${categoria === c ? "text-white" : "border-zinc-300 bg-white"}`} style={categoria === c ? { background: cor, borderColor: cor } : undefined}>
+              <Link key={c} href={href({ categoria: categoria === c ? undefined : c, time, todas })} className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${categoria === c ? "text-white" : "border-zinc-300 bg-white"}`} style={categoria === c ? { background: cor, borderColor: cor } : undefined}>
                 {c} <span className="opacity-60">({n})</span>
               </Link>
             ))}
@@ -122,6 +145,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
         </section>
       )}
 
+      {filtrando && (
       <section id="produtos" className="scroll-mt-24">
         <div className="flex items-center gap-4">
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{tituloGrade}</h2>
@@ -136,12 +160,13 @@ export default async function Catalogo({ params, searchParams }: Props) {
         {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhuma camisa encontrada.</p>}
         {totalPaginas > 1 && (
           <div className="flex items-center justify-center gap-3 py-8 text-sm">
-            {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, pagina: String(pg - 1) })}>Anterior</Link>}
+            {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, todas, pagina: String(pg - 1) })}>Anterior</Link>}
             <span className="text-zinc-500">Página {pg} de {totalPaginas}</span>
-            {pg < totalPaginas && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, pagina: String(pg + 1) })}>Próxima</Link>}
+            {pg < totalPaginas && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, todas, pagina: String(pg + 1) })}>Próxima</Link>}
           </div>
         )}
       </section>
+      )}
 
       <footer className="border-t border-zinc-200 pt-6 text-center text-xs text-zinc-400">
         © {new Date().getFullYear()} {loja.nome} · Catálogo por Catalogol

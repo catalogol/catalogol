@@ -17,7 +17,7 @@ export default async function LojaLayout({ children, params }: { children: React
   const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
-    <div className="loja" style={{ ["--cor" as string]: loja.cor_principal }}>
+    <div className="loja overflow-x-clip" style={{ ["--cor" as string]: loja.cor_principal }}>
       {avisos.length > 0 && (
         <div className="overflow-hidden py-2 text-xs font-bold sm:text-sm" style={{ background: loja.cor_secundaria, color: textoSobre(loja.cor_secundaria) }}>
           <div className="faixa-rolante">

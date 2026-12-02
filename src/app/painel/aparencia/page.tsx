@@ -6,7 +6,7 @@ import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 
-type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[] };
+type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia" };
 
 export default function Aparencia() {
   const router = useRouter();
@@ -18,9 +18,9 @@ export default function Aparencia() {
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
-    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,slogan,aviso,cor_principal,cor_secundaria,banners").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,slogan,aviso,cor_principal,cor_secundaria,banners,banner_modo").eq("dono_id", sessao.session.user.id).maybeSingle();
     if (!data) return router.replace("/painel");
-    setE({ ...data, slogan: data.slogan ?? "", aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [] } as Estado);
+    setE({ ...data, slogan: data.slogan ?? "", aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido" } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -52,6 +52,7 @@ export default function Aparencia() {
         aviso: e.aviso.trim() || null,
         cor_principal: e.cor_principal,
         cor_secundaria: e.cor_secundaria,
+        banner_modo: e.banner_modo,
         banners: e.banners.map((b) => ({ url: b.url, ...(b.link?.trim() ? { link: b.link.trim() } : {}) })),
       })
       .eq("id", e.id);
@@ -110,6 +111,18 @@ export default function Aparencia() {
 
       <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
         <h2 className="font-semibold">Banners</h2>
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          {([
+            ["contido", "Pequeno", "Dentro da largura do site, com cantos arredondados."],
+            ["tela_cheia", "Tela inteira", "Cobre a largura toda da tela, de ponta a ponta."],
+          ] as const).map(([v, t, d]) => (
+            <label key={v} className={`cursor-pointer rounded-lg border p-3 ${e.banner_modo === v ? "border-zinc-900 bg-zinc-50" : "border-zinc-200"}`}>
+              <input type="radio" name="banner_modo" checked={e.banner_modo === v} onChange={() => setE({ ...e, banner_modo: v })} className="mr-2" />
+              <b>{t}</b>
+              <span className="mt-1 block text-xs text-zinc-500">{d}</span>
+            </label>
+          ))}
+        </div>
         <p className="text-xs text-zinc-500">Tamanho ideal: 1920 × 720 px (retangular). Vários banners viram um carrossel. O link é opcional (ex.: um time ou categoria do seu catálogo).</p>
         {e.banners.map((b, i) => (
           <div key={b.url} className="space-y-2 rounded border border-zinc-200 bg-white shadow-sm p-2">
