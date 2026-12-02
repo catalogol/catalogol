@@ -43,8 +43,8 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, cl
   const txt = claro ? "text-zinc-900" : "text-white";
   const suave = claro ? "text-zinc-600" : "text-white/50";
   const hover = claro ? "hover:bg-black/5" : "hover:bg-white/10";
-  const link = `px-3 py-2 text-[15px] font-semibold ${claro ? "text-zinc-800 hover:text-black" : "text-white/90 hover:text-white"}`;
-  const setinha = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline"><path d="m6 9 6 6 6-6" /></svg>;
+  const link = `whitespace-nowrap px-3 py-2 text-[15px] font-semibold ${claro ? "text-zinc-800 hover:text-black" : "text-white/90 hover:text-white"}`;
+  const setinha = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline-block align-middle"><path d="m6 9 6 6 6-6" /></svg>;
   const dropdown = (chave: "clubes" | "selecoes", rotulo: string, itens: Item[]) =>
     itens.length > 0 && (
       <div className="relative" onMouseEnter={() => setAberto(chave)} onMouseLeave={() => setAberto(null)}>
