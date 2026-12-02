@@ -1,0 +1,131 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { brl } from "@/lib/format";
+import { useLoja } from "../../LojaContext";
+import { btnPreto, campo, card, Titulo } from "../../ui";
+
+type P = { id: string; categoria: string | null; preco: number | null };
+type Linha = { cat: string; qtd: number; min: number | null; max: number | null };
+
+const PRIMEIRAS = ["Torcedor", "Jogador", "Feminino", "Infantil"];
+
+export default function AlterarValores() {
+  const { loja, db } = useLoja();
+  const [prods, setProds] = useState<P[]>([]);
+  const [modo, setModo] = useState<"definir" | "reajuste">("definir");
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  const carrega = useCallback(async () => {
+    const { data } = await db.from("produtos").select("id,categoria,preco").eq("loja_id", loja.id).limit(5000);
+    setProds((data as P[]) ?? []);
+  }, [db, loja.id]);
+
+  useEffect(() => {
+    carrega();
+  }, [carrega]);
+
+  const SEM = "Sem categoria";
+  const mapa = new Map<string, P[]>();
+  for (const p of prods) {
+    const c = p.categoria?.trim() || SEM;
+    mapa.set(c, [...(mapa.get(c) ?? []), p]);
+  }
+  const ordem = [...mapa.keys()].sort((a, b) => {
+    const ia = PRIMEIRAS.findIndex((x) => x.toLowerCase() === a.toLowerCase());
+    const ib = PRIMEIRAS.findIndex((x) => x.toLowerCase() === b.toLowerCase());
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  const linhas: Linha[] = ordem.map((cat) => {
+    const precos = mapa.get(cat)!.map((p) => p.preco).filter((x): x is number => x != null);
+    return { cat, qtd: mapa.get(cat)!.length, min: precos.length ? Math.min(...precos) : null, max: precos.length ? Math.max(...precos) : null };
+  });
+
+  const num = (s: string) => Number(s.replace(",", "."));
+  const preenchidas = linhas.filter((l) => (vals[l.cat] ?? "").trim() !== "");
+
+  async function aplica() {
+    if (preenchidas.length === 0) return setMsg("Preencha o valor de pelo menos uma categoria.");
+    for (const l of preenchidas) {
+      const n = num(vals[l.cat]);
+      if (!Number.isFinite(n) || (modo === "definir" && n < 0)) return setMsg(`Valor inválido em ${l.cat}.`);
+    }
+    const total = preenchidas.reduce((s, l) => s + l.qtd, 0);
+    const resumo = preenchidas.map((l) => `${l.cat}: ${modo === "definir" ? brl(num(vals[l.cat])) : `${num(vals[l.cat]) > 0 ? "+" : ""}${num(vals[l.cat])}%`}`).join("\n");
+    if (!confirm(`Alterar o preço de ${total} produto(s)?\n\n${resumo}`)) return;
+    setOcupado(true);
+    setMsg("Salvando...");
+    try {
+      for (const l of preenchidas) {
+        const n = num(vals[l.cat]);
+        const alvo = mapa.get(l.cat)!;
+        if (modo === "definir") {
+          const ids = alvo.map((p) => p.id);
+          for (let i = 0; i < ids.length; i += 100) {
+            const { error } = await db.from("produtos").update({ preco: n }).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+            if (error) throw new Error(error.message);
+          }
+        } else {
+          // agrupa por preço atual: um update por preço diferente
+          const grupos = new Map<number, string[]>();
+          for (const p of alvo) if (p.preco != null) grupos.set(p.preco, [...(grupos.get(p.preco) ?? []), p.id]);
+          for (const [preco, ids] of grupos) {
+            const novo = Math.max(0, Math.round(preco * (1 + n / 100) * 100) / 100);
+            for (let i = 0; i < ids.length; i += 100) {
+              const { error } = await db.from("produtos").update({ preco: novo }).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+              if (error) throw new Error(error.message);
+            }
+          }
+        }
+      }
+      setVals({});
+      setMsg("Preços atualizados. O catálogo mostra os novos valores em até 1 minuto.");
+      await carrega();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Falha ao salvar.");
+    }
+    setOcupado(false);
+  }
+
+  return (
+    <div className="max-w-2xl space-y-4">
+      <Titulo>Alterar valores</Titulo>
+      <p className="text-sm text-zinc-600">Defina o preço de cada categoria de uma vez. Só as categorias que você preencher serão alteradas.</p>
+
+      <div className="inline-flex rounded-lg border border-zinc-300 bg-white p-0.5 text-sm">
+        {(["definir", "reajuste"] as const).map((m) => (
+          <button key={m} onClick={() => { setModo(m); setVals({}); }} className={`rounded-md px-3 py-1.5 font-medium ${modo === m ? "bg-zinc-900 text-white" : ""}`}>
+            {m === "definir" ? "Definir preço" : "Reajustar em %"}
+          </button>
+        ))}
+      </div>
+
+      <section className={`${card} !p-0 overflow-hidden`}>
+        {linhas.length === 0 && <p className="p-6 text-sm text-zinc-500">Você ainda não tem produtos.</p>}
+        <ul className="divide-y divide-zinc-100">
+          {linhas.map((l) => (
+            <li key={l.cat} className="flex items-center gap-3 p-3 text-sm">
+              <div className="flex-1">
+                <p className="font-medium">{l.cat}</p>
+                <p className="text-xs text-zinc-500">
+                  {l.qtd} produto(s) · {l.min == null ? "sem preço" : l.min === l.max ? `hoje ${brl(l.min)}` : `hoje de ${brl(l.min)} a ${brl(l.max)}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-zinc-500">{modo === "definir" ? "R$" : "%"}</span>
+                <input className={`${campo} !w-28 text-right`} inputMode="decimal" placeholder={modo === "definir" ? "129,90" : "10"} value={vals[l.cat] ?? ""} onChange={(e) => setVals({ ...vals, [l.cat]: e.target.value })} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="flex items-center gap-3">
+        <button className={btnPreto} onClick={aplica} disabled={ocupado || preenchidas.length === 0}>Aplicar valores</button>
+        {msg && <span className="text-sm text-zinc-600">{msg}</span>}
+      </div>
+      {modo === "reajuste" && <p className="text-xs text-zinc-500">Use número negativo para baixar o preço (ex.: -5). Produtos sem preço não são alterados.</p>}
+    </div>
+  );
+}

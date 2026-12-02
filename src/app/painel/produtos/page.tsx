@@ -115,7 +115,7 @@ export default function Produtos() {
       <Titulo
         acoes={
           <>
-            <Link href="/painel/importar" className={btn}>Importar do Yupoo</Link>
+            <Link href="/painel/produtos/importar" className={btn}>Importar do Yupoo</Link>
             <Link href="/painel/produtos/novo" className={btnPreto}>Adicionar produto</Link>
           </>
         }

@@ -35,7 +35,7 @@ export default function Inicio() {
 
   const passos = [
     { ok: !!loja.whatsapp, texto: "Cadastrar o WhatsApp que recebe os pedidos", href: "/painel/configuracoes" },
-    { ok: prod.total > 0, texto: "Adicionar seus primeiros produtos", href: "/painel/importar" },
+    { ok: prod.total > 0, texto: "Adicionar seus primeiros produtos", href: "/painel/produtos/importar" },
     { ok: prod.total > 0 && prod.semPreco === 0, texto: "Definir o preço de todos os produtos", href: "/painel/produtos" },
     { ok: !!loja.logo_url, texto: "Subir a logo da loja", href: "/painel/aparencia" },
     { ok: temBanner, texto: "Criar um banner para o topo do catálogo", href: "/painel/aparencia" },
