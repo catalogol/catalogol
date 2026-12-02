@@ -110,3 +110,13 @@ create policy pedidos_dono_le on public.pedidos for select using (
 -- admins: ninguém lê pela API (só a função eh_admin consulta)
 -- Para se tornar admin, rode no SQL Editor:
 --   insert into public.admins(user_id) select id from auth.users where email = 'SEU_EMAIL';
+
+-- Permissões de acesso pela API (necessárias em projetos novos do Supabase).
+-- As regras de RLS acima continuam decidindo quem vê e edita cada linha.
+grant usage on schema public to anon, authenticated;
+grant select on public.lojas, public.produtos, public.produto_fotos to anon;
+grant insert on public.pedidos to anon, authenticated;
+grant select, insert, update on public.lojas to authenticated;
+grant select, insert, update, delete on public.produtos, public.produto_fotos to authenticated;
+grant select on public.pedidos to authenticated;
+-- A tabela admins não é liberada para a API de propósito.
