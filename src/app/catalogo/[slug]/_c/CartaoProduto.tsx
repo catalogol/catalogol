@@ -3,6 +3,16 @@ import { brl } from "@/lib/format";
 
 export type ProdutoCard = { id: string; nome: string; preco: number | null; categoria: string | null; foto: string | null };
 
+export function Estrelas({ tamanho = 13 }: { tamanho?: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 text-amber-400" role="img" aria-label="5 estrelas">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.100l6.9-.8L12 2Z" /></svg>
+      ))}
+    </span>
+  );
+}
+
 export default function CartaoProduto({ slug, p, cor, largura }: { slug: string; p: ProdutoCard; cor: string; largura?: string }) {
   return (
     <Link href={`/catalogo/${slug}/produto/${p.id}`} className={`group block ${largura ?? ""}`}>
@@ -16,7 +26,10 @@ export default function CartaoProduto({ slug, p, cor, largura }: { slug: string;
         )}
       </div>
       <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{p.nome}</p>
-      <p className="mt-0.5 text-base font-extrabold" style={{ color: cor }}>{brl(p.preco)}</p>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-base font-extrabold" style={{ color: cor }}>
+        {brl(p.preco)}
+        <Estrelas tamanho={12} />
+      </p>
     </Link>
   );
 }

@@ -3,6 +3,8 @@ import dados from "../data/times.json";
 export type Time = { slug: string; nome: string; tipo: "clube" | "selecao"; liga: string; escudo: string | null };
 
 const TIMES = dados as Time[];
+export const TODOS_TIMES = TIMES;
+export const LIGAS_PRINCIPAIS = ["Seleções", "Brasileirão", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal"];
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 const RUIDO = new Set(["fc", "ac", "cf", "sc", "afc", "as", "ss", "us", "ssc", "bc", "fk", "sk", "cd", "rc", "rcd", "ud", "sd", "ca", "de", "da", "do", "the", "club", "1", "fsv", "tsg", "sv", "vfl", "vfb", "ec", "se"]);

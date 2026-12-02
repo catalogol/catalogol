@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { getLoja, textoSobre } from "@/lib/loja";
+import { getLoja, getEscudosExtra, resolveTime, textoSobre } from "@/lib/loja";
+import { ordenaLigas, LIGAS_PRINCIPAIS } from "@/lib/times";
+import Rodape from "./_c/Rodape";
 import { whatsappInternacional } from "@/lib/format";
 import { supabasePublico } from "@/lib/supabase/public";
 import AvisoRotativo from "./_c/AvisoRotativo";
@@ -25,15 +27,25 @@ export default async function LojaLayout({ children, params }: { children: React
     if (f.time_nome) nomesTimes.add(f.time_nome);
   }
   const lnk = (k: string, v: string) => `/catalogo/${slug}?${k}=${encodeURIComponent(v)}#produtos`;
-  const categorias = [...cont.entries()].sort((a, b) => b[1] - a[1]).map(([nome]) => ({ nome, href: lnk("categoria", nome) }));
-  const times = [...nomesTimes].sort((a, b) => a.localeCompare(b)).map((nome) => ({ nome, href: lnk("time", nome) }));
+  const extras = await getEscudosExtra();
+  const ligasDe = new Map<string, string[]>();
+  for (const n of nomesTimes) {
+    const l = resolveTime(n, extras).liga;
+    ligasDe.set(l, [...(ligasDe.get(l) ?? []), n]);
+  }
+  // "Clubes": uma entrada por liga (sem Seleções); "Seleções": uma por seleção que a loja tem.
+  const clubes = ordenaLigas([...ligasDe.keys()].filter((l) => l !== "Seleções")).map((l) => ({ nome: l, href: lnk("liga", l) }));
+  const selecoes = (ligasDe.get("Seleções") ?? []).map((n) => ({ nome: resolveTime(n, extras).nome, href: lnk("time", n) })).sort((a, b) => a.nome.localeCompare(b.nome));
+  const categorias = [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([nome]) => ({ nome, href: lnk("categoria", nome) }));
+  const ligasRodape = ordenaLigas([...ligasDe.keys()]).filter((l) => LIGAS_PRINCIPAIS.includes(l) && l !== "Seleções").map((l) => ({ nome: l, href: lnk("liga", l) }));
   const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
     <div className="loja overflow-x-clip" style={{ ["--cor" as string]: loja.cor_principal }}>
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
-      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} times={times} />
+      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} clubes={clubes} selecoes={selecoes} />
       {children}
+      <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
       <CarrinhoLateral slug={slug} cor={loja.cor_principal} />
       {whats && (
         <a

@@ -2,23 +2,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabasePublico } from "@/lib/supabase/public";
 import { getEscudosExtra, getLoja, resolveTime } from "@/lib/loja";
-import { ordenaLigas } from "@/lib/times";
+import { ordenaLigas, TODOS_TIMES, LIGAS_PRINCIPAIS } from "@/lib/times";
 import Carrossel from "./_c/Carrossel";
 import CartaoProduto, { type ProdutoCard } from "./_c/CartaoProduto";
 import CompreTime, { type GrupoTimes } from "./_c/CompreTime";
 import Vitrine from "./_c/Vitrine";
+import { Ligas, PorCategoria } from "./_c/Ligas";
+import Depoimentos from "./_c/Depoimentos";
 import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
 import type { Banner } from "@/lib/loja";
 import { BannerFaixa } from "./_c/BannerImg";
-import { FAQ_PADRAO } from "@/lib/padroes";
+import { FAQ_PADRAO, IMG_CATEGORIAS, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
 const POR_PAGINA = 24;
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; time?: string; q?: string; pagina?: string; todas?: string }>;
+  searchParams: Promise<{ categoria?: string; liga?: string; time?: string; q?: string; pagina?: string; todas?: string }>;
 };
 
 type Linha = { id: string; nome: string; preco: number | null; categoria: string | null; produto_fotos: { url: string; ordem: number }[] | null };
@@ -33,14 +35,18 @@ const CAMPOS = "id,nome,preco,categoria,produto_fotos(url,ordem)";
 
 export default async function Catalogo({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { categoria, time, q, pagina, todas } = await searchParams;
+  const { categoria, liga, time, q, pagina, todas } = await searchParams;
   const loja = await getLoja(slug);
   if (!loja) notFound();
   const db = supabasePublico();
   const cor = loja.cor_principal;
-  const filtrando = !!(categoria || time || q || todas);
+  const filtrando = !!(categoria || liga || time || q || todas);
 
   const pg = Math.max(1, Number(pagina) || 1);
+  const [{ data: filtros }, extras] = await Promise.all([
+    db.from("produtos").select("categoria,time_nome").eq("loja_id", loja.id).eq("ativo", true).limit(3000),
+    getEscudosExtra(),
+  ]);
   let consulta = db
     .from("produtos")
     .select(CAMPOS, { count: "exact" })
@@ -50,13 +56,12 @@ export default async function Catalogo({ params, searchParams }: Props) {
     .range((pg - 1) * POR_PAGINA, pg * POR_PAGINA - 1);
   if (categoria) consulta = consulta.eq("categoria", categoria);
   if (time) consulta = consulta.eq("time_nome", time);
+  if (liga) {
+    const nomes = [...new Set((filtros ?? []).map((f) => f.time_nome).filter((n): n is string => !!n))].filter((n) => resolveTime(n, extras).liga === liga);
+    consulta = consulta.in("time_nome", nomes.length ? nomes : ["__nenhum__"]);
+  }
   if (q) consulta = consulta.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
-
-  const [{ data: produtos, count }, { data: filtros }, extras] = await Promise.all([
-    consulta,
-    db.from("produtos").select("categoria,time_nome").eq("loja_id", loja.id).eq("ativo", true).limit(3000),
-    getEscudosExtra(),
-  ]);
+  const { data: produtos, count } = await consulta;
 
   // Categorias (com quantidade) e times da loja, agrupados por liga com escudo padronizado.
   const porCategoria = new Map<string, number>();
@@ -78,10 +83,20 @@ export default async function Catalogo({ params, searchParams }: Props) {
     if (!lista.has(t.chave)) lista.set(t.chave, { nome: t.nome, img: t.img, href: href({ time: nome }) });
     porLiga.set(t.liga, lista);
   }
-  const grupos: GrupoTimes[] = ordenaLigas([...porLiga.keys()]).map((liga) => ({
-    liga,
-    times: [...porLiga.get(liga)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
+  // Ligas principais mostram TODOS os clubes (mesmo sem produtos); as demais, só os que a loja tem.
+  for (const t of TODOS_TIMES) {
+    if (!LIGAS_PRINCIPAIS.includes(t.liga)) continue;
+    const lista = porLiga.get(t.liga) ?? new Map();
+    if (!lista.has(t.slug)) lista.set(t.slug, { nome: t.nome, img: extras[t.slug] ?? t.escudo, href: href({ time: t.nome }) });
+    porLiga.set(t.liga, lista);
+  }
+  const grupos: GrupoTimes[] = ordenaLigas([...porLiga.keys()]).map((l) => ({
+    liga: l,
+    times: [...porLiga.get(l)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
   }));
+  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }) }));
+  const normCat = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const categoriasHome = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: IMG_CATEGORIAS[normCat(c)] ?? null }));
 
   const cards = (produtos ?? []).map((p) => paraCard(p as unknown as Linha));
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
@@ -113,7 +128,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
     pontos.set(n, b);
   });
   const bannerApos = (n: number) => (pontos.has(n) ? <BannerFaixa b={pontos.get(n)!} /> : null);
-  const tituloGrade = q ? `Resultados para “${q}”` : time ? time : categoria ? categoria : "Todas as camisas";
+  const tituloGrade = q ? `Resultados para “${q}”` : liga ? liga : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
@@ -130,6 +145,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {bannerApos(0)}
           <CompreTime grupos={grupos} cor={cor} />
           {bannerApos(1)}
+          <Ligas itens={ligasHome} cor={cor} />
+          <PorCategoria itens={categoriasHome} cor={cor} />
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
               <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
@@ -149,6 +166,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
             <BannerFaixa key={b.url + k} b={b} />
           ))}
           <ComoRecebe itens={loja.recebe} />
+          <Depoimentos itens={DEPOIMENTOS_PADRAO} />
+          <div id="duvidas" className="scroll-mt-24" />
           <Faq itens={loja.faq ?? FAQ_PADRAO} cor={cor} />
         </>
       )}
@@ -187,17 +206,14 @@ export default async function Catalogo({ params, searchParams }: Props) {
         {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhuma camisa encontrada.</p>}
         {totalPaginas > 1 && (
           <div className="flex items-center justify-center gap-3 py-8 text-sm">
-            {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, todas, pagina: String(pg - 1) })}>Anterior</Link>}
+            {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, liga, time, q, todas, pagina: String(pg - 1) })}>Anterior</Link>}
             <span className="text-zinc-500">Página {pg} de {totalPaginas}</span>
-            {pg < totalPaginas && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, todas, pagina: String(pg + 1) })}>Próxima</Link>}
+            {pg < totalPaginas && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, liga, time, q, todas, pagina: String(pg + 1) })}>Próxima</Link>}
           </div>
         )}
       </section>
       )}
 
-      <footer className="border-t border-zinc-200 pt-6 text-center text-xs text-zinc-400">
-        © {new Date().getFullYear()} {loja.nome} · Catálogo por Catalogol
-      </footer>
     </main>
   );
 }

@@ -16,3 +16,37 @@ export const FAQ_PADRAO: PerguntaFaq[] = [
   { p: "Posso trocar se o tamanho não servir?", r: "Pode. Se o tamanho não servir, avise a gente pelo WhatsApp e combinamos a troca. Use o provador virtual na página do produto para acertar de primeira." },
   { p: "Quais as formas de pagamento?", r: "As formas de pagamento são combinadas direto com a loja pelo WhatsApp, na hora de fechar o pedido." },
 ];
+
+const CDN = "https://catalogolab.com.br/cdn";
+/** Imagens temporárias de ligas/categorias (emprestadas da loja de referência até cada lojista enviar as suas). */
+export const IMG_LIGAS: Record<string, string> = {
+  "Brasileirão": `${CDN}/banners/vertexmantos/brasileirao-1789146163622.webp`,
+  "Premier League": `${CDN}/banners/vertexmantos/premierleague-1789146181743.webp`,
+  "La Liga": `${CDN}/banners/vertexmantos/laliga-1789146187242.webp`,
+  "Serie A": `${CDN}/banners/vertexmantos/seriea-1789146192681.webp`,
+  "Bundesliga": `${CDN}/banners/vertexmantos/bundesliga-1789146208092.webp`,
+  "Ligue 1": `${CDN}/banners/vertexmantos/ligue1-1789146211704.webp`,
+  "Seleções": `${CDN}/banners/vertexmantos/selecoes-1789177380616.webp`,
+};
+export const IMG_CATEGORIAS: Record<string, string> = {
+  "retro": `${CDN}/banners/vertexmantos/sessao-retro-1789146154638.webp`,
+  "selecoes": `${CDN}/banners/vertexmantos/selecoes-1789177380616.webp`,
+  "nba": `${CDN}/banners/vertexmantos/nba-1789146238998.webp`,
+  "nfl": `${CDN}/banners/vertexmantos/nfl-1789314233847.webp`,
+  "caixas de presente": `${CDN}/banners/vertexmantos/caixas-de-presente-1792179561822.webp`,
+};
+
+export type Depoimento = { nome: string; cidade: string; texto: string; foto: string };
+const FOTO = `${CDN}/w400/clientes/vertexmantos`;
+/** Depoimentos temporários (lojista troca depois). */
+export const DEPOIMENTOS_PADRAO: Depoimento[] = [
+  { nome: "Luca Marletta", cidade: "Rio de Janeiro, RJ", texto: "Qualidade 10/10, a entrega foi muito rápida e a camisa é idêntica à original.", foto: `${FOTO}/1784746737523-e8e85441.webp` },
+  { nome: "Daniela Dias", cidade: "Rio de Janeiro, RJ", texto: "Camisa linda, tecido ótimo e chegou certinho. Já quero a próxima!", foto: `${FOTO}/1784747192805-238ebcdd.webp` },
+  { nome: "Mariana Dias", cidade: "Rio de Janeiro, RJ", texto: "Atendimento excelente no WhatsApp e produto exatamente como nas fotos.", foto: `${FOTO}/1784775353119-a46e5a5a.webp` },
+  { nome: "Lukas Cayana", cidade: "Rio de Janeiro, RJ", texto: "Acabamento perfeito, vale cada centavo. Recomendo demais.", foto: `${FOTO}/1784924154048-3ef78b16.webp` },
+  { nome: "João Vitor Osawa", cidade: "Osasco, SP", texto: "Comprei pra presentear e a pessoa amou. Entrega no prazo.", foto: `${FOTO}/1784924291006-9e6032f8.webp` },
+  { nome: "Roberto Vilela", cidade: "Rio de Janeiro, RJ", texto: "Segunda compra aqui e a qualidade segue incrível.", foto: `${FOTO}/1784982184211-90e29cf9.webp` },
+  { nome: "Camila da Fonseca", cidade: "Rio de Janeiro, RJ", texto: "Muito bem embalada e o tamanho veio certinho.", foto: `${FOTO}/1784999806500-3a1d2ab1.webp` },
+  { nome: "Ricardo Fontoura", cidade: "Pelotas, RS", texto: "Moro longe e chegou rápido, com rastreio. Nota 10.", foto: `${FOTO}/1785085462686-ad2e95ba.webp` },
+  { nome: "Leonardo Carvalho", cidade: "Rio de Janeiro, RJ", texto: "Camisa top, material de primeira. Voltarei a comprar.", foto: `${FOTO}/1785341514052-df3347ed.webp` },
+];

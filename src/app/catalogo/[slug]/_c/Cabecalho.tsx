@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import { textoSobre } from "@/lib/cores";
 
 type Item = { nome: string; href: string };
-type Props = { slug: string; nome: string; logo: string | null; cor: string; fundo: string; categorias: Item[]; times: Item[] };
+type Props = { slug: string; nome: string; logo: string | null; cor: string; fundo: string; categorias: Item[]; clubes: Item[]; selecoes: Item[] };
 
-export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, times }: Props) {
+export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, clubes, selecoes }: Props) {
   const claro = textoSobre(fundo) === "#111"; // fundo claro: textos escuros
   const router = useRouter();
   const [busca, setBusca] = useState(false);
   const [q, setQ] = useState("");
   const [qtd, setQtd] = useState(0);
-  const [aberto, setAberto] = useState<"categorias" | "times" | null>(null);
+  const [aberto, setAberto] = useState<"clubes" | "selecoes" | null>(null);
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, ti
   const hover = claro ? "hover:bg-black/5" : "hover:bg-white/10";
   const link = `px-3 py-2 text-[15px] font-semibold ${claro ? "text-zinc-800 hover:text-black" : "text-white/90 hover:text-white"}`;
   const setinha = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline"><path d="m6 9 6 6 6-6" /></svg>;
-  const dropdown = (chave: "categorias" | "times", rotulo: string, itens: Item[]) =>
+  const dropdown = (chave: "clubes" | "selecoes", rotulo: string, itens: Item[]) =>
     itens.length > 0 && (
       <div className="relative" onMouseEnter={() => setAberto(chave)} onMouseLeave={() => setAberto(null)}>
         <button className={link} onClick={() => setAberto(aberto === chave ? null : chave)} aria-expanded={aberto === chave}>
@@ -70,19 +70,24 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, ti
         <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className={`${icone} md:hidden`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
-        <Link href={`/catalogo/${slug}`} className="flex shrink-0 items-center">
+        <Link href={`/catalogo/${slug}`} className="flex shrink-0 flex-col items-start">
           {logo ? (
             // Com logotipo, mostra só a logo. Sem ela, só o nome da loja, até o lojista enviar a logotipo.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt={nome} className="h-12 w-auto max-w-[180px] object-contain" />
+            <img src={logo} alt={nome} className="h-11 w-auto max-w-[180px] object-contain" />
           ) : (
-            <span className={`text-lg font-extrabold tracking-tight ${txt}`}>{nome}</span>
+            <span className={`text-lg font-extrabold leading-none tracking-tight ${txt}`}>{nome}</span>
           )}
+          <span className={`mt-1 flex items-center gap-1.5 text-[11px] font-semibold leading-none ${suave}`}>
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
+            Online agora
+          </span>
         </Link>
         <nav className="hidden flex-1 items-center justify-center md:flex">
           <Link href={`/catalogo/${slug}`} className={link}>Início</Link>
-          {dropdown("categorias", "Categorias", categorias)}
-          {dropdown("times", "Times", times)}
+          {dropdown("clubes", "Clubes", clubes)}
+          {dropdown("selecoes", "Seleções", selecoes)}
+          {categorias.map((c) => <Link key={c.nome} href={c.href} className={link}>{c.nome}</Link>)}
           <Link href={`/catalogo/${slug}/carrinho`} className={link}>Meu pedido</Link>
         </nav>
         <div className="ml-auto flex items-center gap-1 md:ml-0">
@@ -100,10 +105,12 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, ti
       {menu && (
         <nav className={`max-h-[70vh] space-y-1 overflow-y-auto border-t px-4 py-3 md:hidden ${claro ? "border-zinc-200" : "border-white/10"}`}>
           <Link href={`/catalogo/${slug}`} onClick={() => setMenu(false)} className={`block py-2 font-semibold ${txt}`}>Início</Link>
+          {clubes.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Clubes</p>}
+          {clubes.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
+          {selecoes.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Seleções</p>}
+          {selecoes.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
           {categorias.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Categorias</p>}
           {categorias.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
-          {times.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Times</p>}
-          {times.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
           <Link href={`/catalogo/${slug}/carrinho`} onClick={() => setMenu(false)} className={`block pt-3 font-semibold ${txt}`}>Meu pedido</Link>
         </nav>
       )}
