@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Album = {
+  esportivo: boolean;
   id: string;
   titulo: string;
   url: string;
@@ -31,6 +32,8 @@ export default function Importar() {
   const [fase, setFase] = useState<"parado" | "lendo" | "pronto" | "importando">("parado");
   const [progresso, setProgresso] = useState({ feitos: 0, falhas: 0, total: 0 });
   const parar = useRef(false);
+  const [escopo, setEscopo] = useState<"esportivo" | "tudo">("esportivo");
+  const entra = (a: Album) => escopo === "tudo" || a.esportivo;
 
   useEffect(() => {
     (async () => {
@@ -43,7 +46,7 @@ export default function Importar() {
     })();
   }, [db, router]);
 
-  const categorias = useMemo(() => [...new Set([...albuns, ...(todos ?? [])].map((a) => a.previa.categoria))].sort(), [albuns, todos]);
+  const categorias = useMemo(() => [...new Set([...albuns, ...(todos ?? [])].filter((a) => escopo === "tudo" || a.esportivo).map((a) => a.previa.categoria))].sort(), [albuns, todos, escopo]);
 
   async function chama(caminho: string, corpo: object) {
     // O login expira em ~1h e a importação em massa dura mais: pega a sessão renovada a cada chamada.
@@ -93,14 +96,15 @@ export default function Importar() {
     }
     setTodos(achados);
     setAlbuns([]);
-    const novos = achados.filter((a) => !a.jaImportado).length;
-    setMsg(`Encontrei ${achados.length} álbuns no Yupoo: ${novos} novos e ${achados.length - novos} que você já tem.`);
+    const jaTem = achados.filter((a) => a.jaImportado).length;
+    const outros = achados.filter((a) => !a.jaImportado && !a.esportivo).length;
+    setMsg(`Encontrei ${achados.length} álbuns no Yupoo: ${jaTem} você já tem e ${achados.length - jaTem} novos (${achados.length - jaTem - outros} esportivos e ${outros} de outros tipos, como shorts e roupas casuais).`);
     setFase("pronto");
   }
 
   async function importaTodos() {
     if (!lojaId || !todos) return;
-    const fila = todos.filter((a) => !a.jaImportado);
+    const fila = todos.filter((a) => !a.jaImportado && entra(a));
     if (fila.length === 0) return;
     parar.current = false;
     setFase("importando");
@@ -136,7 +140,7 @@ export default function Importar() {
   }
 
   function marcaNovos() {
-    setMarcados(new Set(albuns.filter((a) => !a.jaImportado).map((a) => a.id)));
+    setMarcados(new Set(albuns.filter((a) => !a.jaImportado && entra(a)).map((a) => a.id)));
   }
 
   async function importa() {
@@ -176,6 +180,18 @@ export default function Importar() {
           Puxar todos os produtos
         </button>
       </div>
+      <fieldset disabled={fase === "importando"} className="rounded border bg-white p-3 text-sm">
+        <legend className="px-1 font-semibold">O que você quer puxar?</legend>
+        <label className="flex cursor-pointer items-start gap-2 py-1">
+          <input type="radio" name="escopo" checked={escopo === "esportivo"} onChange={() => setEscopo("esportivo")} className="mt-1" />
+          <span><b>Só artigos esportivos</b> <span className="text-zinc-500">(camisas, kits, retrô, agasalhos de time). Deixa de fora shorts casuais, calças, moletons e afins.</span></span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-2 py-1">
+          <input type="radio" name="escopo" checked={escopo === "tudo"} onChange={() => setEscopo("tudo")} className="mt-1" />
+          <span><b>Exatamente tudo</b> <span className="text-zinc-500">(todo o catálogo do fornecedor, sem filtro).</span></span>
+        </label>
+      </fieldset>
+
       {msg && <p className="text-sm text-zinc-700">{msg}</p>}
 
       {(fase === "lendo" || fase === "importando") && (
@@ -196,21 +212,21 @@ export default function Importar() {
         </div>
       )}
 
-      {fase === "pronto" && todos && todos.some((a) => !a.jaImportado) && (
+      {fase === "pronto" && todos && todos.some((a) => !a.jaImportado && entra(a)) && (
         <section className="space-y-3 rounded border border-emerald-300 bg-emerald-50 p-4">
           <p className="text-sm text-emerald-900">
-            Vou importar <b>{todos.filter((a) => !a.jaImportado).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
+            Vou importar <b>{todos.filter((a) => !a.jaImportado && entra(a)).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {categorias.map((c) => (
               <label key={c} className="text-sm">
-                {c} <span className="text-xs text-zinc-500">({todos.filter((a) => a.previa.categoria === c && !a.jaImportado).length})</span>
+                {c} <span className="text-xs text-zinc-500">({todos.filter((a) => a.previa.categoria === c && !a.jaImportado && entra(a)).length})</span>
                 <input inputMode="decimal" value={precos[c] ?? ""} onChange={(e) => setPrecos({ ...precos, [c]: e.target.value })} placeholder="0,00" className="mt-1 w-full rounded border bg-white p-2" />
               </label>
             ))}
           </div>
           <button onClick={importaTodos} className="rounded bg-emerald-700 px-5 py-3 font-semibold text-white">
-            Importar {todos.filter((a) => !a.jaImportado).length} produtos agora
+            Importar {todos.filter((a) => !a.jaImportado && entra(a)).length} produtos agora
           </button>
         </section>
       )}
