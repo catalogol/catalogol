@@ -6,7 +6,7 @@ import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 
-type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string };
+type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string };
 
 export default function Aparencia() {
   const router = useRouter();
@@ -18,9 +18,9 @@ export default function Aparencia() {
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
-    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,slogan,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor").eq("dono_id", sessao.session.user.id).maybeSingle();
     if (!data) return router.replace("/painel");
-    setE({ ...data, slogan: data.slogan ?? "", aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111" } as Estado);
+    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111" } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -48,7 +48,6 @@ export default function Aparencia() {
       .from("lojas")
       .update({
         logo_url: e.logo_url,
-        slogan: e.slogan.trim() || null,
         aviso: e.aviso.split("\n").map((x) => x.trim()).filter(Boolean).join("\n") || null,
         cor_principal: e.cor_principal,
         cor_secundaria: e.cor_secundaria,
@@ -88,9 +87,6 @@ export default function Aparencia() {
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
-        <label className="block text-sm">Frase abaixo do nome (opcional)
-          <input value={e.slogan} onChange={(ev) => setE({ ...e, slogan: ev.target.value })} placeholder="O melhor catálogo do mercado" maxLength={60} className={`${campo} mt-1`} />
-        </label>
       </section>
 
       <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
