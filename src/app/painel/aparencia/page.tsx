@@ -230,23 +230,31 @@ export default function Aparencia() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+              <div className="grid gap-4 md:grid-cols-[1fr_11.5rem]">
                 <div>
-                  <p className="mb-1 text-xs font-semibold text-zinc-500">Computador</p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.url} alt={`Banner ${i + 1}`} className="aspect-[16/6] w-full rounded-xl border border-zinc-200 bg-white object-cover" />
+                  <p className="mb-1.5 text-xs font-semibold text-zinc-500">Computador</p>
+                  <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+                    <div className="flex items-center gap-1 border-b border-zinc-100 bg-zinc-50 px-2.5 py-1.5">
+                      <span className="h-2 w-2 rounded-full bg-zinc-300" /><span className="h-2 w-2 rounded-full bg-zinc-300" /><span className="h-2 w-2 rounded-full bg-zinc-300" />
+                    </div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={b.url} alt={`Banner ${i + 1}`} className="block aspect-[16/6] w-full object-cover" />
+                  </div>
                 </div>
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-zinc-500">Celular</p>
+                <div className="mx-auto w-full max-w-[11.5rem] md:mx-0">
+                  <p className="mb-1.5 text-xs font-semibold text-zinc-500">Celular</p>
                   {b.mobile ? (
                     <div className="space-y-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={b.mobile} alt="" className="mx-auto max-h-40 w-auto rounded-xl border border-zinc-200 bg-white" />
+                      <div className="overflow-hidden rounded-[1.35rem] border-[5px] border-zinc-800 bg-zinc-800 shadow-md">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={b.mobile} alt="" className="block max-h-72 w-full rounded-[0.8rem] bg-white object-contain" />
+                      </div>
                       <Acao tipo="remover" rotulo="Tirar versão mobile" onClick={() => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, mobile: undefined } : x)) })} />
                     </div>
                   ) : (
-                    <label className="flex aspect-[16/6] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-zinc-300 bg-white p-2 text-center text-xs font-semibold text-zinc-500 transition hover:border-[#0A5CFF] hover:text-[#0A5CFF] sm:aspect-auto sm:h-full sm:min-h-24">
-                      + Adicionar versão mobile
+                    <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.35rem] border-2 border-dashed border-zinc-300 bg-white p-3 text-center text-xs font-semibold text-zinc-500 transition hover:border-[#0A5CFF] hover:text-[#0A5CFF]">
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-50 text-lg text-[#0A5CFF]">+</span>
+                      Adicionar versão mobile
                       <span className="font-normal text-zinc-400">opcional</span>
                       <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("mobile", ev.target.files?.[0], i); ev.target.value = ""; }} />
                     </label>
