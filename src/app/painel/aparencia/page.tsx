@@ -29,14 +29,16 @@ export default function Aparencia() {
     carrega();
   }, [carrega]);
 
-  async function sobe(tipo: "logo" | "banner", arquivo: File | undefined) {
+  async function sobe(tipo: "logo" | "banner" | "mobile", arquivo: File | undefined, indice?: number) {
     if (!arquivo || !e) return;
     setOcupado(true);
     setMsg("Enviando imagem...");
     try {
       const { data: sessao } = await db.auth.getSession();
-      const url = await enviaImagem(tipo, arquivo, sessao.session!.access_token, tipo === "logo" ? 600 : 1920);
-      setE(tipo === "logo" ? { ...e, logo_url: url } : { ...e, banners: [...e.banners, { url }] });
+      const url = await enviaImagem(tipo === "logo" ? "logo" : "banner", arquivo, sessao.session!.access_token, tipo === "logo" ? 600 : tipo === "mobile" ? 1200 : 1920);
+      if (tipo === "logo") setE({ ...e, logo_url: url });
+      else if (tipo === "mobile") setE({ ...e, banners: e.banners.map((x, k) => (k === indice ? { ...x, mobile: url } : x)) });
+      else setE({ ...e, banners: [...e.banners, { url, posicao: "topo" }] });
       setMsg("Imagem enviada. Clique em Salvar para publicar.");
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Falha ao enviar.");
@@ -57,7 +59,7 @@ export default function Aparencia() {
         header_cor: e.header_cor,
         recebe: TIPOS_RECEBE.flatMap((t) => e.recebe.filter((r) => r.tipo === t.tipo).map((r) => ({ tipo: r.tipo, ...(r.texto?.trim() && r.texto.trim() !== t.texto ? { texto: r.texto.trim() } : {}) }))),
         faq: e.faq.map((q) => ({ p: q.p.trim(), r: q.r.trim() })).filter((q) => q.p && q.r),
-        banners: e.banners.map((b) => ({ url: b.url, ...(b.link?.trim() ? { link: b.link.trim() } : {}) })),
+        banners: e.banners.map((b) => ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo" })),
       })
       .eq("id", e.id);
     if (!error) await publicaAgora();
@@ -214,23 +216,67 @@ export default function Aparencia() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-zinc-500">Tamanho ideal: 1920 × 720 px (retangular). Vários banners viram um carrossel. O link é opcional (ex.: um time ou categoria do seu catálogo).</p>
-        {e.banners.map((b, i) => (
-          <div key={b.url} className="space-y-2 rounded border border-zinc-200 bg-white shadow-sm p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={b.url} alt={`Banner ${i + 1}`} className="aspect-[16/6] w-full rounded object-cover" />
-            <input value={b.link ?? ""} onChange={(ev) => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, link: ev.target.value } : x)) })} placeholder="Link ao clicar (opcional), ex.: /catalogo/sua-loja?categoria=Retrô" className={`${campo} text-sm`} />
-            <div className="flex flex-wrap gap-2">
-              <Acao tipo="subir" disabled={i === 0} onClick={() => move(i, -1)} />
-              <Acao tipo="descer" disabled={i === e.banners.length - 1} onClick={() => move(i, 1)} />
-              <Acao tipo="remover" onClick={() => setE({ ...e, banners: e.banners.filter((_, k) => k !== i) })} />
+        <p className="text-xs text-zinc-500">Tamanho ideal no computador: 1920 × 720 px. Para o celular, o ideal é uma imagem mais alta (ex.: 1080 × 1080 px). Sem a versão mobile, o banner aparece inteiro no celular, sem cortar.</p>
+        {e.banners.map((b, i) => {
+          const pos = b.posicao ?? "topo";
+          return (
+            <div key={b.url + i} className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold">Banner {i + 1}</span>
+                <div className="flex gap-1.5">
+                  <Acao tipo="subir" disabled={i === 0} onClick={() => move(i, -1)} />
+                  <Acao tipo="descer" disabled={i === e.banners.length - 1} onClick={() => move(i, 1)} />
+                  <Acao tipo="remover" onClick={() => setE({ ...e, banners: e.banners.filter((_, k) => k !== i) })} />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-zinc-500">Computador</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={b.url} alt={`Banner ${i + 1}`} className="aspect-[16/6] w-full rounded-xl border border-zinc-200 bg-white object-cover" />
+                </div>
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-zinc-500">Celular</p>
+                  {b.mobile ? (
+                    <div className="space-y-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={b.mobile} alt="" className="mx-auto max-h-40 w-auto rounded-xl border border-zinc-200 bg-white" />
+                      <Acao tipo="remover" rotulo="Tirar versão mobile" onClick={() => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, mobile: undefined } : x)) })} />
+                    </div>
+                  ) : (
+                    <label className="flex aspect-[16/6] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-zinc-300 bg-white p-2 text-center text-xs font-semibold text-zinc-500 transition hover:border-[#0A5CFF] hover:text-[#0A5CFF] sm:aspect-auto sm:h-full sm:min-h-24">
+                      + Adicionar versão mobile
+                      <span className="font-normal text-zinc-400">opcional</span>
+                      <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("mobile", ev.target.files?.[0], i); ev.target.value = ""; }} />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-zinc-500">Onde aparece</p>
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
+                  {([["topo", "Topo (carrossel)"], ["meio", "Meio da página"], ["fim", "Final da página"]] as const).map(([v, t]) => (
+                    <button key={v} type="button" onClick={() => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, posicao: v } : x)) })} className={`rounded-lg px-2 py-2 transition ${pos === v ? "bg-white text-[#0A5CFF] shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <input value={b.link ?? ""} onChange={(ev) => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, link: ev.target.value } : x)) })} placeholder="Link ao clicar (opcional), ex.: /catalogo/sua-loja?categoria=Retrô" className={`${campo} !p-2.5 text-sm`} />
             </div>
-          </div>
-        ))}
-        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} onChange={(ev) => { sobe("banner", ev.target.files?.[0]); ev.target.value = ""; }} />
+          );
+        })}
+        <label className="p-btn-primario inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+          + Adicionar banner
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("banner", ev.target.files?.[0]); ev.target.value = ""; }} />
+        </label>
+        <p className="text-xs text-zinc-500">Topo: todos os banners marcados aqui viram um carrossel. Meio: cada banner é espalhado entre as fileiras da home. Final: aparecem antes das perguntas frequentes.</p>
       </section>
 
-      <button onClick={salva} disabled={ocupado} className="w-full rounded-lg bg-green-700 p-4 font-semibold text-white disabled:opacity-50">Salvar</button>
+      <button onClick={salva} disabled={ocupado} className="p-btn-primario w-full rounded-2xl p-4 text-base font-bold disabled:opacity-50">Salvar</button>
       {msg && <p className="text-sm text-zinc-600">{msg}</p>}
     </div>
   );

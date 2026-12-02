@@ -4,7 +4,7 @@ import { achaTime, type Time } from "@/lib/times";
 import { slugify } from "@/lib/format";
 import type { ItemRecebe, PerguntaFaq } from "@/lib/padroes";
 
-export type Banner = { url: string; link?: string };
+export type Banner = { url: string; mobile?: string; link?: string; posicao?: "topo" | "meio" | "fim" };
 export type Loja = {
   id: string;
   slug: string;

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/loja";
+import { BannerImg } from "./BannerImg";
 
 export default function Carrossel({ banners, modo = "contido" }: { banners: Banner[]; modo?: "contido" | "tela_cheia" }) {
   const [i, setI] = useState(0);
@@ -24,10 +25,7 @@ export default function Carrossel({ banners, modo = "contido" }: { banners: Bann
     >
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {banners.map((b, k) => {
-          const img = (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.url} alt="" className={modo === "tela_cheia" ? "aspect-[16/8] w-full object-cover sm:aspect-[1920/620]" : "h-auto w-full"} loading={k === 0 ? "eager" : "lazy"} />
-          );
+          const img = <BannerImg b={b} cheio={modo === "tela_cheia"} eager={k === 0} />;
           return (
             <div key={b.url + k} className="w-full shrink-0">
               {b.link ? <Link href={b.link}>{img}</Link> : img}

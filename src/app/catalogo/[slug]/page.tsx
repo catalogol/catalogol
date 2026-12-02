@@ -9,6 +9,8 @@ import CompreTime, { type GrupoTimes } from "./_c/CompreTime";
 import Vitrine from "./_c/Vitrine";
 import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
+import type { Banner } from "@/lib/loja";
+import { BannerFaixa } from "./_c/BannerImg";
 import { FAQ_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
@@ -99,13 +101,25 @@ export default async function Catalogo({ params, searchParams }: Props) {
       .map((c, i) => ({ categoria: c, itens: (respostas[i].data ?? []).map((p) => paraCard(p as unknown as Linha)) }))
       .filter((f) => f.itens.length > 0);
   }
+  // Banners: "topo" vira carrossel; "meio" são espalhados entre as seções; "fim" ficam antes das perguntas.
+  const bannersTopo = loja.banners.filter((b) => !b.posicao || b.posicao === "topo");
+  const bannersMeio = loja.banners.filter((b) => b.posicao === "meio");
+  const bannersFim = loja.banners.filter((b) => b.posicao === "fim");
+  const totalSecoes = 2 + fileiras.length; // após Lançamentos, após Compre por time, após cada fileira
+  const pontos = new Map<number, Banner>();
+  bannersMeio.forEach((b, j) => {
+    let n = Math.max(0, Math.min(totalSecoes - 1, Math.round(((j + 1) * totalSecoes) / (bannersMeio.length + 1)) - 1));
+    while (pontos.has(n) && n < totalSecoes - 1) n++;
+    pontos.set(n, b);
+  });
+  const bannerApos = (n: number) => (pontos.has(n) ? <BannerFaixa b={pontos.get(n)!} /> : null);
   const tituloGrade = q ? `Resultados para “${q}”` : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
       {!filtrando && (
         <>
-          <Carrossel banners={loja.banners} modo={loja.banner_modo} />
+          <Carrossel banners={bannersTopo} modo={loja.banner_modo} />
           {lancamentos.length > 0 && (
             <Vitrine titulo="Lançamentos" subtitulo="As camisas que acabaram de chegar na loja.">
               {lancamentos.map((p) => (
@@ -113,19 +127,27 @@ export default async function Catalogo({ params, searchParams }: Props) {
               ))}
             </Vitrine>
           )}
+          {bannerApos(0)}
           <CompreTime grupos={grupos} cor={cor} />
-          {fileiras.map((f) => (
-            <Vitrine key={f.categoria} titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
-              {f.itens.map((p) => (
-                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
-              ))}
-            </Vitrine>
+          {bannerApos(1)}
+          {fileiras.map((f, i) => (
+            <div key={f.categoria} className="space-y-10">
+              <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
+                {f.itens.map((p) => (
+                  <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
+                ))}
+              </Vitrine>
+              {bannerApos(i + 2)}
+            </div>
           ))}
           <div className="text-center">
             <Link href={href({ todas: "1" })} className="inline-block rounded-full px-6 py-3 text-sm font-bold text-white" style={{ background: cor }}>
               Ver todas as camisas
             </Link>
           </div>
+          {bannersFim.map((b, k) => (
+            <BannerFaixa key={b.url + k} b={b} />
+          ))}
           <ComoRecebe itens={loja.recebe} />
           <Faq itens={loja.faq ?? FAQ_PADRAO} cor={cor} />
         </>
