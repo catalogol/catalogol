@@ -1,103 +1,151 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabasePublico } from "@/lib/supabase/public";
-import { brl } from "@/lib/format";
+import { getEscudosExtra, getLoja, resolveTime } from "@/lib/loja";
+import { ordenaLigas } from "@/lib/times";
+import Carrossel from "./_c/Carrossel";
+import CartaoProduto, { type ProdutoCard } from "./_c/CartaoProduto";
+import CompreTime, { type GrupoTimes } from "./_c/CompreTime";
+import Vitrine from "./_c/Vitrine";
 
 export const revalidate = 60;
-const POR_PAGINA = 48;
+const POR_PAGINA = 24;
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; time?: string; pagina?: string }>;
+  searchParams: Promise<{ categoria?: string; time?: string; q?: string; pagina?: string }>;
 };
 
-export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
-  const { data } = await supabasePublico().from("lojas").select("nome").eq("slug", slug).maybeSingle();
-  return { title: data ? `${data.nome} | Catálogo` : "Catálogo" };
-}
+type Linha = { id: string; nome: string; preco: number | null; categoria: string | null; produto_fotos: { url: string; ordem: number }[] | null };
+const paraCard = (p: Linha): ProdutoCard => ({
+  id: p.id,
+  nome: p.nome,
+  preco: p.preco,
+  categoria: p.categoria,
+  foto: [...(p.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null,
+});
+const CAMPOS = "id,nome,preco,categoria,produto_fotos(url,ordem)";
 
 export default async function Catalogo({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { categoria, time, pagina } = await searchParams;
-  const db = supabasePublico();
-
-  const { data: loja } = await db.from("lojas").select("id,nome,cor_principal").eq("slug", slug).maybeSingle();
+  const { categoria, time, q, pagina } = await searchParams;
+  const loja = await getLoja(slug);
   if (!loja) notFound();
+  const db = supabasePublico();
+  const cor = loja.cor_principal;
+  const filtrando = !!(categoria || time || q);
 
   const pg = Math.max(1, Number(pagina) || 1);
-  let q = db
+  let consulta = db
     .from("produtos")
-    .select("id,nome,preco,produto_fotos(url,ordem)", { count: "exact" })
+    .select(CAMPOS, { count: "exact" })
     .eq("loja_id", loja.id)
     .eq("ativo", true)
     .order("criado_em", { ascending: false })
     .range((pg - 1) * POR_PAGINA, pg * POR_PAGINA - 1);
-  if (categoria) q = q.eq("categoria", categoria);
-  if (time) q = q.eq("time_nome", time);
-  const { data: produtos, count } = await q;
+  if (categoria) consulta = consulta.eq("categoria", categoria);
+  if (time) consulta = consulta.eq("time_nome", time);
+  if (q) consulta = consulta.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
 
-  const { data: filtros } = await db.from("produtos").select("categoria,time_nome").eq("loja_id", loja.id).eq("ativo", true).limit(2000);
-  const categorias = [...new Set((filtros ?? []).map((f) => f.categoria).filter(Boolean))].sort() as string[];
-  const times = [...new Set((filtros ?? []).map((f) => f.time_nome).filter(Boolean))].sort() as string[];
+  const [{ data: produtos, count }, { data: filtros }, extras] = await Promise.all([
+    consulta,
+    db.from("produtos").select("categoria,time_nome").eq("loja_id", loja.id).eq("ativo", true).limit(3000),
+    getEscudosExtra(),
+  ]);
 
+  // Categorias (com quantidade) e times da loja, agrupados por liga com escudo padronizado.
+  const porCategoria = new Map<string, number>();
+  const nomesTimes = new Set<string>();
+  for (const f of filtros ?? []) {
+    if (f.categoria) porCategoria.set(f.categoria, (porCategoria.get(f.categoria) ?? 0) + 1);
+    if (f.time_nome) nomesTimes.add(f.time_nome);
+  }
   const href = (p: Record<string, string | undefined>) => {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(p)) if (v) sp.set(k, v);
     const s = sp.toString();
-    return `/catalogo/${slug}${s ? "?" + s : ""}`;
+    return `/catalogo/${slug}${s ? "?" + s : ""}#produtos`;
   };
+  const porLiga = new Map<string, Map<string, { nome: string; img: string | null; href: string }>>();
+  for (const nome of nomesTimes) {
+    const t = resolveTime(nome, extras);
+    const lista = porLiga.get(t.liga) ?? new Map();
+    if (!lista.has(t.chave)) lista.set(t.chave, { nome: t.nome, img: t.img, href: href({ time: nome }) });
+    porLiga.set(t.liga, lista);
+  }
+  const grupos: GrupoTimes[] = ordenaLigas([...porLiga.keys()]).map((liga) => ({
+    liga,
+    times: [...porLiga.get(liga)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
+  }));
+
+  const cards = (produtos ?? []).map((p) => paraCard(p as unknown as Linha));
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
+  let lancamentos: ProdutoCard[] = [];
+  if (!filtrando) {
+    const { data } = await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12);
+    lancamentos = (data ?? []).map((p) => paraCard(p as unknown as Linha));
+  }
+  const tituloGrade = q ? `Resultados para “${q}”` : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
-    <div style={{ ["--cor" as string]: loja.cor_principal }}>
-      <header className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 text-white" style={{ background: "var(--cor)" }}>
-        <Link href={`/catalogo/${slug}`} className="text-lg font-bold">{loja.nome}</Link>
-        <Link href={`/catalogo/${slug}/carrinho`} className="rounded bg-white/20 px-3 py-1 text-sm font-semibold">Meu pedido</Link>
-      </header>
+    <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
+      {!filtrando && (
+        <>
+          <Carrossel banners={loja.banners} />
+          {lancamentos.length > 0 && (
+            <Vitrine titulo="Lançamentos" subtitulo="As camisas que acabaram de chegar na loja.">
+              {lancamentos.map((p) => (
+                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 snap-start sm:w-[23%]" />
+              ))}
+            </Vitrine>
+          )}
+          <CompreTime grupos={grupos} cor={cor} />
+        </>
+      )}
 
-      <main className="mx-auto max-w-6xl space-y-4 p-4">
-        <nav className="flex flex-wrap gap-2 text-sm">
-          <Link href={href({})} className={`rounded-full border px-3 py-1 ${!categoria ? "bg-zinc-900 text-white" : ""}`}>Todas</Link>
-          {categorias.map((c) => (
-            <Link key={c} href={href({ categoria: c, time })} className={`rounded-full border px-3 py-1 ${categoria === c ? "bg-zinc-900 text-white" : ""}`}>{c}</Link>
-          ))}
-        </nav>
-        {times.length > 0 && (
-          <nav className="flex gap-2 overflow-x-auto pb-1 text-xs">
-            {times.map((t) => (
-              <Link key={t} href={href({ categoria, time: time === t ? undefined : t })} className={`whitespace-nowrap rounded-full border px-3 py-1 ${time === t ? "bg-zinc-900 text-white" : ""}`}>{t}</Link>
+      {(porCategoria.size > 0 || filtrando) && (
+        <section className="scroll-mt-24">
+          <div className="flex items-center gap-4">
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Compre por Categoria</h2>
+            <span className="h-px flex-1 bg-zinc-200" />
+          </div>
+          <div className="sem-barra mt-4 flex gap-2 overflow-x-auto pb-1">
+            <Link href={href({})} className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${!categoria ? "text-white" : "border-zinc-300 bg-white"}`} style={!categoria ? { background: cor, borderColor: cor } : undefined}>
+              Todas
+            </Link>
+            {[...porCategoria.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => (
+              <Link key={c} href={href({ categoria: categoria === c ? undefined : c, time })} className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${categoria === c ? "text-white" : "border-zinc-300 bg-white"}`} style={categoria === c ? { background: cor, borderColor: cor } : undefined}>
+                {c} <span className="opacity-60">({n})</span>
+              </Link>
             ))}
-          </nav>
-        )}
+          </div>
+        </section>
+      )}
 
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {(produtos ?? []).map((p) => {
-            const foto = [...(p.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url;
-            return (
-              <li key={p.id}>
-                <Link href={`/catalogo/${slug}/produto/${p.id}`} className="block overflow-hidden rounded-lg border">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {foto ? <img src={foto} alt={p.nome} loading="lazy" className="aspect-square w-full object-cover" /> : <div className="aspect-square bg-zinc-100" />}
-                  <div className="p-2">
-                    <p className="line-clamp-2 text-sm">{p.nome}</p>
-                    <p className="font-bold" style={{ color: "var(--cor)" }}>{brl(p.preco)}</p>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
+      <section id="produtos" className="scroll-mt-24">
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{tituloGrade}</h2>
+          <span className="h-px flex-1 bg-zinc-200" />
+          {filtrando && <Link href={`/catalogo/${slug}`} className="text-sm font-semibold underline">Limpar filtros</Link>}
+        </div>
+        <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
+          {cards.map((p) => (
+            <li key={p.id}><CartaoProduto slug={slug} p={p} cor={cor} /></li>
+          ))}
         </ul>
-        {(produtos ?? []).length === 0 && <p className="py-12 text-center text-zinc-500">Nenhum produto encontrado.</p>}
-
+        {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhuma camisa encontrada.</p>}
         {totalPaginas > 1 && (
-          <div className="flex items-center justify-center gap-3 py-4 text-sm">
-            {pg > 1 && <Link className="rounded border px-3 py-1" href={href({ categoria, time, pagina: String(pg - 1) })}>Anterior</Link>}
-            <span>Página {pg} de {totalPaginas}</span>
-            {pg < totalPaginas && <Link className="rounded border px-3 py-1" href={href({ categoria, time, pagina: String(pg + 1) })}>Próxima</Link>}
+          <div className="flex items-center justify-center gap-3 py-8 text-sm">
+            {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, pagina: String(pg - 1) })}>Anterior</Link>}
+            <span className="text-zinc-500">Página {pg} de {totalPaginas}</span>
+            {pg < totalPaginas && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, time, q, pagina: String(pg + 1) })}>Próxima</Link>}
           </div>
         )}
-      </main>
-    </div>
+      </section>
+
+      <footer className="border-t border-zinc-200 pt-6 text-center text-xs text-zinc-400">
+        © {new Date().getFullYear()} {loja.nome} · Catálogo por Catalogol
+      </footer>
+    </main>
   );
 }

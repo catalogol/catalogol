@@ -85,9 +85,14 @@ export default function Admin() {
     <main className="mx-auto max-w-4xl p-4 sm:p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Admin Catalogol</h1>
-        <Link href="/painel" className="text-sm underline">
-          Meu painel
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/admin/escudos" className="text-sm underline">
+            Escudos
+          </Link>
+          <Link href="/painel" className="text-sm underline">
+            Meu painel
+          </Link>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-3">

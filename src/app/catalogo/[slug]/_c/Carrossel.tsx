@@ -1,0 +1,45 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Banner } from "@/lib/loja";
+
+export default function Carrossel({ banners }: { banners: Banner[] }) {
+  const [i, setI] = useState(0);
+  const n = banners.length;
+  useEffect(() => {
+    if (n < 2) return;
+    const t = setInterval(() => setI((v) => (v + 1) % n), 5000);
+    return () => clearInterval(t);
+  }, [n]);
+  if (n === 0) return null;
+  const vai = (d: number) => setI((v) => (v + d + n) % n);
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-zinc-100">
+      <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
+        {banners.map((b, k) => {
+          const img = (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={b.url} alt="" className="aspect-[16/8] w-full object-cover sm:aspect-[16/6]" loading={k === 0 ? "eager" : "lazy"} />
+          );
+          return (
+            <div key={b.url + k} className="w-full shrink-0">
+              {b.link ? <Link href={b.link}>{img}</Link> : img}
+            </div>
+          );
+        })}
+      </div>
+      {n > 1 && (
+        <>
+          <button aria-label="Anterior" onClick={() => vai(-1)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-lg shadow sm:flex">‹</button>
+          <button aria-label="Próximo" onClick={() => vai(1)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-lg shadow sm:flex">›</button>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {banners.map((_, k) => (
+              <button key={k} aria-label={`Banner ${k + 1}`} onClick={() => setI(k)} className={`h-2 rounded-full bg-white transition-all ${k === i ? "w-6" : "w-2 opacity-60"}`} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

@@ -23,16 +23,12 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   const fotos = [...(p.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem).map((f) => f.url);
 
   return (
-    <div style={{ ["--cor" as string]: loja.cor_principal }}>
-      <header className="flex items-center justify-between px-4 py-3 text-white" style={{ background: "var(--cor)" }}>
-        <Link href={`/catalogo/${slug}`} className="font-bold">← {loja.nome}</Link>
-        <Link href={`/catalogo/${slug}/carrinho`} className="rounded bg-white/20 px-3 py-1 text-sm font-semibold">Meu pedido</Link>
-      </header>
-      <main className="mx-auto grid max-w-5xl gap-6 p-4 md:grid-cols-2">
+    <div>
+      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2">
         <div className="space-y-2">
           {fotos.map((f) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={f} src={f} alt={p.nome} className="w-full rounded-lg border" />
+            <img key={f} src={f} alt={p.nome} className="w-full rounded-2xl border border-zinc-200" />
           ))}
         </div>
         <div className="space-y-4 md:sticky md:top-4 md:self-start">
