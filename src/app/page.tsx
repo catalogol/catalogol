@@ -6,7 +6,7 @@ export default function Home() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-16 w-auto" />
       <p className="text-zinc-600">Seu catálogo de camisas de time, com pedido direto no WhatsApp.</p>
-      <Link href="/entrar" className="rounded-xl bg-gradient-to-r from-[#9B1FE0] to-[#C724FF] px-6 py-3 font-semibold text-white">Entrar ou criar conta</Link>
+      <Link href="/entrar" className="rounded-xl bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF] px-6 py-3 font-semibold text-white">Entrar ou criar conta</Link>
     </main>
   );
 }
