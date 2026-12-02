@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
@@ -26,6 +26,11 @@ export default function Importar() {
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [log, setLog] = useState<string[]>([]);
+  // "Puxar todos": varre todas as páginas do Yupoo e importa os álbuns novos
+  const [todos, setTodos] = useState<Album[] | null>(null);
+  const [fase, setFase] = useState<"parado" | "lendo" | "pronto" | "importando">("parado");
+  const [progresso, setProgresso] = useState({ feitos: 0, falhas: 0, total: 0 });
+  const parar = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -38,7 +43,7 @@ export default function Importar() {
     })();
   }, [db, router]);
 
-  const categorias = useMemo(() => [...new Set(albuns.map((a) => a.previa.categoria))].sort(), [albuns]);
+  const categorias = useMemo(() => [...new Set([...albuns, ...(todos ?? [])].map((a) => a.previa.categoria))].sort(), [albuns, todos]);
 
   async function chama(caminho: string, corpo: object) {
     const r = await fetch(caminho, {
@@ -60,6 +65,64 @@ export default function Importar() {
     setAlbuns(dados.albuns);
     setTemMais(dados.temMais);
     setMarcados(new Set());
+  }
+
+
+  async function varreTudo() {
+    if (!lojaId || !url) return;
+    parar.current = false;
+    setFase("lendo");
+    setLog([]);
+    setMsg("");
+    setTodos(null);
+    const achados: Album[] = [];
+    const vistos = new Set<string>();
+    for (let p = 1; p <= 300 && !parar.current; p++) {
+      setMsg(`Lendo o Yupoo... página ${p} (${achados.length} álbuns até agora)`);
+      const { ok, dados } = await chama("/api/importar/albuns", { lojaId, url, pagina: p });
+      if (!ok) {
+        setMsg(dados.erro ?? "Erro ao ler o Yupoo.");
+        if (achados.length === 0) return setFase("parado");
+        break;
+      }
+      for (const a of dados.albuns as Album[]) if (!vistos.has(a.id)) { vistos.add(a.id); achados.push(a); }
+      if (!dados.temMais) break;
+    }
+    setTodos(achados);
+    setAlbuns([]);
+    const novos = achados.filter((a) => !a.jaImportado).length;
+    setMsg(`Encontrei ${achados.length} álbuns no Yupoo: ${novos} novos e ${achados.length - novos} que você já tem.`);
+    setFase("pronto");
+  }
+
+  async function importaTodos() {
+    if (!lojaId || !todos) return;
+    const fila = todos.filter((a) => !a.jaImportado);
+    if (fila.length === 0) return;
+    parar.current = false;
+    setFase("importando");
+    setLog([]);
+    let feitos = 0;
+    let falhas = 0;
+    let i = 0;
+    setProgresso({ feitos: 0, falhas: 0, total: fila.length });
+    async function trabalhador() {
+      while (!parar.current) {
+        const a = fila[i++];
+        if (!a) return;
+        const preco = Number((precos[a.previa.categoria] ?? "").replace(",", "."));
+        const { ok, dados } = await chama("/api/importar/produto", { lojaId, albumUrl: a.url, capa: a.capa, preco: preco > 0 ? preco : null });
+        if (ok) {
+          feitos++;
+          setTodos((t) => t && t.map((y) => (y.id === a.id ? { ...y, jaImportado: true } : y)));
+        } else falhas++;
+        setProgresso({ feitos, falhas, total: fila.length });
+        setLog((l) => [`${ok ? "✓" : "✗"} ${a.previa.nome}${ok ? (dados.capaAchada === false ? " (atenção: capa não encontrada)" : "") : ": " + dados.erro}`, ...l].slice(0, 200));
+      }
+    }
+    await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+    setFase("pronto");
+    setMsg(parar.current ? `Parado: ${feitos} importados, ${falhas} com erro. Clique em “Puxar todos” de novo para continuar de onde parou.` : `Pronto! ${feitos} produtos importados${falhas ? `, ${falhas} com erro (clique em “Puxar todos” de novo para tentar só os que faltam)` : ""}.`);
   }
 
   function alterna(id: string) {
@@ -106,8 +169,48 @@ export default function Importar() {
         <button disabled={!url || !lojaId || ocupado} onClick={() => carrega(1)} className="rounded bg-zinc-900 px-4 font-semibold text-white disabled:opacity-50">
           Carregar
         </button>
+        <button disabled={!url || !lojaId || fase === "lendo" || fase === "importando" || ocupado} onClick={varreTudo} className="rounded bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50">
+          Puxar todos os produtos
+        </button>
       </div>
       {msg && <p className="text-sm text-zinc-700">{msg}</p>}
+
+      {(fase === "lendo" || fase === "importando") && (
+        <div className="rounded border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
+          {fase === "importando" && (
+            <div className="mb-2">
+              <div className="mb-1 flex justify-between font-medium">
+                <span>Importando {progresso.feitos + progresso.falhas} de {progresso.total}</span>
+                <span>{progresso.falhas > 0 ? `${progresso.falhas} com erro` : ""}</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded bg-emerald-200">
+                <div className="h-full bg-emerald-600 transition-all" style={{ width: `${progresso.total ? ((progresso.feitos + progresso.falhas) / progresso.total) * 100 : 0}%` }} />
+              </div>
+              <p className="mt-2 text-xs">Deixe esta aba aberta até terminar.</p>
+            </div>
+          )}
+          <button onClick={() => (parar.current = true)} className="rounded border border-emerald-700 px-3 py-1.5 font-semibold">Parar</button>
+        </div>
+      )}
+
+      {fase === "pronto" && todos && todos.some((a) => !a.jaImportado) && (
+        <section className="space-y-3 rounded border border-emerald-300 bg-emerald-50 p-4">
+          <p className="text-sm text-emerald-900">
+            Vou importar <b>{todos.filter((a) => !a.jaImportado).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {categorias.map((c) => (
+              <label key={c} className="text-sm">
+                {c} <span className="text-xs text-zinc-500">({todos.filter((a) => a.previa.categoria === c && !a.jaImportado).length})</span>
+                <input inputMode="decimal" value={precos[c] ?? ""} onChange={(e) => setPrecos({ ...precos, [c]: e.target.value })} placeholder="0,00" className="mt-1 w-full rounded border bg-white p-2" />
+              </label>
+            ))}
+          </div>
+          <button onClick={importaTodos} className="rounded bg-emerald-700 px-5 py-3 font-semibold text-white">
+            Importar {todos.filter((a) => !a.jaImportado).length} produtos agora
+          </button>
+        </section>
+      )}
 
       {albuns.length > 0 && (
         <>
