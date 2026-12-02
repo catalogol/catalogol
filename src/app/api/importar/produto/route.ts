@@ -36,10 +36,12 @@ export async function POST(request: Request) {
     if (existente) return Response.json({ ok: true, produtoId: existente.id, jaExistia: true });
 
     // Primeiro as fotos: se alguma falhar, nada é criado no banco.
+    // Versão única no nome: as fotos têm cache de 1 ano, então reimportar não pode reusar o nome.
+    const versao = Date.now().toString(36);
     const urls: string[] = [];
     for (let i = 0; i < album.fotos.length; i++) {
       const { dados: buf, tipo } = await baixaFoto(album.fotos[i], albumUrl);
-      urls.push(await sobeFoto(`${lojaId}/${album.id}-${i + 1}`, buf, tipo));
+      urls.push(await sobeFoto(`${lojaId}/${album.id}-${i + 1}-${versao}`, buf, tipo));
     }
 
     const p = parseTitulo(album.titulo);
