@@ -121,8 +121,8 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         {/* menu lateral (desktop) */}
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-100 md:flex">
           <div className="flex items-center gap-2 px-5 py-4">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-zinc-900 text-sm font-bold text-white">C</span>
-            <span className="font-semibold">Catalogol</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-7 w-auto" />
           </div>
           {nav}
           <div className="mt-auto space-y-1 border-t border-zinc-200 p-3 text-sm">
@@ -149,7 +149,8 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             <div className="fixed inset-0 z-40 md:hidden">
               <div className="absolute inset-0 bg-black/40" onClick={() => setAberto(false)} />
               <div className="absolute left-0 top-0 flex h-full w-64 flex-col bg-zinc-100 shadow-xl">
-                <div className="flex items-center gap-2 px-5 py-4 font-semibold">Catalogol</div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="px-5 py-4"><img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-7 w-auto" /></div>
                 {nav}
                 <div className="mt-auto space-y-1 border-t border-zinc-200 p-3 text-sm">
                   {admin && <Link href="/admin" className="block rounded-lg px-3 py-2 text-zinc-600">Admin da plataforma</Link>}

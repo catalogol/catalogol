@@ -39,25 +39,25 @@ export default function Entrar() {
   }
 
   const entrar = modo === "entrar";
-  const campo = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15";
+  const campo = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#9B1FE0] focus:ring-4 focus:ring-[#9B1FE0]/15";
 
   return (
     <main className="grid min-h-screen bg-white text-zinc-900 lg:grid-cols-2" style={{ colorScheme: "light" }}>
       {/* lado da marca */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-lime-400/10 blur-3xl" />
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#2a0a45] via-[#4a0f7a] to-[#0A0612] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#9B1FE0]/30 blur-3xl" />
+        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-[#C724FF]/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-xl font-black text-emerald-800">C</span>
-          <span className="text-xl font-extrabold tracking-tight">Catalogol</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/catalogol-logo-branco.svg" alt="Catalogol" className="h-11 w-auto" />
         </div>
 
         <div className="relative max-w-md space-y-6">
           <h2 className="text-4xl font-extrabold leading-tight tracking-tight">Seu catálogo de camisas de time, pronto para vender no WhatsApp.</h2>
-          <ul className="space-y-3 text-emerald-50/90">
+          <ul className="space-y-3 text-purple-100/90">
             {["Importe os produtos direto do Yupoo", "Escudos e fotos padronizados, sem trabalho", "Banners, logo e cores da sua marca", "O cliente monta o pedido e envia no WhatsApp"].map((t) => (
               <li key={t} className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-400 text-xs font-bold text-emerald-950">✓</span>
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C724FF] text-xs font-bold text-white">✓</span>
                 {t}
               </li>
             ))}
@@ -71,7 +71,7 @@ export default function Entrar() {
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-2 py-0.5 text-[9px] font-bold text-white">{c}</span>
                 <span className="absolute inset-0 grid place-items-center text-3xl">👕</span>
               </div>
-              <p className="mt-1.5 text-xs font-extrabold text-emerald-700">{p}</p>
+              <p className="mt-1.5 text-xs font-extrabold text-[#9B1FE0]">{p}</p>
             </div>
           ))}
         </div>
@@ -81,8 +81,8 @@ export default function Entrar() {
       <section className="flex flex-col justify-center px-6 py-10 sm:px-12">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-800 text-lg font-black text-white">C</span>
-            <span className="text-lg font-extrabold tracking-tight">Catalogol</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/catalogol-logo.svg" alt="Catalogol" className="h-9 w-auto" />
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight">{entrar ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
@@ -112,17 +112,17 @@ export default function Entrar() {
             </label>
 
             {msg && (
-              <p className={`rounded-xl px-4 py-3 text-sm ${/Conta criada/.test(msg) ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg}</p>
+              <p className={`rounded-xl px-4 py-3 text-sm ${/Conta criada/.test(msg) ? "bg-purple-50 text-purple-800" : "bg-red-50 text-red-700"}`}>{msg}</p>
             )}
 
-            <button disabled={carregando} className="w-full rounded-xl bg-emerald-700 py-3.5 text-[15px] font-bold text-white shadow-lg shadow-emerald-700/25 transition hover:bg-emerald-800 disabled:opacity-60">
+            <button disabled={carregando} className="w-full rounded-xl bg-gradient-to-r from-[#9B1FE0] to-[#C724FF] py-3.5 text-[15px] font-bold text-white shadow-lg shadow-[#9B1FE0]/30 transition hover:opacity-90 disabled:opacity-60">
               {carregando ? "Aguarde..." : entrar ? "Entrar no painel" : "Criar minha conta"}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-zinc-500">
             {entrar ? "Ainda não tem conta? " : "Já tem conta? "}
-            <button className="font-semibold text-emerald-700 underline-offset-2 hover:underline" onClick={() => { setModo(entrar ? "criar" : "entrar"); setMsg(""); }}>
+            <button className="font-semibold text-[#9B1FE0] underline-offset-2 hover:underline" onClick={() => { setModo(entrar ? "criar" : "entrar"); setMsg(""); }}>
               {entrar ? "Criar agora" : "Entrar"}
             </button>
           </p>
