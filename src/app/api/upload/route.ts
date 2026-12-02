@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const arquivo = form?.get("arquivo");
   const tipo = String(form?.get("tipo") ?? "");
-  if (!(arquivo instanceof File) || !["logo", "banner", "escudo", "produto"].includes(tipo)) {
+  if (!(arquivo instanceof File) || !["logo", "banner", "escudo", "produto", "suporte"].includes(tipo)) {
     return Response.json({ erro: "Dados inválidos." }, { status: 400 });
   }
   if (!TIPOS.includes(arquivo.type)) return Response.json({ erro: "Use uma imagem JPG, PNG ou WebP." }, { status: 400 });
@@ -28,6 +28,8 @@ export async function POST(request: Request) {
     const { data: admin } = await db.rpc("eh_admin");
     if (!admin) return Response.json({ erro: "Só o administrador sobe escudos." }, { status: 403 });
     pasta = "escudos";
+  } else if (tipo === "suporte" && (await db.rpc("eh_admin")).data) {
+    pasta = "suporte";
   } else {
     const { data: loja } = await db.from("lojas").select("id").eq("dono_id", sessao.user.id).maybeSingle();
     if (!loja) return Response.json({ erro: "Crie sua loja primeiro." }, { status: 403 });
