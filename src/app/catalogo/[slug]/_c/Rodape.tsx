@@ -1,4 +1,5 @@
 import Link from "next/link";
+import IconeWhats from "./IconeWhats";
 
 type Item = { nome: string; href: string };
 
@@ -17,7 +18,8 @@ export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nom
             <p className="mt-2 text-sm leading-relaxed text-white/70">Envio para todo o Brasil com rastreio · atendimento humano no WhatsApp.</p>
             <p className="mt-2 text-xs text-white/50">Seg a Sáb, 08h às 18h</p>
             {zap && (
-              <a href={zap} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-2 text-sm font-bold text-white">
+              <a href={zap} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#25d366] px-5 py-2.5 text-sm font-bold text-white">
+                <IconeWhats tamanho={20} />
                 Atendimento no WhatsApp
               </a>
             )}
