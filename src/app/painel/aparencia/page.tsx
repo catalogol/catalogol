@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -66,26 +65,22 @@ export default function Aparencia() {
     [b[i], b[j]] = [b[j], b[i]];
     setE({ ...e, banners: b });
   };
-  const campo = "w-full rounded-lg border border-neutral-600 bg-transparent p-3";
+  const campo = "w-full rounded-lg border border-zinc-300 bg-transparent p-3";
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
-      <div className="flex items-center justify-between">
-        <Link href="/painel" className="text-sm underline">← Voltar ao painel</Link>
-        <Link href={`/catalogo/${e.slug}`} target="_blank" className="text-sm underline">Ver meu catálogo</Link>
-      </div>
-      <h1 className="text-2xl font-bold">Aparência do catálogo</h1>
+    <div className="max-w-2xl space-y-5">
+      <h1 className="text-xl font-bold">Aparência do catálogo</h1>
 
-      <section className="space-y-3 rounded-lg border border-neutral-700 p-4">
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
         <h2 className="font-semibold">Logotipo</h2>
         <div className="flex items-center gap-4">
           <div className="flex h-20 w-32 items-center justify-center rounded bg-white p-2">
-            {e.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.logo_url} alt="Logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-neutral-500">Sem logo</span>}
+            {e.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.logo_url} alt="Logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-zinc-500">Sem logo</span>}
           </div>
           <div className="space-y-2 text-sm">
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} onChange={(ev) => sobe("logo", ev.target.files?.[0])} />
             {e.logo_url && <button onClick={() => setE({ ...e, logo_url: null })} className="block underline">Remover logo</button>}
-            <p className="text-neutral-400">PNG com fundo transparente fica melhor.</p>
+            <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
         <label className="block text-sm">Frase abaixo do nome (opcional)
@@ -93,7 +88,7 @@ export default function Aparencia() {
         </label>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-neutral-700 p-4">
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
         <h2 className="font-semibold">Cores</h2>
         <div className="grid grid-cols-2 gap-3 text-sm">
           <label>Cor principal (botões, preços, destaques)
@@ -105,17 +100,17 @@ export default function Aparencia() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-neutral-700 p-4">
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
         <h2 className="font-semibold">Faixa de avisos no topo</h2>
         <textarea value={e.aviso} onChange={(ev) => setE({ ...e, aviso: ev.target.value })} rows={4} placeholder={"Promoção: 3 camisas por R$ 500\nPronta entrega disponível\nÚltimas unidades de vários modelos"} className={campo} />
-        <p className="text-xs text-neutral-400">Um aviso por linha. Eles rolam sozinhos. Deixe vazio para esconder a faixa.</p>
+        <p className="text-xs text-zinc-500">Um aviso por linha. Eles rolam sozinhos. Deixe vazio para esconder a faixa.</p>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-neutral-700 p-4">
+      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
         <h2 className="font-semibold">Banners</h2>
-        <p className="text-xs text-neutral-400">Tamanho ideal: 1920 × 720 px (retangular). Vários banners viram um carrossel. O link é opcional (ex.: um time ou categoria do seu catálogo).</p>
+        <p className="text-xs text-zinc-500">Tamanho ideal: 1920 × 720 px (retangular). Vários banners viram um carrossel. O link é opcional (ex.: um time ou categoria do seu catálogo).</p>
         {e.banners.map((b, i) => (
-          <div key={b.url} className="space-y-2 rounded border border-neutral-700 p-2">
+          <div key={b.url} className="space-y-2 rounded border border-zinc-200 bg-white shadow-sm p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={b.url} alt={`Banner ${i + 1}`} className="aspect-[16/6] w-full rounded object-cover" />
             <input value={b.link ?? ""} onChange={(ev) => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, link: ev.target.value } : x)) })} placeholder="Link ao clicar (opcional), ex.: /catalogo/sua-loja?categoria=Retrô" className={`${campo} text-sm`} />
@@ -130,7 +125,7 @@ export default function Aparencia() {
       </section>
 
       <button onClick={salva} disabled={ocupado} className="w-full rounded-lg bg-green-700 p-4 font-semibold text-white disabled:opacity-50">Salvar</button>
-      {msg && <p className="text-sm text-neutral-300">{msg}</p>}
-    </main>
+      {msg && <p className="text-sm text-zinc-600">{msg}</p>}
+    </div>
   );
 }

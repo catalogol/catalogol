@@ -1,0 +1,94 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { brl } from "@/lib/format";
+import { useLoja } from "../LojaContext";
+import { btn, card, Selo, Titulo } from "../ui";
+
+type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: "novo" | "atendido" | "cancelado"; cliente_nome: string | null; criado_em: string };
+
+const COR = { novo: "amarelo", atendido: "verde", cancelado: "cinza" } as const;
+const ROTULO = { novo: "Novo", atendido: "Atendido", cancelado: "Cancelado" } as const;
+
+export default function Pedidos() {
+  const { loja, db } = useLoja();
+  const [lista, setLista] = useState<Pedido[]>([]);
+  const [filtro, setFiltro] = useState<"todos" | Pedido["status"]>("todos");
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [carregou, setCarregou] = useState(false);
+
+  const carrega = useCallback(async () => {
+    const { data } = await db.from("pedidos").select("id,numero,itens,total,status,cliente_nome,criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    setLista((data as Pedido[]) ?? []);
+    setCarregou(true);
+  }, [db, loja.id]);
+
+  useEffect(() => {
+    carrega();
+  }, [carrega]);
+
+  async function muda(id: string, status: Pedido["status"]) {
+    setLista((l) => l.map((p) => (p.id === id ? { ...p, status } : p)));
+    await db.from("pedidos").update({ status }).eq("id", id);
+  }
+  async function apaga(id: string) {
+    if (!confirm("Apagar este pedido do histórico?")) return;
+    setLista((l) => l.filter((p) => p.id !== id));
+    await db.from("pedidos").delete().eq("id", id);
+  }
+
+  const mostrados = lista.filter((p) => filtro === "todos" || p.status === filtro);
+
+  return (
+    <div>
+      <Titulo>Pedidos</Titulo>
+      <div className="mb-3 flex flex-wrap gap-2">
+        {(["todos", "novo", "atendido", "cancelado"] as const).map((f) => (
+          <button key={f} onClick={() => setFiltro(f)} className={`rounded-full border px-3 py-1 text-sm ${filtro === f ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white"}`}>
+            {f === "todos" ? "Todos" : ROTULO[f]} ({f === "todos" ? lista.length : lista.filter((p) => p.status === f).length})
+          </button>
+        ))}
+      </div>
+      <div className={`${card} !p-0 overflow-hidden`}>
+        {carregou && mostrados.length === 0 && (
+          <p className="p-6 text-sm text-zinc-500">
+            Nenhum pedido por aqui. Cada vez que um cliente toca em “Enviar pedido pelo WhatsApp” no seu catálogo, o pedido é registrado nesta lista.
+          </p>
+        )}
+        <ul className="divide-y divide-zinc-100">
+          {mostrados.map((p) => (
+            <li key={p.id}>
+              <button onClick={() => setAberto(aberto === p.id ? null : p.id)} className="flex w-full items-center gap-3 p-3 text-left text-sm hover:bg-zinc-50">
+                <span className="w-14 font-semibold">#{p.numero}</span>
+                <span className="flex-1">
+                  {p.cliente_nome || "Cliente"}
+                  <span className="block text-xs text-zinc-400">{new Date(p.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {p.itens.reduce((s, i) => s + i.qtd, 0)} item(ns)</span>
+                </span>
+                <Selo cor={COR[p.status]}>{ROTULO[p.status]}</Selo>
+                <span className="w-24 text-right font-semibold">{brl(p.total)}</span>
+              </button>
+              {aberto === p.id && (
+                <div className="space-y-3 bg-zinc-50 p-4 text-sm">
+                  <ul className="space-y-1">
+                    {p.itens.map((i, k) => (
+                      <li key={k} className="flex justify-between">
+                        <span>{i.qtd}x {i.nome} <span className="text-zinc-500">({i.tamanho})</span></span>
+                        <span>{i.preco != null ? brl(i.preco * i.qtd) : "—"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2">
+                    {p.status !== "atendido" && <button className={btn} onClick={() => muda(p.id, "atendido")}>Marcar como atendido</button>}
+                    {p.status !== "cancelado" && <button className={btn} onClick={() => muda(p.id, "cancelado")}>Cancelar</button>}
+                    {p.status !== "novo" && <button className={btn} onClick={() => muda(p.id, "novo")}>Voltar para novo</button>}
+                    <button className={`${btn} text-red-700`} onClick={() => apaga(p.id)}>Apagar</button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

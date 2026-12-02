@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -99,8 +98,7 @@ export default function Importar() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 p-6">
-      <Link href="/painel" className="text-sm underline">← Voltar ao painel</Link>
+    <div className="space-y-5">
       <h1 className="text-2xl font-bold">Importar do Yupoo</h1>
 
       <div className="flex gap-2">
@@ -162,6 +160,6 @@ export default function Importar() {
       {log.length > 0 && (
         <pre className="max-h-64 overflow-auto rounded bg-zinc-100 p-3 text-xs">{log.join("\n")}</pre>
       )}
-    </main>
+    </div>
   );
 }

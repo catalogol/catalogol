@@ -37,3 +37,11 @@ body {
 @keyframes faixa { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .faixa-rolante { display: flex; width: max-content; animation: faixa 30s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .faixa-rolante { animation: none; } }
+
+/* Painel do lojista: sempre claro, fundo cinza como no Shopify. */
+.painel {
+  background: #f1f1f1;
+  color: #171717;
+  color-scheme: light;
+  min-height: 100vh;
+}

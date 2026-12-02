@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brl, whatsappInternacional } from "@/lib/format";
+import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
 
-export default function Carrinho({ slug, nomeLoja, whatsapp }: { slug: string; nomeLoja: string; whatsapp: string | null }) {
+export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null }) {
   const chave = `catalogol:pedido:${slug}`;
   const [itens, setItens] = useState<ItemPedido[]>([]);
   const [nome, setNome] = useState("");
@@ -34,6 +35,14 @@ export default function Carrinho({ slug, nomeLoja, whatsapp }: { slug: string; n
     ...(total > 0 && !temPrecoFaltando ? [`Total: ${brl(total)}`] : []),
     ...(nome.trim() ? [`Nome: ${nome.trim()}`] : []),
   ].join("\n");
+  // Registra o pedido para o lojista acompanhar no painel (não bloqueia o WhatsApp se falhar).
+  function registra() {
+    if (itens.length === 0) return;
+    supabaseBrowser()
+      .from("pedidos")
+      .insert({ loja_id: lojaId, itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })), total: temPrecoFaltando ? null : total, cliente_nome: nome.trim() || null })
+      .then(() => {});
+  }
   const link = whatsapp ? `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}` : null;
 
   return (
@@ -64,7 +73,7 @@ export default function Carrinho({ slug, nomeLoja, whatsapp }: { slug: string; n
           {!temPrecoFaltando && <p className="text-right text-lg font-bold">Total: {brl(total)}</p>}
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome (opcional)" className="w-full rounded border p-3" />
           {link ? (
-            <a href={link} target="_blank" rel="noreferrer" className="block rounded bg-green-600 p-3 text-center font-semibold text-white">
+            <a href={link} onClick={registra} target="_blank" rel="noreferrer" className="block rounded bg-green-600 p-3 text-center font-semibold text-white">
               Enviar pedido pelo WhatsApp
             </a>
           ) : (

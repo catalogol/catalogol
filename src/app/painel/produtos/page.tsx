@@ -1,0 +1,203 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { brl } from "@/lib/format";
+import { useLoja } from "../LojaContext";
+import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
+
+type Prod = { id: string; nome: string; categoria: string | null; time_nome: string | null; preco: number | null; ativo: boolean; produto_fotos: { url: string; ordem: number }[] };
+
+const PAG = 30;
+
+export default function Produtos() {
+  const { loja, db } = useLoja();
+  const [lista, setLista] = useState<Prod[]>([]);
+  const [carregou, setCarregou] = useState(false);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<"todos" | "ativo" | "oculto" | "sem-preco">("todos");
+  const [cat, setCat] = useState("");
+  const [pag, setPag] = useState(0);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [lote, setLote] = useState<"" | "preco" | "reajuste" | "categoria">("");
+  const [valor, setValor] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const carrega = useCallback(async () => {
+    const { data } = await db.from("produtos").select("id,nome,categoria,time_nome,preco,ativo,produto_fotos(url,ordem)").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(2000);
+    setLista((data as Prod[]) ?? []);
+    setCarregou(true);
+  }, [db, loja.id]);
+
+  useEffect(() => {
+    carrega();
+  }, [carrega]);
+
+  const categorias = useMemo(() => [...new Set(lista.map((p) => p.categoria).filter(Boolean) as string[])].sort(), [lista]);
+  const filtrados = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return lista.filter(
+      (p) =>
+        (!t || p.nome.toLowerCase().includes(t) || (p.time_nome ?? "").toLowerCase().includes(t)) &&
+        (!cat || p.categoria === cat) &&
+        (status === "todos" || (status === "ativo" && p.ativo) || (status === "oculto" && !p.ativo) || (status === "sem-preco" && p.preco == null)),
+    );
+  }, [lista, q, cat, status]);
+  const paginas = Math.max(1, Math.ceil(filtrados.length / PAG));
+  const pagina = filtrados.slice(pag * PAG, pag * PAG + PAG);
+  const todosNaPagina = pagina.length > 0 && pagina.every((p) => sel.has(p.id));
+
+  function alterna(id: string) {
+    setSel((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+  function selecionaPagina() {
+    setSel((s) => {
+      const n = new Set(s);
+      pagina.forEach((p) => (todosNaPagina ? n.delete(p.id) : n.add(p.id)));
+      return n;
+    });
+  }
+
+  async function aplica(campos: Record<string, unknown>, ids = [...sel]) {
+    setMsg("Salvando...");
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await db.from("produtos").update(campos).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+      if (error) return setMsg(error.message);
+    }
+    setMsg(`${ids.length} produto(s) atualizado(s).`);
+    await carrega();
+  }
+
+  async function aplicaLote() {
+    const ids = [...sel];
+    const n = Number(valor.replace(",", "."));
+    if (lote === "categoria") {
+      if (!valor.trim()) return;
+      await aplica({ categoria: valor.trim() });
+    } else if (lote === "preco") {
+      if (!(n >= 0) || valor.trim() === "") return setMsg("Digite um preço válido.");
+      await aplica({ preco: n });
+    } else if (lote === "reajuste") {
+      if (!Number.isFinite(n) || valor.trim() === "") return setMsg("Digite a porcentagem (ex.: 10 ou -5).");
+      setMsg("Salvando...");
+      for (const id of ids) {
+        const p = lista.find((x) => x.id === id);
+        if (p?.preco != null) await db.from("produtos").update({ preco: Math.max(0, Math.round(p.preco * (1 + n / 100) * 100) / 100) }).eq("id", id).eq("loja_id", loja.id);
+      }
+      setMsg("Preços reajustados.");
+      await carrega();
+    }
+    setLote("");
+    setValor("");
+  }
+
+  async function exclui() {
+    const ids = [...sel];
+    if (!confirm(`Excluir ${ids.length} produto(s) para sempre? Isso não pode ser desfeito.`)) return;
+    setMsg("Excluindo...");
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await db.from("produtos").delete().in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+      if (error) return setMsg(error.message);
+    }
+    setSel(new Set());
+    setMsg(`${ids.length} produto(s) excluído(s).`);
+    await carrega();
+  }
+
+  const capa = (p: Prod) => [...p.produto_fotos].sort((a, b) => a.ordem - b.ordem)[0]?.url;
+
+  return (
+    <div>
+      <Titulo
+        acoes={
+          <>
+            <Link href="/painel/importar" className={btn}>Importar do Yupoo</Link>
+            <Link href="/painel/produtos/novo" className={btnPreto}>Adicionar produto</Link>
+          </>
+        }
+      >
+        Produtos
+      </Titulo>
+
+      <div className={`${card} !p-0 overflow-hidden`}>
+        <div className="flex flex-wrap gap-2 border-b border-zinc-100 p-3">
+          <input className={`${campo} !w-56`} placeholder="Buscar por nome ou time" value={q} onChange={(e) => { setQ(e.target.value); setPag(0); }} />
+          <select className={`${campo} !w-40`} value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPag(0); }}>
+            <option value="todos">Todos os status</option>
+            <option value="ativo">No ar</option>
+            <option value="oculto">Ocultos</option>
+            <option value="sem-preco">Sem preço</option>
+          </select>
+          <select className={`${campo} !w-44`} value={cat} onChange={(e) => { setCat(e.target.value); setPag(0); }}>
+            <option value="">Todas as categorias</option>
+            {categorias.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <span className="ml-auto self-center text-sm text-zinc-500">{filtrados.length} produto(s)</span>
+        </div>
+
+        {sel.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-zinc-100 bg-zinc-50 p-3 text-sm">
+            <b>{sel.size} selecionado(s)</b>
+            <button className={btn} onClick={() => aplica({ ativo: true })}>Mostrar</button>
+            <button className={btn} onClick={() => aplica({ ativo: false })}>Ocultar</button>
+            <button className={btn} onClick={() => { setLote("preco"); setValor(""); }}>Definir preço</button>
+            <button className={btn} onClick={() => { setLote("reajuste"); setValor(""); }}>Reajustar %</button>
+            <button className={btn} onClick={() => { setLote("categoria"); setValor(""); }}>Trocar categoria</button>
+            <button className={`${btn} text-red-700`} onClick={exclui}>Excluir</button>
+            <button className="ml-auto underline" onClick={() => setSel(new Set())}>Limpar seleção</button>
+            {lote && (
+              <div className="flex w-full items-center gap-2">
+                <input autoFocus className={`${campo} !w-56`} value={valor} onChange={(e) => setValor(e.target.value)} placeholder={lote === "preco" ? "Preço, ex.: 129,90" : lote === "reajuste" ? "Porcentagem, ex.: 10 ou -5" : "Nova categoria"} onKeyDown={(e) => e.key === "Enter" && aplicaLote()} />
+                <button className={btnPreto} onClick={aplicaLote}>Aplicar</button>
+                <button className="underline" onClick={() => setLote("")}>Cancelar</button>
+              </div>
+            )}
+          </div>
+        )}
+        {msg && <p className="border-b border-zinc-100 px-3 py-2 text-sm text-zinc-600">{msg}</p>}
+
+        <table className="w-full text-sm">
+          <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
+            <tr>
+              <th className="w-10 p-3"><input type="checkbox" checked={todosNaPagina} onChange={selecionaPagina} aria-label="Selecionar todos" /></th>
+              <th className="p-3">Produto</th>
+              <th className="hidden p-3 sm:table-cell">Categoria</th>
+              <th className="p-3">Status</th>
+              <th className="p-3 text-right">Preço</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {pagina.map((p) => (
+              <tr key={p.id} className="hover:bg-zinc-50">
+                <td className="p-3"><input type="checkbox" checked={sel.has(p.id)} onChange={() => alterna(p.id)} aria-label={`Selecionar ${p.nome}`} /></td>
+                <td className="p-3">
+                  <Link href={`/painel/produtos/${p.id}`} className="flex items-center gap-3">
+                    {capa(p) ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={capa(p)} alt="" className="h-10 w-10 rounded-md border border-zinc-200 object-cover" /> : <span className="h-10 w-10 rounded-md bg-zinc-100" />}
+                    <span className="font-medium">{p.nome}</span>
+                  </Link>
+                </td>
+                <td className="hidden p-3 text-zinc-600 sm:table-cell">{p.categoria}</td>
+                <td className="p-3">{p.ativo ? <Selo cor="verde">No ar</Selo> : <Selo cor="cinza">Oculto</Selo>}</td>
+                <td className="p-3 text-right">{p.preco == null ? <Selo cor="amarelo">Sem preço</Selo> : brl(p.preco)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {carregou && filtrados.length === 0 && (
+          <p className="p-6 text-sm text-zinc-500">{lista.length === 0 ? "Você ainda não tem produtos. Importe do Yupoo ou adicione manualmente." : "Nenhum produto com esses filtros."}</p>
+        )}
+        {paginas > 1 && (
+          <div className="flex items-center justify-center gap-3 border-t border-zinc-100 p-3 text-sm">
+            <button className={btn} disabled={pag === 0} onClick={() => setPag(pag - 1)}>←</button>
+            Página {pag + 1} de {paginas}
+            <button className={btn} disabled={pag >= paginas - 1} onClick={() => setPag(pag + 1)}>→</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

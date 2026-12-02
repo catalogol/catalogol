@@ -15,7 +15,7 @@ export async function reduzImagem(arquivo: File, maxLado: number, qualidade = 0.
   return blob;
 }
 
-export async function enviaImagem(tipo: "logo" | "banner" | "escudo", arquivo: File, token: string, maxLado: number): Promise<string> {
+export async function enviaImagem(tipo: "logo" | "banner" | "escudo" | "produto", arquivo: File, token: string, maxLado: number): Promise<string> {
   const blob = await reduzImagem(arquivo, maxLado);
   const form = new FormData();
   form.set("tipo", tipo);

@@ -7,7 +7,7 @@ export const maxDuration = 30;
 const TIPOS = ["image/jpeg", "image/png", "image/webp"];
 const LIMITE = 4 * 1024 * 1024; // a Vercel aceita ~4,5 MB por requisição
 
-/** Sobe logo, banner (lojista) ou escudo de time (admin) para o R2 e devolve o endereço público. */
+/** Sobe logo, banner, foto de produto (lojista) ou escudo de time (admin) para o R2 e devolve o endereço público. */
 export async function POST(request: Request) {
   const db = clienteDoLojista(request);
   if (!db) return Response.json({ erro: "Faça login." }, { status: 401 });
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const arquivo = form?.get("arquivo");
   const tipo = String(form?.get("tipo") ?? "");
-  if (!(arquivo instanceof File) || !["logo", "banner", "escudo"].includes(tipo)) {
+  if (!(arquivo instanceof File) || !["logo", "banner", "escudo", "produto"].includes(tipo)) {
     return Response.json({ erro: "Dados inválidos." }, { status: 400 });
   }
   if (!TIPOS.includes(arquivo.type)) return Response.json({ erro: "Use uma imagem JPG, PNG ou WebP." }, { status: 400 });
