@@ -10,7 +10,7 @@ create table if not exists public.lojas (
   slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
   nome text not null,
   logo_url text,
-  cor_principal text not null default '#0a7d3b',
+  cor_principal text not null default '#0A5CFF',
   whatsapp text,                         -- só dígitos, com DDI (ex.: 5521999999999)
   margem_percentual numeric(6,2) not null default 0,
   ativa boolean not null default true,   -- o admin pode desligar quem não pagou
