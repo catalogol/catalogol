@@ -46,12 +46,14 @@ export default function Importar() {
   const categorias = useMemo(() => [...new Set([...albuns, ...(todos ?? [])].map((a) => a.previa.categoria))].sort(), [albuns, todos]);
 
   async function chama(caminho: string, corpo: object) {
+    // O login expira em ~1h e a importação em massa dura mais: pega a sessão renovada a cada chamada.
+    const { data: s } = await db.auth.getSession();
     const r = await fetch(caminho, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session?.access_token ?? token}` },
       body: JSON.stringify(corpo),
     });
-    return { ok: r.ok, dados: await r.json() };
+    return { ok: r.ok, dados: await r.json().catch(() => ({ erro: `Erro ${r.status}` })) };
   }
 
   async function carrega(p: number) {
