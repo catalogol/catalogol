@@ -21,9 +21,11 @@ export default function Cabecalho({ slug, nome, logo, slogan, cor }: Props) {
     le();
     window.addEventListener("storage", le);
     window.addEventListener("focus", le);
+    window.addEventListener("catalogol:pedido", le);
     return () => {
       window.removeEventListener("storage", le);
       window.removeEventListener("focus", le);
+      window.removeEventListener("catalogol:pedido", le);
     };
   }, [slug]);
 

@@ -2,7 +2,8 @@ const ORDEM = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"];
 
 /** "S-4XL" vira ["S","M","L","XL","XXL","3XL","4XL"]. Faixas numéricas ("16-28") viram de 2 em 2. */
 export function expandeTamanhos(faixa: string | null): string[] {
-  if (!faixa) return ["P", "M", "G", "GG"];
+  if (!faixa || !faixa.trim()) return ["P", "M", "G", "GG"];
+  if (/[,;/ ]/.test(faixa.trim())) return faixa.split(/[,;/ ]+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
   const m = faixa.toUpperCase().match(/^([A-Z0-9]+)-([A-Z0-9]+)$/);
   if (!m) return [faixa];
   const [, de, ate] = m;

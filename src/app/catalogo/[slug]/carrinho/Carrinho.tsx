@@ -26,7 +26,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp }: { lojaId:
   const total = itens.reduce((s, i) => s + (i.preco ?? 0) * i.qtd, 0);
   const temPrecoFaltando = itens.some((i) => i.preco == null);
 
-  const linhas = itens.map((i) => `• ${i.qtd}x ${i.nome} (${i.tamanho})${i.preco != null ? ` - ${brl(i.preco * i.qtd)}` : ""}`);
+  const linhas = itens.map((i) => `• ${i.qtd}x ${i.nome} (${i.tamanho})${i.personalizacao ? ` [${i.personalizacao}]` : ""}${i.preco != null ? ` - ${brl(i.preco * i.qtd)}` : ""}`);
   const texto = [
     `Olá! Quero fazer um pedido na ${nomeLoja}:`,
     "",
@@ -52,12 +52,13 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp }: { lojaId:
       {itens.length === 0 && <p className="text-zinc-500">Seu pedido está vazio.</p>}
       <ul className="divide-y rounded border">
         {itens.map((i, idx) => (
-          <li key={i.id + i.tamanho} className="flex items-center gap-3 p-3 text-sm">
+          <li key={i.id + i.tamanho + (i.personalizacao ?? "")} className="flex items-center gap-3 p-3 text-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {i.foto && <img src={i.foto} alt="" className="h-14 w-14 rounded object-cover" />}
             <div className="flex-1">
               <p>{i.nome}</p>
               <p className="text-zinc-500">Tamanho {i.tamanho} · {brl(i.preco)}</p>
+              {i.personalizacao && <p className="text-xs text-zinc-500">{i.personalizacao}</p>}
             </div>
             <div className="flex items-center gap-2">
               <button className="rounded border px-2" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: Math.max(1, x.qtd - 1) } : x)))}>−</button>

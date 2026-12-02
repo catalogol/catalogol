@@ -15,3 +15,7 @@ create policy pedidos_dono_apaga on public.pedidos for delete using (
   exists (select 1 from public.lojas l where l.id = loja_id and l.dono_id = auth.uid())
 );
 grant update, delete on public.pedidos to authenticated;
+
+-- Página de produto: preço "de" (riscado) e descrição própria.
+alter table public.produtos add column if not exists preco_antigo numeric(10,2);
+alter table public.produtos add column if not exists descricao text;

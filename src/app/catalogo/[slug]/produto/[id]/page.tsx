@@ -3,40 +3,89 @@ import { notFound } from "next/navigation";
 import { supabasePublico } from "@/lib/supabase/public";
 import { brl } from "@/lib/format";
 import { expandeTamanhos } from "@/lib/tamanhos";
+import { getLoja, textoSobre } from "@/lib/loja";
 import AdicionaAoPedido from "./AdicionaAoPedido";
+import Galeria from "./Galeria";
+import CartaoProduto from "../../_c/CartaoProduto";
+import Vitrine from "../../_c/Vitrine";
 
 export const revalidate = 60;
 
 export default async function Produto({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
-  const db = supabasePublico();
-  const { data: loja } = await db.from("lojas").select("id,nome,cor_principal").eq("slug", slug).maybeSingle();
+  const loja = await getLoja(slug);
   if (!loja) notFound();
+  const db = supabasePublico();
   const { data: p } = await db
     .from("produtos")
-    .select("id,nome,preco,tamanhos,temporada,categoria,produto_fotos(url,ordem)")
+    .select("id,nome,preco,preco_antigo,descricao,tamanhos,temporada,categoria,time_nome,produto_fotos(url,ordem)")
     .eq("id", id)
     .eq("loja_id", loja.id)
     .eq("ativo", true)
     .maybeSingle();
   if (!p) notFound();
   const fotos = [...(p.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem).map((f) => f.url);
+  const cor = loja.cor_principal;
+
+  const desconto = p.preco != null && p.preco_antigo != null && p.preco_antigo > p.preco ? Math.round((1 - p.preco / p.preco_antigo) * 100) : 0;
+
+  // "Você também pode gostar": mesma categoria, senão os mais novos.
+  let q = db.from("produtos").select("id,nome,preco,categoria,produto_fotos(url,ordem)").eq("loja_id", loja.id).eq("ativo", true).neq("id", p.id).order("criado_em", { ascending: false }).limit(10);
+  if (p.categoria) q = q.eq("categoria", p.categoria);
+  const { data: rel } = await q;
+  const relacionados = (rel ?? []).map((r) => ({
+    id: r.id,
+    nome: r.nome,
+    preco: r.preco,
+    categoria: r.categoria,
+    foto: [...(r.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null,
+  }));
+
+  const descricao = p.descricao?.trim() || `${p.nome}. Envio para todo o Brasil — o pedido é finalizado pelo WhatsApp, onde combinamos pagamento e frete.`;
 
   return (
-    <div>
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-2">
-        <div className="space-y-2">
-          {fotos.map((f) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={f} src={f} alt={p.nome} className="w-full rounded-2xl border border-zinc-200" />
-          ))}
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        <div className="md:sticky md:top-20 md:self-start">
+          <Galeria fotos={fotos} alt={p.nome} cor={cor} />
         </div>
-        <div className="space-y-4 md:sticky md:top-4 md:self-start">
-          <h1 className="text-xl font-bold">{p.nome}</h1>
-          <p className="text-2xl font-bold" style={{ color: "var(--cor)" }}>{brl(p.preco)}</p>
-          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} />
+
+        <div className="space-y-5">
+          {p.categoria && (
+            <Link href={`/catalogo/${slug}?categoria=${encodeURIComponent(p.categoria)}`} className="inline-block rounded-full px-4 py-1.5 text-sm font-extrabold uppercase" style={{ background: `${cor}1f`, color: cor }}>
+              {p.categoria}
+            </Link>
+          )}
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{p.nome}</h1>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {desconto > 0 && <span className="text-sm text-zinc-400 line-through">{brl(p.preco_antigo)}</span>}
+            <span className="text-3xl font-extrabold">{brl(p.preco)}</span>
+            {desconto > 0 && (
+              <span className="rounded-md px-2.5 py-1 text-sm font-extrabold" style={{ background: cor, color: textoSobre(cor) }}>-{desconto}% OFF</span>
+            )}
+          </div>
+
+          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} cor={cor} />
+
+          <details open className="group border-t border-zinc-200 pt-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-extrabold">
+              Descrição <span className="text-xl" style={{ color: cor }}><span className="group-open:hidden">+</span><span className="hidden group-open:inline">−</span></span>
+            </summary>
+            <p className="mt-3 whitespace-pre-line text-zinc-600">{descricao}</p>
+          </details>
         </div>
-      </main>
+      </div>
+
+      {relacionados.length > 0 && (
+        <div className="mt-12">
+          <Vitrine titulo="Você também pode gostar">
+            {relacionados.map((r) => (
+              <CartaoProduto key={r.id} slug={slug} p={r} cor={cor} largura="w-44 shrink-0 snap-start sm:w-56" />
+            ))}
+          </Vitrine>
+        </div>
+      )}
     </div>
   );
 }

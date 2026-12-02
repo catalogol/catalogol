@@ -7,8 +7,8 @@ import { useLoja } from "../../LojaContext";
 import { btn, btnPreto, campo, card, Titulo } from "../../ui";
 
 type Foto = { id: string; url: string; ordem: number };
-type Form = { nome: string; time_nome: string; temporada: string; modelo: string; categoria: string; tamanhos: string; preco: string; ativo: boolean };
-const VAZIO: Form = { nome: "", time_nome: "", temporada: "", modelo: "", categoria: "", tamanhos: "", preco: "", ativo: true };
+type Form = { nome: string; time_nome: string; temporada: string; modelo: string; categoria: string; tamanhos: string; preco: string; preco_antigo: string; descricao: string; ativo: boolean };
+const VAZIO: Form = { nome: "", time_nome: "", temporada: "", modelo: "", categoria: "", tamanhos: "", preco: "", preco_antigo: "", descricao: "", ativo: true };
 const CATEGORIAS = ["Torcedor", "Jogador", "Feminino", "Infantil", "Retrô", "Treino", "Agasalho", "Seleções"];
 
 export default function EditaProduto({ params }: { params: Promise<{ id: string }> }) {
@@ -27,10 +27,10 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
     const [{ data: cats }] = await Promise.all([db.from("produtos").select("categoria").eq("loja_id", loja.id).not("categoria", "is", null).limit(2000)]);
     setOutras([...new Set(((cats ?? []) as { categoria: string | null }[]).map((c) => c.categoria as string))]);
     if (novo) return;
-    const { data } = await db.from("produtos").select("nome,time_nome,temporada,modelo,categoria,tamanhos,preco,ativo,produto_fotos(id,url,ordem)").eq("id", id).eq("loja_id", loja.id).maybeSingle();
+    const { data } = await db.from("produtos").select("nome,time_nome,temporada,modelo,categoria,tamanhos,preco,preco_antigo,descricao,ativo,produto_fotos(id,url,ordem)").eq("id", id).eq("loja_id", loja.id).maybeSingle();
     if (!data) return setExiste(false);
     const d = data as unknown as Record<string, string | number | boolean | null | Foto[]>;
-    setF({ nome: String(d.nome ?? ""), time_nome: String(d.time_nome ?? ""), temporada: String(d.temporada ?? ""), modelo: String(d.modelo ?? ""), categoria: String(d.categoria ?? ""), tamanhos: String(d.tamanhos ?? ""), preco: d.preco == null ? "" : String(d.preco).replace(".", ","), ativo: !!d.ativo });
+    setF({ nome: String(d.nome ?? ""), time_nome: String(d.time_nome ?? ""), temporada: String(d.temporada ?? ""), modelo: String(d.modelo ?? ""), categoria: String(d.categoria ?? ""), tamanhos: String(d.tamanhos ?? ""), preco: d.preco == null ? "" : String(d.preco).replace(".", ","), preco_antigo: d.preco_antigo == null ? "" : String(d.preco_antigo).replace(".", ","), descricao: String(d.descricao ?? ""), ativo: !!d.ativo });
     setFotos(([...(d.produto_fotos as Foto[])]).sort((a, b) => a.ordem - b.ordem));
     setExiste(true);
   }, [db, id, loja.id, novo]);
@@ -45,7 +45,9 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
     e.preventDefault();
     const preco = f.preco.trim() === "" ? null : Number(f.preco.replace(",", "."));
     if (preco != null && !(preco >= 0)) return setMsg("Preço inválido.");
-    const campos = { nome: f.nome.trim(), time_nome: f.time_nome.trim() || null, temporada: f.temporada.trim() || null, modelo: f.modelo.trim() || null, categoria: f.categoria.trim() || null, tamanhos: f.tamanhos.trim() || null, preco, ativo: f.ativo };
+    const antigo = f.preco_antigo.trim() === "" ? null : Number(f.preco_antigo.replace(",", "."));
+    if (antigo != null && !(antigo >= 0)) return setMsg("Preço antigo inválido.");
+    const campos = { nome: f.nome.trim(), time_nome: f.time_nome.trim() || null, temporada: f.temporada.trim() || null, modelo: f.modelo.trim() || null, categoria: f.categoria.trim() || null, tamanhos: f.tamanhos.trim() || null, preco, preco_antigo: antigo, descricao: f.descricao.trim() || null, ativo: f.ativo };
     setOcupado(true);
     if (novo) {
       const { data, error } = await db.from("produtos").insert({ ...campos, loja_id: loja.id }).select("id").single();
@@ -149,6 +151,12 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
           </section>
 
           <section className={card}>
+            <label className="block text-sm font-medium">Descrição (opcional)
+              <textarea rows={4} className={`${campo} mt-1`} value={f.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Se deixar vazio, o catálogo usa um texto padrão." />
+            </label>
+          </section>
+
+          <section className={card}>
             <h2 className="mb-3 text-sm font-semibold">Fotos</h2>
             {novo ? (
               <p className="text-sm text-zinc-500">Crie o produto primeiro; depois você adiciona as fotos aqui.</p>
@@ -185,7 +193,10 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
             <label className="block text-sm font-medium">Preço de venda (R$)
               <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco} onChange={(e) => set("preco", e.target.value)} placeholder="129,90" />
             </label>
-            <p className="text-xs text-zinc-500">Sem preço, o catálogo mostra “Consulte”.</p>
+            <label className="block text-sm font-medium">Preço “de” (riscado, opcional)
+              <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco_antigo} onChange={(e) => set("preco_antigo", e.target.value)} placeholder="199,90" />
+            </label>
+            <p className="text-xs text-zinc-500">Sem preço, o catálogo mostra “Consulte”. Com preço “de” maior que o preço de venda, aparece o selo de desconto.</p>
           </section>
           <section className={card}>
             <label className="flex items-center gap-2 text-sm font-medium">

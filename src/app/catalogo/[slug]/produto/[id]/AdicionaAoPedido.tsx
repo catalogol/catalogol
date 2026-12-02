@@ -1,55 +1,146 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
-export type ItemPedido = { id: string; nome: string; preco: number | null; tamanho: string; qtd: number; foto?: string };
+export type ItemPedido = { id: string; nome: string; preco: number | null; tamanho: string; qtd: number; foto?: string; personalizacao?: string };
+
+const BENEFICIOS = [
+  { t: "Envio para todo o Brasil", d: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01" },
+  { t: "Compra 100% segura", d: "M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z" },
+  { t: "Atendimento no WhatsApp", d: "M4 20l1.3-4A8 8 0 1 1 8 18.7z" },
+  { t: "Qualidade premium", d: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" },
+];
+
+function Ico({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
 
 export default function AdicionaAoPedido({
   slug,
   produto,
   tamanhos,
+  cor,
 }: {
   slug: string;
   produto: { id: string; nome: string; preco: number | null; foto?: string };
   tamanhos: string[];
+  cor: string;
 }) {
   const [tamanho, setTamanho] = useState("");
+  const [qtd, setQtd] = useState(1);
+  const [pers, setPers] = useState(false);
+  const [nome, setNome] = useState("");
+  const [numero, setNumero] = useState("");
+  const [aviso, setAviso] = useState("");
   const [feito, setFeito] = useState(false);
+  const [fav, setFav] = useState(false);
+  const chaveFav = `catalogol:fav:${slug}`;
+
+  useEffect(() => {
+    try {
+      setFav((JSON.parse(localStorage.getItem(chaveFav) ?? "[]") as string[]).includes(produto.id));
+    } catch {}
+  }, [chaveFav, produto.id]);
+
+  function favorita() {
+    try {
+      const l = new Set<string>(JSON.parse(localStorage.getItem(chaveFav) ?? "[]"));
+      if (l.has(produto.id)) l.delete(produto.id);
+      else l.add(produto.id);
+      localStorage.setItem(chaveFav, JSON.stringify([...l]));
+      setFav(l.has(produto.id));
+    } catch {}
+  }
 
   function adiciona() {
-    if (!tamanho) return alert("Escolha o tamanho.");
+    if (!tamanho) {
+      setAviso("Escolha o tamanho para continuar.");
+      return;
+    }
+    setAviso("");
+    const personalizacao = pers && (nome.trim() || numero.trim()) ? [nome.trim() && `Nome: ${nome.trim()}`, numero.trim() && `Nº ${numero.trim()}`].filter(Boolean).join(" · ") : undefined;
     const chave = `catalogol:pedido:${slug}`;
     let itens: ItemPedido[] = [];
     try {
       itens = JSON.parse(localStorage.getItem(chave) ?? "[]");
     } catch {}
-    const existente = itens.find((i) => i.id === produto.id && i.tamanho === tamanho);
-    if (existente) existente.qtd += 1;
-    else itens.push({ ...produto, tamanho, qtd: 1 });
+    const existente = itens.find((i) => i.id === produto.id && i.tamanho === tamanho && i.personalizacao === personalizacao);
+    if (existente) existente.qtd += qtd;
+    else itens.push({ ...produto, tamanho, qtd, ...(personalizacao ? { personalizacao } : {}) });
     try {
       localStorage.setItem(chave, JSON.stringify(itens));
+      window.dispatchEvent(new Event("catalogol:pedido"));
     } catch {}
     setFeito(true);
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-semibold">Tamanho</p>
-      <div className="flex flex-wrap gap-2">
-        {tamanhos.map((t) => (
-          <button key={t} onClick={() => { setTamanho(t); setFeito(false); }} className={`min-w-12 rounded border px-3 py-2 text-sm ${tamanho === t ? "bg-zinc-900 text-white" : ""}`}>
-            {t}
-          </button>
-        ))}
+    <div className="space-y-5">
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <p className="font-bold">Tamanho <span className="text-red-600">*</span></p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {tamanhos.map((t) => {
+            const on = tamanho === t;
+            return (
+              <button key={t} onClick={() => { setTamanho(t); setFeito(false); setAviso(""); }} className="h-12 min-w-14 rounded-xl border-2 px-4 text-sm font-semibold transition" style={on ? { borderColor: cor, background: cor, color: "#fff" } : { borderColor: "#e4e4e7" }}>
+                {t}
+              </button>
+            );
+          })}
+        </div>
+        {aviso && <p className="mt-2 text-sm font-medium text-red-600">{aviso}</p>}
       </div>
-      <button onClick={adiciona} className="w-full rounded p-3 font-semibold text-white" style={{ background: "var(--cor)" }}>
-        Adicionar ao pedido
-      </button>
+
+      <div className="rounded-xl border border-zinc-200">
+        <button type="button" onClick={() => setPers(!pers)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-bold">
+          <span>✎ Personalizar (nome/número)</span>
+          <span>{pers ? "−" : "+"}</span>
+        </button>
+        {pers && (
+          <div className="grid grid-cols-3 gap-2 border-t border-zinc-100 p-4">
+            <input value={nome} onChange={(e) => setNome(e.target.value.slice(0, 14))} placeholder="Nome" className="col-span-2 rounded-lg border border-zinc-300 p-2.5 text-sm" />
+            <input value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="Nº" inputMode="numeric" className="rounded-lg border border-zinc-300 p-2.5 text-sm" />
+            <p className="col-span-3 text-xs text-zinc-500">O valor da personalização é combinado com a loja no WhatsApp.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-3">
+        <div className="flex h-14 items-center rounded-xl border border-zinc-300">
+          <button aria-label="Menos" onClick={() => setQtd(Math.max(1, qtd - 1))} className="h-full w-11 text-xl">−</button>
+          <span className="w-8 text-center font-bold">{qtd}</span>
+          <button aria-label="Mais" onClick={() => setQtd(Math.min(99, qtd + 1))} className="h-full w-11 text-xl">+</button>
+        </div>
+        <button onClick={adiciona} className="h-14 flex-1 rounded-xl bg-black text-sm font-extrabold uppercase tracking-wide text-white hover:bg-zinc-800">
+          Adicionar ao carrinho
+        </button>
+      </div>
+
       {feito && (
-        <p className="text-sm">
-          Adicionado! <Link className="font-semibold underline" href={`/catalogo/${slug}/carrinho`}>Ver meu pedido</Link>
+        <p className="rounded-xl bg-zinc-100 p-3 text-sm">
+          ✓ Adicionado ao carrinho. <Link className="font-bold underline" href={`/catalogo/${slug}/carrinho`}>Ver meu pedido</Link>
         </p>
       )}
+
+      <button type="button" onClick={favorita} className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill={fav ? "#dc2626" : "none"} stroke={fav ? "#dc2626" : "currentColor"} strokeWidth="1.8" aria-hidden><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" /></svg>
+        {fav ? "Nos favoritos" : "Adicionar aos favoritos"}
+      </button>
+
+      <div className="grid grid-cols-2 gap-3">
+        {BENEFICIOS.map((b) => (
+          <div key={b.t} className="flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-3 text-xs font-semibold sm:text-sm" >
+            <span style={{ color: cor }}><Ico d={b.d} /></span>
+            {b.t}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
