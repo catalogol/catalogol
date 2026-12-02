@@ -145,7 +145,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
                 <datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
               </label>
               <label className="block text-sm font-medium sm:col-span-2">Tamanhos
-                <input className={`${campo} mt-1`} value={f.tamanhos} onChange={(e) => set("tamanhos", e.target.value)} placeholder="P, M, G, GG ou S-4XL" />
+                <input className={`${campo} mt-1`} value={f.tamanhos} onChange={(e) => set("tamanhos", e.target.value)} placeholder="P, M, G, GG, 2GG, 3G, 4G ou S-4XL" />
               </label>
             </div>
           </section>
