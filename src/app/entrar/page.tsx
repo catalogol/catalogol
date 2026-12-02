@@ -3,6 +3,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
+function traduz(m: string): string {
+  if (/invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos e tente de novo.";
+  if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use Entrar.";
+  if (/invalid api key|apikey/i.test(m)) return "Configuração do site incompleta (chave do Supabase). Avise o suporte.";
+  return m;
+}
+
 export default function Entrar() {
   const router = useRouter();
   const [modo, setModo] = useState<"entrar" | "criar">("entrar");
@@ -18,12 +26,12 @@ export default function Entrar() {
     const db = supabaseBrowser();
     if (modo === "criar") {
       const { data, error } = await db.auth.signUp({ email, password: senha });
-      if (error) setMsg(error.message);
+      if (error) setMsg(traduz(error.message));
       else if (!data.session) setMsg("Conta criada. Confirme pelo e-mail que enviamos e depois entre.");
       else router.push("/painel");
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password: senha });
-      if (error) setMsg("E-mail ou senha incorretos.");
+      if (error) setMsg(traduz(error.message));
       else router.push("/painel");
     }
     setCarregando(false);
