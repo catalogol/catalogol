@@ -77,7 +77,7 @@ export default function SeletorTamanhos({ valor, onChange }: { valor: string; on
         />
         <button type="button" onClick={adicionaOutro} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold hover:bg-zinc-50">Adicionar</button>
         {marcados.length > 0 && (
-          <button type="button" onClick={() => onChange("")} className="ml-auto text-xs font-normal text-zinc-500 underline">Limpar</button>
+          <button type="button" onClick={() => onChange("")} className="ml-auto rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-200">Limpar</button>
         )}
       </div>
       <p className="text-xs font-normal text-zinc-500">{marcados.length ? `Disponíveis: ${marcados.join(", ")}` : "Nenhum tamanho marcado: o catálogo mostra P, M, G e GG."}</p>

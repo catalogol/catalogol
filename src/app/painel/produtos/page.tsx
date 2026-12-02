@@ -148,12 +148,12 @@ export default function Produtos() {
             <button className={btn} onClick={() => { setLote("reajuste"); setValor(""); }}>Reajustar %</button>
             <button className={btn} onClick={() => { setLote("categoria"); setValor(""); }}>Trocar categoria</button>
             <button className={`${btn} text-red-700`} onClick={exclui}>Excluir</button>
-            <button className="ml-auto underline" onClick={() => setSel(new Set())}>Limpar seleção</button>
+            <button className="ml-auto rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-200" onClick={() => setSel(new Set())}>Limpar seleção</button>
             {lote && (
               <div className="flex w-full items-center gap-2">
                 <input autoFocus className={`${campo} !w-56`} value={valor} onChange={(e) => setValor(e.target.value)} placeholder={lote === "preco" ? "Preço, ex.: 129,90" : lote === "reajuste" ? "Porcentagem, ex.: 10 ou -5" : "Nova categoria"} onKeyDown={(e) => e.key === "Enter" && aplicaLote()} />
                 <button className={btnPreto} onClick={aplicaLote}>Aplicar</button>
-                <button className="underline" onClick={() => setLote("")}>Cancelar</button>
+                <button className={btn} onClick={() => setLote("")}>Cancelar</button>
               </div>
             )}
           </div>

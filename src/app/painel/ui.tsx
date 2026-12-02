@@ -25,3 +25,30 @@ export function Selo({ cor, children }: { cor: "verde" | "cinza" | "amarelo" | "
   }[cor];
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${c}`}>{children}</span>;
 }
+
+const ICONES_ACAO = {
+  subir: "M12 19V5M5 12l7-7 7 7",
+  descer: "M12 5v14M19 12l-7 7-7-7",
+  remover: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
+} as const;
+
+/** Botão de ação pequeno com ícone, no lugar dos links sublinhados. */
+export function Acao({ tipo, onClick, disabled, rotulo }: { tipo: keyof typeof ICONES_ACAO; onClick: () => void; disabled?: boolean; rotulo?: string }) {
+  const nome = rotulo ?? { subir: "Subir", descer: "Descer", remover: "Remover" }[tipo];
+  const perigo = tipo === "remover";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={nome}
+      title={nome}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:pointer-events-none disabled:opacity-35 ${perigo ? "bg-red-50 text-red-600 hover:bg-red-100" : "bg-zinc-100 text-zinc-700 hover:bg-blue-50 hover:text-[#0a5cff]"}`}
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={ICONES_ACAO[tipo]} />
+      </svg>
+      {nome}
+    </button>
+  );
+}

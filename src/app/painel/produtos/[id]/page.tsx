@@ -106,7 +106,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
     router.replace("/painel/produtos");
   }
 
-  if (!existe) return <p className="text-sm">Produto não encontrado. <Link href="/painel/produtos" className="underline">Voltar</Link></p>;
+  if (!existe) return <p className="text-sm">Produto não encontrado. <Link href="/painel/produtos" className="font-semibold text-[#0a5cff] hover:underline">Voltar</Link></p>;
 
   const cats = [...new Set([...CATEGORIAS, ...outras])];
 
@@ -171,11 +171,13 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
                         <img src={x.url} alt="" className="h-full w-full object-cover" />
                         {i === 0 && <span className="p-btn-primario absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold">Capa</span>}
                       </div>
-                      <div className="flex justify-between text-xs">
-                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 disabled:opacity-30">←</button>
-                        {i > 0 && <button type="button" onClick={() => capa(i)} className="underline">Capa</button>}
-                        <button type="button" onClick={() => tira(x)} className="text-red-700 underline">Tirar</button>
-                        <button type="button" onClick={() => move(i, 1)} disabled={i === fotos.length - 1} className="px-1 disabled:opacity-30">→</button>
+                      <div className="mt-1.5 flex items-center justify-between gap-1">
+                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Mover para trás" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 transition hover:bg-blue-50 hover:text-[#0a5cff] disabled:pointer-events-none disabled:opacity-30">←</button>
+                        {i > 0 && <button type="button" onClick={() => capa(i)} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#0a5cff] transition hover:bg-blue-100">Tornar capa</button>}
+                        <button type="button" onClick={() => tira(x)} aria-label="Tirar foto" className="grid h-8 w-8 place-items-center rounded-full bg-red-50 text-red-600 transition hover:bg-red-100">
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" /></svg>
+                        </button>
+                        <button type="button" onClick={() => move(i, 1)} disabled={i === fotos.length - 1} aria-label="Mover para frente" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 transition hover:bg-blue-50 hover:text-[#0a5cff] disabled:pointer-events-none disabled:opacity-30">→</button>
                       </div>
                     </div>
                   ))}

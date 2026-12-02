@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
+import { Acao } from "../ui";
 import { FAQ_PADRAO, TIPOS_RECEBE, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 
 type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[] };
@@ -86,7 +87,7 @@ export default function Aparencia() {
           </div>
           <div className="space-y-2 text-sm">
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} onChange={(ev) => sobe("logo", ev.target.files?.[0])} />
-            {e.logo_url && <button onClick={() => setE({ ...e, logo_url: null })} className="block underline">Remover logo</button>}
+            {e.logo_url && <Acao tipo="remover" rotulo="Remover logo" onClick={() => setE({ ...e, logo_url: null })} />}
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
@@ -140,7 +141,7 @@ export default function Aparencia() {
               maxLength={90}
               className={`${campo} flex-1`}
             />
-            <button type="button" onClick={() => setE({ ...e, aviso: frases.filter((_, k) => k !== i).join("\n") })} className="rounded border border-zinc-300 px-3 text-sm text-red-600">Remover</button>
+            <Acao tipo="remover" rotulo="Excluir" onClick={() => setE({ ...e, aviso: frases.filter((_, k) => k !== i).join("\n") })} />
           </div>
         ))}
         <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
@@ -183,10 +184,10 @@ export default function Aparencia() {
           <div key={i} className="space-y-2 rounded-lg border border-zinc-200 p-3">
             <input value={q.p} onChange={(ev) => setE({ ...e, faq: e.faq.map((x, k) => (k === i ? { ...x, p: ev.target.value } : x)) })} placeholder="Pergunta" maxLength={120} className={`${campo} font-semibold`} />
             <textarea value={q.r} onChange={(ev) => setE({ ...e, faq: e.faq.map((x, k) => (k === i ? { ...x, r: ev.target.value } : x)) })} placeholder="Resposta" rows={3} maxLength={600} className={`${campo} text-sm`} />
-            <div className="flex gap-4 text-xs">
-              <button type="button" disabled={i === 0} onClick={() => { const f = [...e.faq]; [f[i - 1], f[i]] = [f[i], f[i - 1]]; setE({ ...e, faq: f }); }} className="underline disabled:opacity-30">Subir</button>
-              <button type="button" disabled={i === e.faq.length - 1} onClick={() => { const f = [...e.faq]; [f[i + 1], f[i]] = [f[i], f[i + 1]]; setE({ ...e, faq: f }); }} className="underline disabled:opacity-30">Descer</button>
-              <button type="button" onClick={() => setE({ ...e, faq: e.faq.filter((_, k) => k !== i) })} className="text-red-600 underline">Remover</button>
+            <div className="flex flex-wrap gap-2">
+              <Acao tipo="subir" disabled={i === 0} onClick={() => { const f = [...e.faq]; [f[i - 1], f[i]] = [f[i], f[i - 1]]; setE({ ...e, faq: f }); }} />
+              <Acao tipo="descer" disabled={i === e.faq.length - 1} onClick={() => { const f = [...e.faq]; [f[i + 1], f[i]] = [f[i], f[i + 1]]; setE({ ...e, faq: f }); }} />
+              <Acao tipo="remover" onClick={() => setE({ ...e, faq: e.faq.filter((_, k) => k !== i) })} />
             </div>
           </div>
         ))}
@@ -216,10 +217,10 @@ export default function Aparencia() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={b.url} alt={`Banner ${i + 1}`} className="aspect-[16/6] w-full rounded object-cover" />
             <input value={b.link ?? ""} onChange={(ev) => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, link: ev.target.value } : x)) })} placeholder="Link ao clicar (opcional), ex.: /catalogo/sua-loja?categoria=Retrô" className={`${campo} text-sm`} />
-            <div className="flex gap-3 text-sm">
-              <button onClick={() => move(i, -1)} className="underline">Subir</button>
-              <button onClick={() => move(i, 1)} className="underline">Descer</button>
-              <button onClick={() => setE({ ...e, banners: e.banners.filter((_, k) => k !== i) })} className="underline">Remover</button>
+            <div className="flex flex-wrap gap-2">
+              <Acao tipo="subir" disabled={i === 0} onClick={() => move(i, -1)} />
+              <Acao tipo="descer" disabled={i === e.banners.length - 1} onClick={() => move(i, 1)} />
+              <Acao tipo="remover" onClick={() => setE({ ...e, banners: e.banners.filter((_, k) => k !== i) })} />
             </div>
           </div>
         ))}
