@@ -16,6 +16,7 @@ export type Loja = {
   aviso: string | null;
   banners: Banner[];
   banner_modo: "contido" | "tela_cheia";
+  header_cor: string;
   personalizacao_ativa: boolean;
   personalizacao_valor: number;
 };
@@ -23,20 +24,14 @@ export type Loja = {
 export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
   const { data } = await supabasePublico()
     .from("lojas")
-    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,personalizacao_ativa,personalizacao_valor")
+    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,header_cor,personalizacao_ativa,personalizacao_valor")
     .eq("slug", slug)
     .maybeSingle();
   if (!data) return null;
   return { ...data, banners: Array.isArray(data.banners) ? data.banners : [] } as Loja;
 });
 
-/** Texto branco ou preto, conforme a cor de fundo. */
-export function textoSobre(hex: string): string {
-  const h = hex.replace("#", "");
-  if (h.length !== 6) return "#fff";
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#111" : "#fff";
-}
+export { textoSobre } from "@/lib/cores";
 
 /** Chave estável de um time (a mesma usada para guardar escudos enviados pelo admin). */
 export function chaveTime(nome: string): string {

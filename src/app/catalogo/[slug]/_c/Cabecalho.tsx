@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { textoSobre } from "@/lib/cores";
 
 type Item = { nome: string; href: string };
-type Props = { slug: string; nome: string; logo: string | null; cor: string; categorias: Item[]; times: Item[] };
+type Props = { slug: string; nome: string; logo: string | null; cor: string; fundo: string; categorias: Item[]; times: Item[] };
 
-export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: Props) {
+export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, times }: Props) {
+  const claro = textoSobre(fundo) === "#111"; // fundo claro: textos escuros
   const router = useRouter();
   const [busca, setBusca] = useState(false);
   const [q, setQ] = useState("");
@@ -38,7 +40,10 @@ export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: 
     setBusca(false);
   }
 
-  const link = "px-3 py-2 text-[15px] font-semibold text-white/90 hover:text-white";
+  const txt = claro ? "text-zinc-900" : "text-white";
+  const suave = claro ? "text-zinc-600" : "text-white/50";
+  const hover = claro ? "hover:bg-black/5" : "hover:bg-white/10";
+  const link = `px-3 py-2 text-[15px] font-semibold ${claro ? "text-zinc-800 hover:text-black" : "text-white/90 hover:text-white"}`;
   const setinha = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline"><path d="m6 9 6 6 6-6" /></svg>;
   const dropdown = (chave: "categorias" | "times", rotulo: string, itens: Item[]) =>
     itens.length > 0 && (
@@ -47,10 +52,10 @@ export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: 
           {rotulo}{setinha}
         </button>
         {aberto === chave && (
-          <ul className="absolute left-1/2 top-full z-40 max-h-80 w-56 -translate-x-1/2 overflow-y-auto rounded-xl border border-white/10 bg-[#1b1b1b] py-2 shadow-xl">
+          <ul className={`absolute left-1/2 top-full z-40 max-h-80 w-56 -translate-x-1/2 overflow-y-auto rounded-xl border ${claro ? "border-zinc-200 bg-white" : "border-white/10 bg-[#1b1b1b]"} py-2 shadow-xl`}>
             {itens.map((i) => (
               <li key={i.nome}>
-                <Link href={i.href} onClick={() => setAberto(null)} className="block px-4 py-2 text-sm font-medium text-white/90 hover:bg-white/10 hover:text-white">{i.nome}</Link>
+                <Link href={i.href} onClick={() => setAberto(null)} className={`block px-4 py-2 text-sm font-medium ${claro ? "text-zinc-800" : "text-white/90"} ${hover}`}>{i.nome}</Link>
               </li>
             ))}
           </ul>
@@ -58,9 +63,9 @@ export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: 
       </div>
     );
 
-  const icone = "flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10";
+  const icone = `flex h-10 w-10 items-center justify-center rounded-full ${txt} ${hover}`;
   return (
-    <header className="sticky top-0 z-30 bg-[#111]">
+    <header className={`sticky top-0 z-30 ${claro ? "border-b border-zinc-200" : ""}`} style={{ background: fundo }}>
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
         <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className={`${icone} md:hidden`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -71,7 +76,7 @@ export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt={nome} className="h-12 w-auto max-w-[180px] object-contain" />
           ) : (
-            <span className="text-lg font-extrabold tracking-tight text-white">{nome}</span>
+            <span className={`text-lg font-extrabold tracking-tight ${txt}`}>{nome}</span>
           )}
         </Link>
         <nav className="hidden flex-1 items-center justify-center md:flex">
@@ -93,13 +98,13 @@ export default function Cabecalho({ slug, nome, logo, cor, categorias, times }: 
         </div>
       </div>
       {menu && (
-        <nav className="max-h-[70vh] space-y-1 overflow-y-auto border-t border-white/10 px-4 py-3 md:hidden">
-          <Link href={`/catalogo/${slug}`} onClick={() => setMenu(false)} className="block py-2 font-semibold text-white">Início</Link>
-          {categorias.length > 0 && <p className="pt-2 text-xs font-bold uppercase tracking-wide text-white/50">Categorias</p>}
-          {categorias.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className="block py-1.5 text-white/90">{c.nome}</Link>)}
-          {times.length > 0 && <p className="pt-2 text-xs font-bold uppercase tracking-wide text-white/50">Times</p>}
-          {times.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className="block py-1.5 text-white/90">{c.nome}</Link>)}
-          <Link href={`/catalogo/${slug}/carrinho`} onClick={() => setMenu(false)} className="block pt-3 font-semibold text-white">Meu pedido</Link>
+        <nav className={`max-h-[70vh] space-y-1 overflow-y-auto border-t px-4 py-3 md:hidden ${claro ? "border-zinc-200" : "border-white/10"}`}>
+          <Link href={`/catalogo/${slug}`} onClick={() => setMenu(false)} className={`block py-2 font-semibold ${txt}`}>Início</Link>
+          {categorias.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Categorias</p>}
+          {categorias.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
+          {times.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Times</p>}
+          {times.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
+          <Link href={`/catalogo/${slug}/carrinho`} onClick={() => setMenu(false)} className={`block pt-3 font-semibold ${txt}`}>Meu pedido</Link>
         </nav>
       )}
       {busca && (

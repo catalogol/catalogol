@@ -6,7 +6,7 @@ import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 
-type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia" };
+type Estado = { id: string; slug: string; nome: string; logo_url: string | null; slogan: string; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string };
 
 export default function Aparencia() {
   const router = useRouter();
@@ -18,9 +18,9 @@ export default function Aparencia() {
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
-    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,slogan,aviso,cor_principal,cor_secundaria,banners,banner_modo").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,slogan,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor").eq("dono_id", sessao.session.user.id).maybeSingle();
     if (!data) return router.replace("/painel");
-    setE({ ...data, slogan: data.slogan ?? "", aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido" } as Estado);
+    setE({ ...data, slogan: data.slogan ?? "", aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111" } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -53,6 +53,7 @@ export default function Aparencia() {
         cor_principal: e.cor_principal,
         cor_secundaria: e.cor_secundaria,
         banner_modo: e.banner_modo,
+        header_cor: e.header_cor,
         banners: e.banners.map((b) => ({ url: b.url, ...(b.link?.trim() ? { link: b.link.trim() } : {}) })),
       })
       .eq("id", e.id);
@@ -101,6 +102,30 @@ export default function Aparencia() {
           <label>Cor da faixa de avisos
             <input type="color" value={e.cor_secundaria} onChange={(ev) => setE({ ...e, cor_secundaria: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
+        </div>
+        <div className="space-y-2 text-sm">
+          <p className="font-medium">Cor do cabeçalho (onde ficam a logo e o menu)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              ["#111111", "Preto (padrão)"],
+              ["#ffffff", "Cor do fundo do site"],
+            ] as const).map(([cor, nome]) => (
+              <button
+                key={cor}
+                type="button"
+                onClick={() => setE({ ...e, header_cor: cor })}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.header_cor.toLowerCase() === cor ? "border-zinc-900 bg-zinc-50" : "border-zinc-300"}`}
+              >
+                <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />
+                {nome}
+              </button>
+            ))}
+            <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${["#111111", "#ffffff"].includes(e.header_cor.toLowerCase()) ? "border-zinc-300" : "border-zinc-900 bg-zinc-50"}`}>
+              Outra cor
+              <input type="color" value={e.header_cor} onChange={(ev) => setE({ ...e, header_cor: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
+            </label>
+          </div>
+          <p className="text-xs text-zinc-500">Os textos e ícones do cabeçalho ficam claros ou escuros sozinhos, conforme a cor escolhida. Se sua logo é escura, use o fundo claro; se é clara, use o preto.</p>
         </div>
       </section>
 

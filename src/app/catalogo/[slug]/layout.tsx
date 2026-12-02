@@ -31,7 +31,7 @@ export default async function LojaLayout({ children, params }: { children: React
   return (
     <div className="loja overflow-x-clip" style={{ ["--cor" as string]: loja.cor_principal }}>
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
-      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} categorias={categorias} times={times} />
+      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} times={times} />
       {children}
       {whats && (
         <a
