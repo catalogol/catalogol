@@ -121,3 +121,16 @@ export async function baixaFoto(urlFoto: string, referer: string): Promise<{ dad
   const tipo = r.headers.get("content-type") || "image/jpeg";
   return { dados: Buffer.from(await r.arrayBuffer()), tipo };
 }
+
+/** Confere se um álbum ainda existe no Yupoo. `null` = não deu para saber (erro de rede, bloqueio...): nesse caso nada é removido. */
+export async function albumExiste(origem: string, id: string): Promise<boolean | null> {
+  try {
+    const r = await fetch(`${origem}/albums/${id}`, { headers: { "User-Agent": UA, Referer: origem + "/" }, cache: "no-store", redirect: "follow" });
+    if (r.status === 404 || r.status === 410) return false;
+    if (!r.ok) return null;
+    const html = await r.text();
+    return /showalbum__children|showalbumheader/.test(html);
+  } catch {
+    return null;
+  }
+}

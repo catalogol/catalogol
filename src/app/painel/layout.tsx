@@ -10,6 +10,7 @@ const SUB_PRODUTOS = [
   { href: "/painel/produtos", rotulo: "Todos os produtos" },
   { href: "/painel/produtos/importar", rotulo: "Importar do Yupoo" },
   { href: "/painel/produtos/valores", rotulo: "Alterar valores" },
+  { href: "/painel/produtos/automatico", rotulo: "Atualização automática" },
 ];
 
 const MENU = [
