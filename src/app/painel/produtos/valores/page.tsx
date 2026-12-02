@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../../Aviso";
 import { useCallback, useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "../../LojaContext";
@@ -19,7 +20,7 @@ export default function AlterarValores() {
   const [modo, setModo] = useState<"definir" | "reajuste">("definir");
   const [vals, setVals] = useState<Record<string, string>>({});
   const [antigos, setAntigos] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
 
   const carrega = useCallback(async () => {

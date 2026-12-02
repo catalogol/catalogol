@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../Aviso";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -14,7 +15,8 @@ export default function Aparencia() {
   const router = useRouter();
   const db = supabaseBrowser();
   const [e, setE] = useState<Estado | null>(null);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
+  const [salvando, setSalvando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const carrega = useCallback(async () => {
@@ -48,6 +50,8 @@ export default function Aparencia() {
 
   async function salva() {
     if (!e) return;
+    setSalvando(true);
+    setMsg("Salvando...");
     const { error } = await db
       .from("lojas")
       .update({
@@ -63,6 +67,7 @@ export default function Aparencia() {
       })
       .eq("id", e.id);
     if (!error) await publicaAgora();
+    setSalvando(false);
     setMsg(error ? error.message : "Salvo! Já está visível no seu catálogo.");
   }
 
@@ -284,7 +289,10 @@ export default function Aparencia() {
         <p className="text-xs text-zinc-500">Topo: todos os banners marcados aqui viram um carrossel. Meio: cada banner é espalhado entre as fileiras da home. Final: aparecem antes das perguntas frequentes.</p>
       </section>
 
-      <button onClick={salva} disabled={ocupado} className="p-btn-primario w-full rounded-2xl p-4 text-base font-bold disabled:opacity-50">Salvar</button>
+      <button onClick={salva} disabled={ocupado || salvando} className="p-btn-primario flex w-full items-center justify-center gap-2 rounded-2xl p-4 text-base font-bold disabled:opacity-60">
+        {salvando && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
+        {salvando ? "Salvando..." : "Salvar alterações"}
+      </button>
       {msg && <p className="text-sm text-zinc-600">{msg}</p>}
     </div>
   );

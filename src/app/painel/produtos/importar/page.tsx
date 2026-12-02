@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../../Aviso";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -24,7 +25,7 @@ export default function Importar() {
   const [temMais, setTemMais] = useState(false);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [precos, setPrecos] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   // "Puxar todos": varre todas as páginas do Yupoo e importa os álbuns novos

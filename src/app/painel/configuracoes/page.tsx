@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../Aviso";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { btnPreto, campo, card, Selo, Titulo } from "../ui";
 export default function Configuracoes() {
   const { loja, email, db, recarrega } = useLoja();
   const router = useRouter();
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [nome, setNome] = useState(loja.nome);
   const [whats, setWhats] = useState(loja.whatsapp ?? "");
 

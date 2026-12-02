@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { slugify, soDigitos } from "@/lib/format";
 import { LojaCtx, type LojaPainel } from "./LojaContext";
+import { AvisoProvider } from "./Aviso";
 
 const SUB_PRODUTOS = [
   { href: "/painel/produtos", rotulo: "Todos os produtos" },
@@ -165,6 +166,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   return (
     <LojaCtx.Provider value={{ loja, email, db, recarrega: carrega }}>
+      <AvisoProvider>
       <div className="painel flex">
         {/* menu lateral (desktop) */}
         <aside className="p-lateral sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
@@ -224,6 +226,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           </nav>
         </div>
       </div>
+      </AvisoProvider>
     </LojaCtx.Provider>
   );
 }

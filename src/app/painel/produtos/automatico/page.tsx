@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../../Aviso";
 import { useCallback, useEffect, useState } from "react";
 import { useLoja } from "../../LojaContext";
 import { publicaAgora } from "@/lib/revalida";
@@ -19,7 +20,7 @@ export default function AtualizacaoAutomatica() {
   const [e, setE] = useState<Estado | null>(null);
   const [url, setUrl] = useState("");
   const [fila, setFila] = useState(0);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
 
   const carrega = useCallback(async () => {

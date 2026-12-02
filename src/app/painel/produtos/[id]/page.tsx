@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../../Aviso";
 import SeletorTamanhos from "./SeletorTamanhos";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
   const router = useRouter();
   const [f, setF] = useState<Form>(VAZIO);
   const [fotos, setFotos] = useState<Foto[]>([]);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
   const [existe, setExiste] = useState(novo);
   const [outras, setOutras] = useState<string[]>([]);

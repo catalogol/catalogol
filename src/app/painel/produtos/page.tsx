@@ -1,4 +1,5 @@
 "use client";
+import { useMsg } from "../Aviso";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { brl } from "@/lib/format";
@@ -20,7 +21,7 @@ export default function Produtos() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [lote, setLote] = useState<"" | "preco" | "reajuste" | "categoria">("");
   const [valor, setValor] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useMsg();
 
   const carrega = useCallback(async () => {
     const { data } = await db.from("produtos").select("id,nome,categoria,time_nome,preco,ativo,produto_fotos(url,ordem)").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(2000);
