@@ -160,7 +160,8 @@ export default function Produtos() {
         )}
         {msg && <p className="border-b border-zinc-100 px-3 py-2 text-sm text-zinc-600">{msg}</p>}
 
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
             <tr>
               <th className="w-10 p-3"><input type="checkbox" checked={todosNaPagina} onChange={selecionaPagina} aria-label="Selecionar todos" /></th>
@@ -187,6 +188,7 @@ export default function Produtos() {
             ))}
           </tbody>
         </table>
+        </div>
         {carregou && filtrados.length === 0 && (
           <p className="p-6 text-sm text-zinc-500">{lista.length === 0 ? "Você ainda não tem produtos. Importe do Yupoo ou adicione manualmente." : "Nenhum produto com esses filtros."}</p>
         )}

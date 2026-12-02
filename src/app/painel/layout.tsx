@@ -174,7 +174,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           {rodape}
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 max-w-full flex-1 overflow-x-clip">
           {/* barra superior */}
           <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-200/70 bg-white/80 px-4 py-3 backdrop-blur-md sm:px-6">
             <button className="grid h-9 w-9 place-items-center rounded-lg border border-zinc-200 bg-white md:hidden" aria-label="Menu" onClick={() => setAberto(true)}>

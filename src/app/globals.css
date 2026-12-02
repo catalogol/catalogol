@@ -68,6 +68,12 @@ body {
   color-scheme: light;
   min-height: 100vh;
 }
+.painel { overflow-x: clip; }
+.painel main { min-width: 0; max-width: 100%; }
+.painel main > * { max-width: 100%; }
+.painel input[type="file"] { max-width: 100%; font-size: 0.8rem; }
+.painel input[type="color"] { border-radius: 0.75rem; border: 1px solid #d5deef; padding: 3px; background: #fff; }
+.painel img { max-width: 100%; }
 .painel h1, .painel h2, .painel h3 { letter-spacing: -0.02em; }
 .painel input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
 .painel select,

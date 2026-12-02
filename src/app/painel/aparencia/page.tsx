@@ -77,15 +77,18 @@ export default function Aparencia() {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <h1 className="text-xl font-bold">Aparência do catálogo</h1>
+      <div className="mb-1">
+        <h1 className="text-2xl font-extrabold tracking-tight">Aparência do catálogo</h1>
+        <p className="mt-1 text-sm text-zinc-500">Logo, cores, banners e textos da sua loja.</p>
+      </div>
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Logotipo</h2>
-        <div className="flex items-center gap-4">
-          <div className="flex h-20 w-32 items-center justify-center rounded bg-white p-2">
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Logotipo</h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded bg-white p-2">
             {e.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.logo_url} alt="Logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-zinc-500">Sem logo</span>}
           </div>
-          <div className="space-y-2 text-sm">
+          <div className="min-w-0 flex-1 space-y-2 text-sm">
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} onChange={(ev) => sobe("logo", ev.target.files?.[0])} />
             {e.logo_url && <Acao tipo="remover" rotulo="Remover logo" onClick={() => setE({ ...e, logo_url: null })} />}
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
@@ -93,9 +96,9 @@ export default function Aparencia() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Cores</h2>
-        <div className="grid grid-cols-2 gap-3 text-sm">
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Cores</h2>
+        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <label>Cor principal (botões, preços, destaques)
             <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
@@ -129,8 +132,8 @@ export default function Aparencia() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Barra rotativa no topo</h2>
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Barra rotativa no topo</h2>
         <p className="text-xs text-zinc-500">Frases que passam uma de cada vez, uma depois da outra (ex.: “Parcele em até 3x sem juros”, “Frete grátis acima de R$ 299”). Deixe vazio para esconder a barra.</p>
         {frases.map((f, i) => (
           <div key={i} className="flex gap-2">
@@ -148,8 +151,8 @@ export default function Aparencia() {
       </section>
 
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Como o cliente recebe</h2>
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Como o cliente recebe</h2>
         <p className="text-xs text-zinc-500">Marque o(s) tipo(s) de envio que a sua loja trabalha. Só os marcados aparecem na página inicial, na seção “Como você recebe”. Se não marcar nenhum, a seção fica escondida. Você pode editar o texto de cada um.</p>
         {TIPOS_RECEBE.map((t) => {
           const item = e.recebe.find((r) => r.tipo === t.tipo);
@@ -177,8 +180,8 @@ export default function Aparencia() {
         })}
       </section>
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Perguntas frequentes</h2>
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Perguntas frequentes</h2>
         <p className="text-xs text-zinc-500">Aparecem no final da página inicial. Troque as respostas pelas da sua loja (prazo, pagamento, troca...). Se apagar todas, a seção fica escondida.</p>
         {e.faq.map((q, i) => (
           <div key={i} className="space-y-2 rounded-lg border border-zinc-200 p-3">
@@ -197,9 +200,9 @@ export default function Aparencia() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-zinc-200 bg-white shadow-sm p-4">
-        <h2 className="font-semibold">Banners</h2>
-        <div className="grid grid-cols-2 gap-3 text-sm">
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Banners</h2>
+        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           {([
             ["contido", "Pequeno", "Dentro da largura do site, com cantos arredondados."],
             ["tela_cheia", "Tela inteira", "Cobre a largura toda da tela, de ponta a ponta."],
