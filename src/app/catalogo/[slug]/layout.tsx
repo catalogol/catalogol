@@ -4,6 +4,7 @@ import { whatsappInternacional } from "@/lib/format";
 import { supabasePublico } from "@/lib/supabase/public";
 import AvisoRotativo from "./_c/AvisoRotativo";
 import Cabecalho from "./_c/Cabecalho";
+import CarrinhoLateral from "./_c/CarrinhoLateral";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
@@ -33,6 +34,7 @@ export default async function LojaLayout({ children, params }: { children: React
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
       <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} times={times} />
       {children}
+      <CarrinhoLateral slug={slug} cor={loja.cor_principal} />
       {whats && (
         <a
           href={`https://wa.me/${whats}?text=${encodeURIComponent(`Olá! Vim pelo catálogo da ${loja.nome}.`)}`}

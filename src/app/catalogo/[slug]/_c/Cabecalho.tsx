@@ -89,7 +89,7 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, ti
           <button aria-label="Buscar" onClick={() => setBusca((v) => !v)} className={icone}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </button>
-          <Link href={`/catalogo/${slug}/carrinho`} aria-label="Meu pedido" className={`${icone} relative`}>
+          <Link href={`/catalogo/${slug}/carrinho`} aria-label="Meu pedido" className={`${icone} relative`} onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("catalogol:abrir-carrinho")); }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>
             {qtd > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white" style={{ background: cor }}>{qtd}</span>

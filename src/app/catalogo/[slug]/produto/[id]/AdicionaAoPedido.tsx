@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { brl } from "@/lib/format";
 import { sugereTamanho } from "@/lib/tamanhos";
 
@@ -44,7 +43,6 @@ export default function AdicionaAoPedido({
   const [prov, setProv] = useState(false);
   const [altura, setAltura] = useState("");
   const [peso, setPeso] = useState("");
-  const [feito, setFeito] = useState(false);
   const [fav, setFav] = useState(false);
   const chaveFav = `catalogol:fav:${slug}`;
 
@@ -84,9 +82,8 @@ export default function AdicionaAoPedido({
     else itens.push({ ...produto, preco: produto.preco != null && personalizacao ? produto.preco + (valorPers ?? 0) : produto.preco, tamanho, qtd, ...(personalizacao ? { personalizacao } : {}) });
     try {
       localStorage.setItem(chave, JSON.stringify(itens));
-      window.dispatchEvent(new Event("catalogol:pedido"));
+      window.dispatchEvent(new CustomEvent("catalogol:pedido", { detail: { abrir: true } }));
     } catch {}
-    setFeito(true);
   }
 
   return (
@@ -103,7 +100,7 @@ export default function AdicionaAoPedido({
           {tamanhos.map((t) => {
             const on = tamanho === t;
             return (
-              <button key={t} onClick={() => { setTamanho(t); setFeito(false); setAviso(""); }} className="h-12 min-w-14 rounded-xl border-2 px-4 text-sm font-semibold transition" style={on ? { borderColor: cor, background: cor, color: "#fff" } : { borderColor: "#e4e4e7" }}>
+              <button key={t} onClick={() => { setTamanho(t); setAviso(""); }} className="h-12 min-w-14 rounded-xl border-2 px-4 text-sm font-semibold transition" style={on ? { borderColor: cor, background: cor, color: "#fff" } : { borderColor: "#e4e4e7" }}>
                 {t}
               </button>
             );
@@ -119,7 +116,7 @@ export default function AdicionaAoPedido({
             {sugerido && (
               <p className="text-sm">
                 Seu tamanho ideal: <b style={{ color: cor }}>{sugerido}</b> —{" "}
-                <button type="button" className="font-bold underline" style={{ color: cor }} onClick={() => { setTamanho(sugerido); setFeito(false); setAviso(""); }}>selecionar</button>
+                <button type="button" className="font-bold underline" style={{ color: cor }} onClick={() => { setTamanho(sugerido); setAviso(""); }}>selecionar</button>
               </p>
             )}
           </div>
@@ -153,12 +150,6 @@ export default function AdicionaAoPedido({
           Adicionar ao carrinho
         </button>
       </div>
-
-      {feito && (
-        <p className="rounded-xl bg-zinc-100 p-3 text-sm">
-          ✓ Adicionado ao carrinho. <Link className="font-bold underline" href={`/catalogo/${slug}/carrinho`}>Ver meu pedido</Link>
-        </p>
-      )}
 
       <button type="button" onClick={favorita} className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
         <svg viewBox="0 0 24 24" width="20" height="20" fill={fav ? "#dc2626" : "none"} stroke={fav ? "#dc2626" : "currentColor"} strokeWidth="1.8" aria-hidden><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" /></svg>
