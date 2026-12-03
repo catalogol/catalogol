@@ -2,9 +2,9 @@ import { cache } from "react";
 import { supabasePublico } from "@/lib/supabase/public";
 import { achaTime, type Time } from "@/lib/times";
 import { slugify } from "@/lib/format";
-import { lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
+import { LOJA_DEMO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 
-export type Banner = { url: string; mobile?: string; link?: string; posicao?: "topo" | "meio" | "fim" };
+export type Banner = { url: string; mobile?: string; link?: string; posicao?: "topo" | "meio" | "fim"; modo?: "contido" | "tela_cheia" };
 export type Loja = {
   id: string;
   slug: string;
@@ -41,7 +41,7 @@ export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
     recebe: Array.isArray(d.recebe) ? d.recebe : [],
     faq: Array.isArray(d.faq) ? d.faq : null,
     depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos : null,
-    vitrine: lerVitrine(d.vitrine),
+    vitrine: lerVitrine(d.vitrine, slug === LOJA_DEMO),
   } as unknown as Loja;
 });
 

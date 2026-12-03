@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/loja";
 import { BannerImg } from "./BannerImg";
 
-export default function Carrossel({ banners, modo = "contido" }: { banners: Banner[]; modo?: "contido" | "tela_cheia" }) {
+export default function Carrossel({ banners, padrao = "contido" }: { banners: Banner[]; padrao?: "contido" | "tela_cheia" }) {
   const [i, setI] = useState(0);
   const n = banners.length;
   useEffect(() => {
@@ -13,22 +13,26 @@ export default function Carrossel({ banners, modo = "contido" }: { banners: Bann
     return () => clearInterval(t);
   }, [n]);
   if (n === 0) return null;
+  // Cada banner escolhe o próprio tamanho. Se algum for tela inteira, a faixa ocupa a largura toda e os pequenos ficam centralizados dentro dela.
+  const cheio = (b: Banner) => (b.modo ?? padrao) === "tela_cheia";
+  const algumCheio = banners.some(cheio);
   const vai = (d: number) => setI((v) => (v + d + n) % n);
 
   return (
     <section
       className={
-        modo === "tela_cheia"
-          ? "relative left-1/2 -mt-5 w-screen -translate-x-1/2 overflow-hidden bg-zinc-100 sm:-mt-8"
+        algumCheio
+          ? `relative left-1/2 w-screen -translate-x-1/2 overflow-hidden ${cheio(banners[0]) ? "-mt-5 bg-zinc-100 sm:-mt-8" : ""}`
           : "relative overflow-hidden rounded-3xl bg-zinc-100"
       }
     >
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {banners.map((b, k) => {
-          const img = <BannerImg b={b} cheio={modo === "tela_cheia"} eager={k === 0} />;
+          const img = <BannerImg b={b} eager={k === 0} />;
+          const conteudo = b.link ? <Link href={b.link}>{img}</Link> : img;
           return (
             <div key={b.url + k} className="w-full shrink-0">
-              {b.link ? <Link href={b.link}>{img}</Link> : img}
+              {algumCheio && !cheio(b) ? <div className="mx-auto max-w-6xl px-4"><div className="overflow-hidden rounded-3xl bg-zinc-100">{conteudo}</div></div> : conteudo}
             </div>
           );
         })}

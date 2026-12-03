@@ -3,7 +3,7 @@ export type TipoRecebe = "pronta" | "full" | "catalogo";
 export type ItemRecebe = { tipo: TipoRecebe; texto?: string };
 export type PerguntaFaq = { p: string; r: string };
 
-/** Configuração das seções da home que o lojista liga/desliga em Aparência. Tudo visível por padrão. */
+/** Configuração das seções da home que o lojista liga/desliga em Aparência. Ligas e categorias vêm DESLIGADAS por padrão e sem arte: o lojista liga e envia as imagens. */
 export type ConfigVitrine = {
   ligas: { visivel: boolean; ocultas: string[] };
   categorias: { visivel: boolean; ocultas: string[] };
@@ -14,15 +14,17 @@ export type ConfigVitrine = {
   /** Fundo do catálogo: claro (padrão) ou escuro. */
   tema: "claro" | "escuro";
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: true, ocultas: [] }, categorias: { visivel: true, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
-export function lerVitrine(v: unknown): ConfigVitrine {
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
+/** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
+export const LOJA_DEMO = "teste-catalogol";
+export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
   const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
   const imagens: Record<string, string> = {};
   if (o.imagens && typeof o.imagens === "object") for (const [k, u] of Object.entries(o.imagens)) if (typeof u === "string" && u) imagens[k] = u;
   const lista = (x: unknown) => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string") : []);
   return {
-    ligas: { visivel: o.ligas?.visivel !== false, ocultas: lista(o.ligas?.ocultas) },
-    categorias: { visivel: o.categorias?.visivel !== false, ocultas: lista(o.categorias?.ocultas) },
+    ligas: { visivel: typeof o.ligas?.visivel === "boolean" ? o.ligas.visivel : secoesLigadas, ocultas: lista(o.ligas?.ocultas) },
+    categorias: { visivel: typeof o.categorias?.visivel === "boolean" ? o.categorias.visivel : secoesLigadas, ocultas: lista(o.categorias?.ocultas) },
     depoimentos: { visivel: o.depoimentos?.visivel !== false },
     imagens,
     favicon: typeof o.favicon === "string" && o.favicon ? o.favicon : null,
@@ -45,7 +47,7 @@ export const FAQ_PADRAO: PerguntaFaq[] = [
 ];
 
 const CDN = "https://catalogolab.com.br/cdn";
-/** Artes padrão das ligas e categorias (feitas pela Catalogol). O lojista pode trocar por imagens próprias em Aparência. */
+/** Artes das ligas e categorias usadas SÓ na loja de demonstração. As outras lojas começam sem arte e o lojista envia as próprias em Aparência. */
 export const IMG_LIGAS: Record<string, string> = {
   "Seleções": "/banners/ligas/selecoes.webp",
   "Brasileirão": "/banners/ligas/brasileirao.webp",

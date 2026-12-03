@@ -13,7 +13,7 @@ import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
 import type { Banner } from "@/lib/loja";
 import { BannerFaixa } from "./_c/BannerImg";
-import { FAQ_PADRAO, IMG_CATEGORIAS, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
+import { FAQ_PADRAO, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
 const POR_PAGINA = 24;
@@ -95,9 +95,9 @@ export default async function Catalogo({ params, searchParams }: Props) {
     times: [...porLiga.get(l)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
   }));
   const vt = loja.vitrine;
-  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }), img: vt.imagens[`liga:${g.liga}`] ?? null }));
+  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }), img: vt.imagens[`liga:${g.liga}`] ?? (slug === LOJA_DEMO ? IMG_LIGAS[g.liga] ?? null : null) }));
   const normCat = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const categoriasHome = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: vt.imagens[`cat:${c}`] ?? IMG_CATEGORIAS[normCat(c)] ?? null }));
+  const categoriasHome = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: vt.imagens[`cat:${c}`] ?? (slug === LOJA_DEMO ? IMG_CATEGORIAS[normCat(c)] ?? null : null) }));
 
   const cards = (produtos ?? []).map((p) => paraCard(p as unknown as Linha));
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
@@ -128,14 +128,14 @@ export default async function Catalogo({ params, searchParams }: Props) {
     while (pontos.has(n) && n < totalSecoes - 1) n++;
     pontos.set(n, b);
   });
-  const bannerApos = (n: number) => (pontos.has(n) ? <BannerFaixa b={pontos.get(n)!} /> : null);
+  const bannerApos = (n: number) => (pontos.has(n) ? <BannerFaixa b={pontos.get(n)!} padrao={loja.banner_modo} /> : null);
   const tituloGrade = q ? `Resultados para “${q}”` : liga ? liga : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
       {!filtrando && (
         <>
-          <Carrossel banners={bannersTopo} modo={loja.banner_modo} />
+          <Carrossel banners={bannersTopo} padrao={loja.banner_modo} />
           {lancamentos.length > 0 && (
             <Vitrine titulo="Lançamentos" subtitulo="As camisas que acabaram de chegar na loja.">
               {lancamentos.map((p) => (
@@ -164,7 +164,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
             </Link>
           </div>
           {bannersFim.map((b, k) => (
-            <BannerFaixa key={b.url + k} b={b} />
+            <BannerFaixa key={b.url + k} b={b} padrao={loja.banner_modo} />
           ))}
           <ComoRecebe itens={loja.recebe} />
           {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? DEPOIMENTOS_PADRAO} />}

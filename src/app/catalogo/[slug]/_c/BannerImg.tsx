@@ -12,8 +12,13 @@ export function BannerImg({ b, cheio = false, eager = false }: { b: Banner; chei
   );
 }
 
-/** Banner avulso, espalhado entre as seções da home. */
-export function BannerFaixa({ b }: { b: Banner }) {
+/** Banner avulso, espalhado entre as seções da home. Cada banner escolhe se é pequeno (dentro do site) ou tela inteira. */
+export function BannerFaixa({ b, padrao = "contido" }: { b: Banner; padrao?: "contido" | "tela_cheia" }) {
   const img = <BannerImg b={b} />;
-  return <div className="overflow-hidden rounded-3xl bg-zinc-100">{b.link ? <Link href={b.link}>{img}</Link> : img}</div>;
+  const cheio = (b.modo ?? padrao) === "tela_cheia";
+  return (
+    <div className={cheio ? "relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-zinc-100" : "overflow-hidden rounded-3xl bg-zinc-100"}>
+      {b.link ? <Link href={b.link}>{img}</Link> : img}
+    </div>
+  );
 }

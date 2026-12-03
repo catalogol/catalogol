@@ -89,7 +89,7 @@ export default function Aparencia() {
       const url = await enviaImagem(tipo === "logo" ? "logo" : "banner", arquivo, sessao.session!.access_token, tipo === "logo" ? 600 : tipo === "mobile" ? 1200 : 1920);
       if (tipo === "logo") setE({ ...e, logo_url: url });
       else if (tipo === "mobile") setE({ ...e, banners: e.banners.map((x, k) => (k === indice ? { ...x, mobile: url } : x)) });
-      else setE({ ...e, banners: [...e.banners, { url, posicao: "topo" }] });
+      else setE({ ...e, banners: [...e.banners, { url, posicao: "topo", modo: e.banner_modo }] });
       setMsg("Imagem enviada. Clique em Salvar para publicar.");
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Falha ao enviar.");
@@ -152,7 +152,7 @@ export default function Aparencia() {
           vitrine: e.vitrine,
           depoimentos: e.depoimentos.map((d) => ({ nome: d.nome.trim(), cidade: d.cidade.trim(), texto: d.texto.trim(), foto: d.foto })).filter((d) => d.nome && d.texto),
         }),
-        banners: e.banners.map((b) => ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo" })),
+        banners: e.banners.map((b) => ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo", modo: b.modo ?? e.banner_modo })),
       })
       .eq("id", e.id);
     if (!error) await publicaAgora();
@@ -282,7 +282,7 @@ export default function Aparencia() {
       )}
 
       <Secao titulo="Ligas (campeonatos)">
-        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Desligue a seção toda ou escolha só as ligas que quer mostrar. Em “Trocar imagem”, envie a arte de cada liga no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
+        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da liga. Escolha as ligas que quer mostrar e, se quiser, envie a arte de cada uma em “Trocar imagem”, no tamanho no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
           {LIGAS_PRINCIPAIS.map((l) => {
@@ -296,7 +296,7 @@ export default function Aparencia() {
                 <div className="flex items-center gap-2">
                     <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`liga:${l}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`liga:${l}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
                     <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `liga:${l}`, f)} />
-                    {e.vitrine.imagens[`liga:${l}`] && <button type="button" onClick={() => tiraImagem(`liga:${l}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
+                    {e.vitrine.imagens[`liga:${l}`] && <button type="button" onClick={() => tiraImagem(`liga:${l}`)} className="text-xs text-red-700 underline">Remover imagem</button>}
                   </div>
               </div>
             );
@@ -305,7 +305,7 @@ export default function Aparencia() {
       </Secao>
 
       <Secao titulo="Categorias">
-        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
+        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da categoria. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
         {categorias.length === 0 ? (
           <p className="text-sm text-zinc-500">Sua loja ainda não tem produtos com categoria.</p>
@@ -328,7 +328,7 @@ export default function Aparencia() {
                     <div className="flex items-center gap-2">
                     <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
                     <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `cat:${c}`, f)} />
-                    {e.vitrine.imagens[`cat:${c}`] && <button type="button" onClick={() => tiraImagem(`cat:${c}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
+                    {e.vitrine.imagens[`cat:${c}`] && <button type="button" onClick={() => tiraImagem(`cat:${c}`)} className="text-xs text-red-700 underline">Remover imagem</button>}
                   </div>
                   </div>
                 );
@@ -422,19 +422,7 @@ export default function Aparencia() {
       </Secao>
 
       <Secao titulo="Banners">
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          {([
-            ["contido", "Pequeno", "Dentro da largura do site, com cantos arredondados."],
-            ["tela_cheia", "Tela inteira", "Cobre a largura toda da tela, de ponta a ponta."],
-          ] as const).map(([v, t, d]) => (
-            <label key={v} className={`cursor-pointer rounded-lg border p-3 ${e.banner_modo === v ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-200"}`}>
-              <input type="radio" name="banner_modo" checked={e.banner_modo === v} onChange={() => setE({ ...e, banner_modo: v })} className="mr-2" />
-              <b>{t}</b>
-              <span className="mt-1 block text-xs text-zinc-500">{d}</span>
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-zinc-500">Tamanho ideal no computador: 1920 × 720 px. Para o celular, o ideal é uma imagem mais alta (ex.: 1080 × 1080 px). Sem a versão mobile, o banner aparece inteiro no celular, sem cortar.</p>
+        <p className="text-xs text-zinc-500">Escolha o tamanho de cada banner abaixo: pequeno (dentro da largura do site) ou tela inteira (de ponta a ponta). Tamanho ideal no computador: 1920 × 720 px. Para o celular, o ideal é uma imagem mais alta (ex.: 1080 × 1080 px). Sem a versão mobile, o banner aparece inteiro no celular, sem cortar.</p>
         {e.banners.map((b, i) => {
           const pos = b.posicao ?? "topo";
           return (
@@ -486,6 +474,17 @@ export default function Aparencia() {
                   {([["topo", "Topo (carrossel)"], ["meio", "Meio da página"], ["fim", "Final da página"]] as const).map(([v, t]) => (
                     <button key={v} type="button" onClick={() => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, posicao: v } : x)) })} className={`rounded-lg px-2 py-2 transition ${pos === v ? "bg-white text-[#0A5CFF] shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
                       {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-zinc-500">Tamanho do banner</p>
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
+                  {([["contido", "Pequeno", "dentro do site, cantos arredondados"], ["tela_cheia", "Tela inteira", "de ponta a ponta"]] as const).map(([v, t, d]) => (
+                    <button key={v} type="button" onClick={() => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, modo: v } : x)) })} className={`rounded-lg px-2 py-2 text-left transition ${(b.modo ?? e.banner_modo) === v ? "bg-white text-[#0A5CFF] shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
+                      <span className="block">{t}</span><span className="block text-[10px] font-normal opacity-70">{d}</span>
                     </button>
                   ))}
                 </div>

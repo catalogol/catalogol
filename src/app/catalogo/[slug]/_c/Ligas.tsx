@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { IMG_LIGAS } from "@/lib/padroes";
 import { Trilho } from "./Trilho";
 
 export type CartaoSecao = { nome: string; href: string; img?: string | null };
@@ -27,7 +26,7 @@ export function Ligas({ itens, cor }: { itens: CartaoSecao[]; cor: string }) {
       </div>
       <p className="mt-1 text-sm text-zinc-500">Escolha o campeonato e veja todos os times.</p>
       <div className="mt-4">
-        <Trilho cor={cor}>{itens.map((c) => <Cartao key={c.nome} c={{ ...c, img: c.img ?? IMG_LIGAS[c.nome] }} cor={cor} />)}</Trilho>
+        <Trilho cor={cor}>{itens.map((c) => <Cartao key={c.nome} c={c} cor={cor} />)}</Trilho>
       </div>
     </section>
   );
