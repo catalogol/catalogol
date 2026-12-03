@@ -20,7 +20,7 @@ export default function Configuracoes() {
     db.from("lojas").select("pagamentos_ativo").eq("id", loja.id).maybeSingle().then(({ data }: { data: { pagamentos_ativo?: boolean } | null }) => setMp(Boolean(data?.pagamentos_ativo)));
     const r = new URLSearchParams(window.location.search).get("mp");
     if (r === "ok") setMsg("Mercado Pago conectado! Seus clientes já podem pagar por Pix ou cartão.");
-    if (r === "erro") setMsg("Não consegui conectar o Mercado Pago. Tente de novo.");
+    if (r === "erro") setMsg(`Não consegui conectar o Mercado Pago${new URLSearchParams(window.location.search).get("motivo") ? ` (${new URLSearchParams(window.location.search).get("motivo")})` : ""}. Tente de novo.`);
   }, [db, loja.id, setMsg]);
 
   async function chamaMp(rota: "conectar" | "desconectar") {
