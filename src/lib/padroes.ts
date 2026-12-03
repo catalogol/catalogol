@@ -45,22 +45,49 @@ export const FAQ_PADRAO: PerguntaFaq[] = [
 ];
 
 const CDN = "https://catalogolab.com.br/cdn";
-/** Imagens temporárias de ligas/categorias (emprestadas da loja de referência até cada lojista enviar as suas). */
+/** Artes padrão das ligas e categorias (feitas pela Catalogol). O lojista pode trocar por imagens próprias em Aparência. */
 export const IMG_LIGAS: Record<string, string> = {
-  "Brasileirão": `${CDN}/banners/vertexmantos/brasileirao-1789146163622.webp`,
-  "Premier League": `${CDN}/banners/vertexmantos/premierleague-1789146181743.webp`,
-  "La Liga": `${CDN}/banners/vertexmantos/laliga-1789146187242.webp`,
-  "Serie A": `${CDN}/banners/vertexmantos/seriea-1789146192681.webp`,
-  "Bundesliga": `${CDN}/banners/vertexmantos/bundesliga-1789146208092.webp`,
-  "Ligue 1": `${CDN}/banners/vertexmantos/ligue1-1789146211704.webp`,
-  "Seleções": `${CDN}/banners/vertexmantos/selecoes-1789177380616.webp`,
+  "Seleções": "/banners/ligas/selecoes.webp",
+  "Brasileirão": "/banners/ligas/brasileirao.webp",
+  "Premier League": "/banners/ligas/premier-league.webp",
+  "La Liga": "/banners/ligas/la-liga.webp",
+  "Serie A": "/banners/ligas/serie-a.webp",
+  "Bundesliga": "/banners/ligas/bundesliga.webp",
+  "Ligue 1": "/banners/ligas/ligue-1.webp",
+  "Liga Portugal": "/banners/ligas/liga-portugal.webp",
+  "Belgium": "/banners/ligas/belgium.webp",
+  "Eredivisie": "/banners/ligas/eredivisie.webp",
+  "Poland": "/banners/ligas/poland.webp",
+  "Süper Lig": "/banners/ligas/super-lig.webp",
+  "Czech Republic": "/banners/ligas/czech-republic.webp",
+  "Norway": "/banners/ligas/norway.webp",
+  "Romania": "/banners/ligas/romania.webp",
+  "Russia": "/banners/ligas/russia.webp",
+  "Sweden": "/banners/ligas/sweden.webp",
+  "Ukraine": "/banners/ligas/ukraine.webp",
+  "Bulgaria": "/banners/ligas/bulgaria.webp",
+  "Greece": "/banners/ligas/greece.webp",
+  "Israel": "/banners/ligas/israel.webp",
+  "Serbia": "/banners/ligas/serbia.webp",
+  "Austria": "/banners/ligas/austria.webp",
+  "Denmark": "/banners/ligas/denmark.webp",
+  "Escócia": "/banners/ligas/escocia.webp",
+  "Switzerland": "/banners/ligas/switzerland.webp",
+  "Croatia": "/banners/ligas/croatia.webp",
 };
 export const IMG_CATEGORIAS: Record<string, string> = {
-  "retro": `${CDN}/banners/vertexmantos/sessao-retro-1789146154638.webp`,
-  "selecoes": `${CDN}/banners/vertexmantos/selecoes-1789177380616.webp`,
-  "nba": `${CDN}/banners/vertexmantos/nba-1789146238998.webp`,
-  "nfl": `${CDN}/banners/vertexmantos/nfl-1789314233847.webp`,
-  "caixas de presente": `${CDN}/banners/vertexmantos/caixas-de-presente-1792179561822.webp`,
+  "torcedor": "/banners/categorias/torcedor.webp",
+  "jogador": "/banners/categorias/jogador.webp",
+  "feminino": "/banners/categorias/feminino.webp",
+  "infantil": "/banners/categorias/infantil.webp",
+  "retro": "/banners/categorias/retro.webp",
+  "treino": "/banners/categorias/treino.webp",
+  "agasalho": "/banners/categorias/agasalho.webp",
+  "goleiro": "/banners/categorias/goleiro.webp",
+  "selecoes": "/banners/categorias/selecoes.webp",
+  "nba": "/banners/categorias/nba.webp",
+  "nfl": "/banners/categorias/nfl.webp",
+  "caixas de presente": "/banners/categorias/caixas-de-presente.webp",
 };
 
 export type Depoimento = { nome: string; cidade: string; texto: string; foto: string };
