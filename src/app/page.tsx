@@ -78,6 +78,24 @@ export default function Home() {
         </Reveal>
       </section>
 
+      {/* BANNERS PRONTOS */}
+      <section className="sec-dark px-5 pb-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="text-center">
+            <p className="text-sm font-semibold uppercase tracking-widest text-[#38BDF8]">Já vem pronto</p>
+            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Banners prontos pra sua loja nascer bonita</h2>
+          </Reveal>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {["bem-vindo", "checkout-proprio", "estoque"].map((n, i) => (
+              <Reveal key={n} delay={i * 120} from="zoom">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/banners/principais/${n}-mobile.webp`} alt="" loading="lazy" className="w-full rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(10,92,255,.6)]" />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <Passos />
 
       <Simulador />
