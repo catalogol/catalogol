@@ -24,6 +24,8 @@ const TXT = "bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF] bg-clip-text text-tran
 const ESCUDOS = ["flamengo", "corinthians", "palmeiras", "sao-paulo", "santos", "vasco-da-gama", "gremio", "internacional", "cruzeiro", "atletico-mineiro", "botafogo", "fluminense", "bahia", "fortaleza"];
 const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const mensalNoAnual = PRECO_ANUAL / 12;
+const porDiaAnual = PRECO_ANUAL / 365;
+const porDiaMensal = PRECO_MENSAL / 30;
 const economia = PRECO_MENSAL * 12 - PRECO_ANUAL;
 const pct = Math.round((economia / (PRECO_MENSAL * 12)) * 100);
 
@@ -96,14 +98,35 @@ export default function Home() {
           <Reveal from="right" delay={120}><Spot claro className="h-full !border-[#0A5CFF]/50 p-7">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0A5CFF]">Com a Catalogol</p>
             <ul className="mt-4 space-y-3 font-medium">
-              {["Painel simples, sem código", "Ligas, escudos e artes já prontos", "Loja no ar em minutos", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#0A5CFF]">✓</span>{x}</li>)}
+              {["Painel simples, sem código", "Ligas, escudos e artes já prontos", "Loja no ar em minutos", "Fornecedor internacional já conectado", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#0A5CFF]">✓</span>{x}</li>)}
             </ul>
           </Spot></Reveal>
         </div>
       </section>
 
+      {/* FORNECEDOR */}
+      <section className="sec-dark sec-round overflow-hidden px-5 py-28">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[700px] -translate-x-1/2 rounded-full bg-[#0A5CFF]/20 blur-[110px]" />
+        <Reveal className="relative mx-auto mb-10 max-w-2xl text-center">
+          <Eyebrow>Fornecedor</Eyebrow>
+          <Palavras className="text-3xl font-bold md:text-5xl" texto="Ainda não tem fornecedor?" destaque="A gente tem." />
+          <p className="mx-auto mt-4 max-w-xl text-white/65">Dentro da Catalogol você encontra um fornecedor internacional de confiança. Escolha ele e o catálogo inteiro já fica conectado à sua loja.</p>
+        </Reveal>
+        <div className="relative mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
+          {[["01", "Sem fornecedor? Sem problema", "Você não precisa sair procurando. O fornecedor já está dentro da plataforma."], ["02", "Catálogo todo conectado", "Todo o catálogo do fornecedor já aparece na sua loja, pronto pra vender."], ["03", "Você define o seu preço", "Coloque a sua margem e o seu preço. A venda e o cliente continuam sendo seus."]].map(([n, t, d], k) => (
+            <Reveal key={n} delay={k * 120}><Spot className="h-full p-6"><p className="font-mono text-xs text-[#00D4FF]">{n}</p><p className="mt-3 font-semibold">{t}</p><p className="mt-1 text-sm text-white/60">{d}</p></Spot></Reveal>
+          ))}
+        </div>
+        <Reveal from="zoom" className="relative mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-2 md:grid-cols-6">
+          {["liverpool", "real-madrid", "palmeiras", "argentina", "liverpool-visitante", "liverpool-terceira"].map((f) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={f} src={`/camisas/${f}.webp`} alt="" className="aspect-square w-full rounded-2xl border border-white/10 object-cover" />
+          ))}
+        </Reveal>
+      </section>
+
       {/* DEMO */}
-      <section className="sec-light px-5 py-28">
+      <section className="sec-light sec-round px-5 py-28">
         <Reveal className="mx-auto mb-10 max-w-2xl text-center">
           <Eyebrow claro>Tela real</Eyebrow>
           <Palavras className="text-3xl font-bold md:text-5xl" texto="Veja como o seu cliente" destaque="vai ver." />
@@ -124,19 +147,22 @@ export default function Home() {
           <Reveal from="left"><Spot className="h-full p-7">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">Plano mensal</p>
             <p className="mt-4 flex items-baseline gap-1"><span className="text-white/50">R$</span><span className="text-6xl font-extrabold">{brl(PRECO_MENSAL)}</span><span className="text-white/50">/mês</span></p>
-            <p className="mt-2 text-sm text-white/50">Cancele quando quiser.</p>
+            <p className="mt-2 text-sm font-semibold text-white/70">≈ R$ {brl(porDiaMensal)} por dia</p>
+            <p className="mt-1 text-sm text-white/50">Cancele quando quiser.</p>
             <Lista />
             <Link href={ASSINAR_HREF} className="mt-7 block rounded-full border border-white/20 py-3.5 text-center text-sm font-semibold uppercase tracking-wide transition hover:bg-white/5">Assinar mensal</Link>
           </Spot></Reveal>
           <Reveal from="right" delay={120}><Spot className="h-full !border-[#0A5CFF]/60 p-7">
             <div className="flex items-center justify-between"><p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#00D4FF]">Plano anual</p><span className={`rounded-full ${GRAD} px-3 py-1 text-[10px] font-bold uppercase tracking-wider`}>Mais escolhido</span></div>
             <p className="mt-4 flex items-baseline gap-1"><span className="text-white/50">R$</span><span className="text-6xl font-extrabold">{brl(PRECO_ANUAL)}</span><span className="text-white/50">/ano</span></p>
-            <p className={`mt-2 text-sm font-semibold ${TXT}`}>≈ R$ {brl(mensalNoAnual)} por mês · poupe {pct}%</p>
+            <p className={`mt-2 text-2xl font-extrabold ${TXT}`}>≈ R$ {brl(porDiaAnual)} por dia</p>
+            <p className="mt-1 text-sm text-white/60">≈ R$ {brl(mensalNoAnual)} por mês · poupe {pct}%</p>
             <div className="mt-3 rounded-xl border border-[#0A5CFF]/30 bg-[#0A5CFF]/10 px-3 py-2 text-sm">Você economiza <b>R$ {brl(economia)}</b> por ano comparado ao mensal.</div>
             <Lista />
             <Link href={ASSINAR_HREF} className={`mt-7 block rounded-full ${GRAD} py-3.5 text-center text-sm font-semibold uppercase tracking-wide shadow-[0_0_40px_-8px_#0A5CFF]`}>Assinar anual</Link>
           </Spot></Reveal>
         </div>
+        <p className="mx-auto mt-6 max-w-xl text-center text-xs text-white/40">R$ {brl(porDiaAnual)} por dia é o plano anual (R$ {brl(PRECO_ANUAL)} por ano). No mensal, R$ {brl(PRECO_MENSAL)} (cerca de R$ {brl(porDiaMensal)} por dia).</p>
       </section>
 
       {/* FAQ */}
@@ -170,7 +196,7 @@ export default function Home() {
 function Lista() {
   return (
     <ul className="mt-5 space-y-2 text-sm text-white/75">
-      {["Catálogo com ligas, escudos e artes prontas", "Sua marca, cores e banners", "Pedido direto no seu WhatsApp", "Painel simples, sem código"].map((x) => <li key={x} className="flex gap-2"><span className="text-[#00D4FF]">✓</span>{x}</li>)}
+      {["Catálogo com ligas, escudos e artes prontas", "Sua marca, cores e banners", "Pedido direto no seu WhatsApp", "Fornecedor internacional com catálogo já conectado", "Painel simples, sem código"].map((x) => <li key={x} className="flex gap-2"><span className="text-[#00D4FF]">✓</span>{x}</li>)}
     </ul>
   );
 }
