@@ -67,6 +67,13 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }, [carrega]);
 
   useEffect(() => setAberto(false), [caminho]);
+  // Com o menu aberto no celular, a página de trás não rola.
+  useEffect(() => {
+    if (!aberto) return;
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = antes; };
+  }, [aberto]);
 
   async function criaLoja(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -219,11 +226,13 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           {aberto && (
             <div className="fixed inset-0 z-40 md:hidden">
               <div className="absolute inset-0 bg-[#060d22]/60 backdrop-blur-sm" onClick={() => setAberto(false)} />
-              <div className="p-lateral absolute left-0 top-0 flex h-full w-72 flex-col shadow-xl">
+              <div className="p-lateral absolute left-0 top-0 flex h-dvh w-72 flex-col shadow-xl">
                 {marca}
-                <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
-                {nav}
-                {rodape}
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", paddingBottom: "env(safe-area-inset-bottom)" }}>
+                  <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
+                  {nav}
+                  {rodape}
+                </div>
               </div>
             </div>
           )}
