@@ -252,7 +252,7 @@ export default function Aparencia() {
             <Acao tipo="remover" rotulo="Excluir" onClick={() => setE({ ...e, aviso: frases.filter((_, k) => k !== i).join("\n") })} />
           </div>
         ))}
-        <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
+        <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar frase</button>
       </Secao>
 
 
@@ -291,8 +291,8 @@ export default function Aparencia() {
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: [] } } })} className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">Marcar todas</button>
-              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: categorias.map(([c]) => c) } } })} className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">Desmarcar todas</button>
+              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: [] } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Marcar todas</button>
+              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: categorias.map(([c]) => c) } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Desmarcar todas</button>
             </div>
             <div className={`grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 ${e.vitrine.categorias.visivel ? "" : "pointer-events-none opacity-40"}`}>
               {categorias.map(([c, n]) => {
@@ -327,7 +327,7 @@ export default function Aparencia() {
                 <div className="aspect-square overflow-hidden rounded-lg bg-zinc-100">
                   {d.foto ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={d.foto} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs text-zinc-400">Sem foto</span>}
                 </div>
-                <label className="block cursor-pointer rounded border border-zinc-300 px-2 py-1.5 text-center text-xs font-semibold">
+                <label className="block cursor-pointer text-center rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">
                   {d.foto ? "Trocar foto" : "Enviar foto"}
                   <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { subeFotoFeedback(i, ev.target.files?.[0]); ev.target.value = ""; }} />
                 </label>
@@ -347,8 +347,8 @@ export default function Aparencia() {
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setE({ ...e, depoimentos: [...e.depoimentos, { nome: "", cidade: "", texto: "", foto: "" }] })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar feedback</button>
-            <button type="button" onClick={() => setE({ ...e, depoimentos: DEPOIMENTOS_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar exemplos</button>
+            <button type="button" onClick={() => setE({ ...e, depoimentos: [...e.depoimentos, { nome: "", cidade: "", texto: "", foto: "" }] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar feedback</button>
+            <button type="button" onClick={() => setE({ ...e, depoimentos: DEPOIMENTOS_PADRAO })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Usar exemplos</button>
           </div>
         </div>
       </Secao>
@@ -395,8 +395,8 @@ export default function Aparencia() {
           </div>
         ))}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setE({ ...e, faq: [...e.faq, { p: "", r: "" }] })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar pergunta</button>
-          <button type="button" onClick={() => setE({ ...e, faq: FAQ_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar perguntas sugeridas</button>
+          <button type="button" onClick={() => setE({ ...e, faq: [...e.faq, { p: "", r: "" }] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar pergunta</button>
+          <button type="button" onClick={() => setE({ ...e, faq: FAQ_PADRAO })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Usar perguntas sugeridas</button>
         </div>
       </Secao>
 
