@@ -4,7 +4,7 @@ import { PhoneFrame } from "./PhoneFrame";
 
 export function DemoFrame() {
   return (
-    <PhoneFrame>
+    <PhoneFrame escalar={false}>
       <div className="flex h-full flex-col bg-white">
         <div className="flex h-[7%] shrink-0 items-end justify-between px-7 pb-1 text-[10px] font-semibold text-black"><span>9:41</span><span>●●● ▮</span></div>
         <iframe

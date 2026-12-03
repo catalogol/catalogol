@@ -136,15 +136,15 @@ export function Passos() {
     <section ref={box} id="como-funciona" className="sec-dark sec-round relative h-[760vh]">
       <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0A5CFF]/20 blur-[110px]" />
-        <div className="relative mx-auto grid w-full max-w-5xl items-center gap-3 px-5 pt-16 text-center md:grid-cols-2 md:gap-10 md:pt-0 md:text-left">
+        <div className="relative mx-auto grid w-full max-w-5xl items-center gap-2 px-5 pt-16 text-center md:grid-cols-2 md:gap-10 md:pt-0 md:text-left">
           <div>
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-[#00D4FF]">Como funciona · passo {PASSOS[i].n}</p>
-            <div className="relative h-[84px] md:h-[150px]">
+            <div className="relative h-[34px] md:h-[150px]">
               {PASSOS.map((p, k) => (
-                <h2 key={p.n} className={`absolute inset-0 text-3xl font-extrabold leading-[1.05] transition-all duration-500 md:text-6xl ${i === k ? "translate-y-0 opacity-100 blur-0" : i > k ? "-translate-y-6 opacity-0 blur-sm" : "translate-y-6 opacity-0 blur-sm"}`}>{p.t}</h2>
+                <h2 key={p.n} className={`absolute inset-0 text-[26px] font-extrabold leading-[1.05] transition-all duration-500 md:text-6xl ${i === k ? "translate-y-0 opacity-100 blur-0" : i > k ? "-translate-y-6 opacity-0 blur-sm" : "translate-y-6 opacity-0 blur-sm"}`}>{p.t}</h2>
               ))}
             </div>
-            <div className="relative h-[44px] md:h-[56px]">
+            <div className="relative h-[40px] md:h-[56px]">
               {PASSOS.map((p, k) => (
                 <p key={p.n} className={`absolute inset-0 text-sm text-white/65 transition-all duration-500 md:max-w-md md:text-base ${i === k ? "opacity-100" : "opacity-0"}`}>{p.d}</p>
               ))}

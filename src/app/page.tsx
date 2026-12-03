@@ -108,7 +108,7 @@ export default function Home() {
           <Eyebrow claro>Tela real</Eyebrow>
           <Palavras className="text-3xl font-bold md:text-5xl" texto="Veja como o seu cliente" destaque="vai ver." />
         </Reveal>
-        <Reveal from="zoom" className="mx-auto w-[280px] md:w-[320px]">
+        <Reveal from="zoom" className="mx-auto w-[300px] md:w-[340px]">
           <DemoFrame />
           <div className="mt-6 text-center"><Link href={DEMO_HREF} className="text-sm font-semibold text-[#0A5CFF] hover:underline">Abrir em tela cheia →</Link></div>
         </Reveal>

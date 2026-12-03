@@ -153,8 +153,9 @@ html { scroll-behavior: smooth; }
 .sec-dark { background-color: #05070D; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px; color: #fff; }
 .sec-light { background: #F3F7FF; color: #0B1020; }
 .sec-round { border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; position: relative; }
-.pw { width: min(230px, calc((100svh - 390px) * 9 / 19.5)); }
-@media (min-width: 768px) { .pw { width: min(280px, calc((100svh - 150px) * 9 / 19.5)); } }
+/* largura do iPhone: cabe na altura da tela */
+.pw { width: min(74vw, 300px, calc((100svh - 255px) * 9 / 19.5)); }
+@media (min-width: 768px) { .pw { width: min(300px, calc((100svh - 130px) * 9 / 19.5)); } }
 @keyframes flut { 0%,100% { translate: 0 0; } 50% { translate: 0 -14px; } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
 @keyframes dots { 0%,80%,100% { opacity: .25; } 40% { opacity: 1; } }
