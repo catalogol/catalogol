@@ -31,6 +31,8 @@ const MENU = [
   { href: "/painel/configuracoes", rotulo: "Configurações", icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" },
 ];
 
+const PRINCIPAIS = ["/painel", "/painel/metricas", "/painel/pedidos", "/painel/produtos"];
+
 function Icone({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -231,7 +233,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           {/* barra de abas (celular), estilo iOS com ícones de contorno */}
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/80 bg-white/85 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <ul className="mx-auto flex max-w-lg items-stretch justify-around px-2 pt-1.5 pb-1.5">
-              {MENU.map((m) => {
+              {MENU.filter((m) => PRINCIPAIS.includes(m.href)).map((m) => {
                 const on = ativo(m.href);
                 return (
                   <li key={m.href} className="flex-1">
@@ -242,6 +244,12 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
                   </li>
                 );
               })}
+              <li className="flex-1">
+                <button type="button" onClick={() => setAberto(true)} aria-label="Abrir menu completo" className="flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold text-zinc-400 transition active:text-[#0A5CFF]">
+                  <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                  Menu
+                </button>
+              </li>
             </ul>
           </nav>
         </div>
