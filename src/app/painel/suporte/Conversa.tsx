@@ -8,6 +8,13 @@ import type { supabaseBrowser } from "@/lib/supabase/browser";
 export type Mensagem = { id: string; autor: "lojista" | "equipe"; texto: string; anexos: string[]; criado_em: string };
 type Db = ReturnType<typeof supabaseBrowser>;
 
+/** Pede ao servidor para avisar por e-mail (não atrapalha nada se falhar). */
+export async function avisaPorEmail(token: string, id: string) {
+  try {
+    await fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tipo: "mensagem", id }), keepalive: true });
+  } catch {}
+}
+
 export const hora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Conversa de um chamado: mensagens, anexos e caixa de resposta (usada pelo lojista e pela equipe). */
@@ -48,9 +55,11 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
     e.preventDefault();
     if (!texto.trim() && anexos.length === 0) return;
     setEnviando(true);
-    const { error } = await db.from("chamado_mensagens").insert({ chamado_id: chamadoId, autor: souEquipe ? "equipe" : "lojista", texto: texto.trim(), anexos });
+    const { data: nova, error } = await db.from("chamado_mensagens").insert({ chamado_id: chamadoId, autor: souEquipe ? "equipe" : "lojista", texto: texto.trim(), anexos }).select("id").single();
     setEnviando(false);
     if (error) return setMsg(error.message);
+    const { data: s } = await db.auth.getSession();
+    if (nova && s.session) avisaPorEmail(s.session.access_token, nova.id);
     setTexto("");
     setAnexos([]);
     await carrega();

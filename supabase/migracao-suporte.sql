@@ -61,3 +61,7 @@ create trigger chamado_msg_trg after insert on public.chamado_mensagens for each
 grant select, insert, update on public.chamados to authenticated;
 grant select, insert on public.chamado_mensagens to authenticated;
 grant all on public.chamados, public.chamado_mensagens to service_role;
+
+-- Avisos por e-mail: cada pedido/mensagem gera no máximo um e-mail
+alter table public.pedidos add column if not exists notificado_em timestamptz;
+alter table public.chamado_mensagens add column if not exists notificado_em timestamptz;

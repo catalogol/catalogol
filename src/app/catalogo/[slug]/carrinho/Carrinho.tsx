@@ -61,7 +61,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
   const temPrecoFaltando = itens.some((i) => i.preco == null);
   const qtd = itens.reduce((s, i) => s + i.qtd, 0);
 
-  function enviar(e: React.FormEvent) {
+  async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!whatsapp) return;
     if (d.nome.trim().length < 3) return setErro("Informe seu nome completo.");
@@ -90,16 +90,22 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
     ].join("\n");
 
     // Registra o pedido (com os dados do cliente) para o lojista; não bloqueia o WhatsApp se falhar.
-    supabaseBrowser()
+    const pedidoId = crypto.randomUUID();
+    const registro = supabaseBrowser()
       .from("pedidos")
       .insert({
+        id: pedidoId,
         loja_id: lojaId,
         itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })),
         total: temPrecoFaltando ? null : total,
         cliente_nome: d.nome.trim(),
         cliente: { nome: d.nome.trim(), whatsapp: d.whatsapp, email: d.email.trim() || null, cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim() || null, bairro: d.bairro.trim() || null, cidade: d.cidade.trim(), uf: d.uf.trim().toUpperCase(), obs: d.obs.trim() || null },
       })
-      .then(() => {});
+      .then(({ error }: { error: unknown }) => {
+        if (!error) return fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "pedido", id: pedidoId }), keepalive: true }).catch(() => {});
+      });
+    // Dá um instante para o pedido ser registrado e o lojista ser avisado; segue para o WhatsApp de qualquer forma.
+    await Promise.race([registro, new Promise((r) => setTimeout(r, 2500))]);
     window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
   }
 

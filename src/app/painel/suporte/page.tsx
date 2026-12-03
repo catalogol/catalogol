@@ -4,7 +4,7 @@ import { enviaImagem } from "@/lib/imagem";
 import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
-import Conversa, { hora } from "./Conversa";
+import Conversa, { avisaPorEmail, hora } from "./Conversa";
 import { MOTIVOS, SELO_STATUS, type Chamado } from "./dados";
 
 export default function Suporte() {
@@ -47,9 +47,11 @@ export default function Suporte() {
       setSalvando(false);
       return setMsg(error?.message ?? "Não consegui abrir o chamado.");
     }
-    const { error: e2 } = await db.from("chamado_mensagens").insert({ chamado_id: c.id, autor: "lojista", texto: texto.trim(), anexos });
+    const { data: nova, error: e2 } = await db.from("chamado_mensagens").insert({ chamado_id: c.id, autor: "lojista", texto: texto.trim(), anexos }).select("id").single();
     setSalvando(false);
     if (e2) return setMsg(e2.message);
+    const { data: ses } = await db.auth.getSession();
+    if (nova && ses.session) avisaPorEmail(ses.session.access_token, nova.id);
     setMsg("Chamado aberto! Nossa equipe vai responder por aqui.");
     setNovo(false);
     setMotivo("");
