@@ -21,3 +21,6 @@ alter table public.pedidos add column if not exists pagamento_status text;
 alter table public.pedidos add column if not exists pagamento_meio text;
 alter table public.pedidos add column if not exists valor_pago numeric(10,2);
 alter table public.pedidos add column if not exists pago_em timestamptz;
+
+-- O servidor (service role) precisa poder atualizar lojas e pedidos ao conectar o Mercado Pago e confirmar pagamentos.
+grant all on public.lojas, public.pedidos to service_role;
