@@ -8,7 +8,8 @@ import { Nav } from "./_landing/Nav";
 import { Passos } from "./_landing/Passos";
 import { Simulador } from "./_landing/Simulador";
 import { Faq } from "./_landing/Faq";
-import { Reveal } from "./_landing/Reveal";
+import { Reveal, Palavras } from "./_landing/Reveal";
+import { Flutuantes } from "./_landing/Flutuantes";
 import { Spot } from "./_landing/Spot";
 import { ASSINAR_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
 
@@ -25,8 +26,8 @@ const mensalNoAnual = PRECO_ANUAL / 12;
 const economia = PRECO_MENSAL * 12 - PRECO_ANUAL;
 const pct = Math.round((economia / (PRECO_MENSAL * 12)) * 100);
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.25em] text-[#00D4FF]">{children}</p>;
+function Eyebrow({ children, claro = false }: { children: React.ReactNode; claro?: boolean }) {
+  return <p className={`mb-3 font-mono text-[11px] uppercase tracking-[0.25em] ${claro ? "text-[#0A5CFF]" : "text-[#00D4FF]"}`}>{children}</p>;
 }
 function Cta({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <Link href={ASSINAR_HREF} className={`inline-block rounded-full ${GRAD} px-7 py-4 text-sm font-semibold uppercase tracking-wide text-white shadow-[0_0_40px_-8px_#0A5CFF] transition hover:scale-[1.03] ${className}`}>{children}</Link>;
@@ -34,11 +35,12 @@ function Cta({ children, className = "" }: { children: React.ReactNode; classNam
 
 export default function Home() {
   return (
-    <main className="relative overflow-x-clip bg-[#05070D] text-white" style={{ fontFamily: "Poppins, sans-serif", backgroundImage: "radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px)", backgroundSize: "26px 26px" }}>
+    <main className="relative overflow-x-clip bg-[#05070D] text-white" style={{ fontFamily: "Poppins, sans-serif" }}>
       <Nav />
 
       {/* HERO */}
-      <section className="relative px-5 pb-16 pt-36 text-center md:pt-44">
+      <section className="sec-dark relative px-5 pb-16 pt-36 text-center md:pt-44">
+        <Flutuantes />
         <div className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-[#0A5CFF]/25 blur-[120px]" />
         <Reveal className="relative mx-auto max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70"><span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF]" /> O catálogo de camisas de time</span>
@@ -61,7 +63,7 @@ export default function Home() {
       </section>
 
       {/* VÍDEO (espaço reservado) */}
-      <section className="px-5 pb-24">
+      <section className="sec-dark px-5 pb-24">
         <Reveal className="mx-auto max-w-4xl">
           <div id="video" className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#0B1020] to-[#05070D]">
             <div className="absolute inset-0 opacity-60" style={{ background: "radial-gradient(600px circle at 50% 40%, rgba(10,92,255,.25), transparent 60%)" }} />
@@ -75,66 +77,59 @@ export default function Home() {
 
       <Passos />
 
-      {/* SIMULADOR */}
-      <section className="px-5 py-24">
-        <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-          <Eyebrow>Simulador</Eyebrow>
-          <h2 className="text-3xl font-bold md:text-5xl">Quanto a sua loja pode <span className={TXT}>render?</span></h2>
-        </Reveal>
-        <Reveal><Simulador /></Reveal>
-      </section>
+      <Simulador />
 
       {/* COMPARAÇÃO */}
-      <section className="px-5 py-24">
+      <section className="sec-light sec-round px-5 py-28">
         <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-          <Eyebrow>Comparação</Eyebrow>
-          <h2 className="text-3xl font-bold md:text-5xl">Por que não montar <span className={TXT}>do zero?</span></h2>
+          <Eyebrow claro>Comparação</Eyebrow>
+          <Palavras className="text-3xl font-bold md:text-5xl" texto="Por que não montar" destaque="do zero?" />
         </Reveal>
         <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
-          <Reveal><Spot className="h-full p-7">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">Do zero</p>
-            <ul className="mt-4 space-y-3 text-white/60">
-              {["Contratar programador e designer", "Fotografar e cadastrar cada camisa", "Semanas até a loja ir ao ar", "Atualizar tudo na mão, sempre"].map((x) => <li key={x} className="flex gap-3"><span className="text-white/30">✕</span>{x}</li>)}
+          <Reveal from="left"><Spot claro className="h-full p-7">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B1020]/40">Do zero</p>
+            <ul className="mt-4 space-y-3 text-[#0B1020]/60">
+              {["Contratar programador e designer", "Fotografar e cadastrar cada camisa", "Semanas até a loja ir ao ar", "Atualizar tudo na mão, sempre"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#E11D48]">✕</span>{x}</li>)}
             </ul>
           </Spot></Reveal>
-          <Reveal delay={120}><Spot className="h-full border-[#0A5CFF]/40 p-7">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#00D4FF]">Com a Catalogol</p>
-            <ul className="mt-4 space-y-3">
-              {["Painel simples, sem código", "Ligas, escudos e artes já prontos", "Loja no ar em minutos", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#00D4FF]">✓</span>{x}</li>)}
+          <Reveal from="right" delay={120}><Spot claro className="h-full !border-[#0A5CFF]/50 p-7">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0A5CFF]">Com a Catalogol</p>
+            <ul className="mt-4 space-y-3 font-medium">
+              {["Painel simples, sem código", "Ligas, escudos e artes já prontos", "Loja no ar em minutos", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#0A5CFF]">✓</span>{x}</li>)}
             </ul>
           </Spot></Reveal>
         </div>
       </section>
 
       {/* DEMO */}
-      <section className="px-5 py-24">
+      <section className="sec-light px-5 py-28">
         <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-          <Eyebrow>Tela real</Eyebrow>
-          <h2 className="text-3xl font-bold md:text-5xl">Veja como o seu cliente <span className={TXT}>vai ver.</span></h2>
+          <Eyebrow claro>Tela real</Eyebrow>
+          <Palavras className="text-3xl font-bold md:text-5xl" texto="Veja como o seu cliente" destaque="vai ver." />
         </Reveal>
-        <Reveal className="mx-auto w-[280px] md:w-[320px]">
+        <Reveal from="zoom" className="mx-auto w-[280px] md:w-[320px]">
           <div className="rounded-[2.4rem] border border-white/15 bg-[#05070D] p-2 shadow-[0_0_100px_-15px_#0A5CFF]">
             <iframe src={DEMO_HREF} title="Loja demonstração" loading="lazy" className="aspect-[9/17] w-full rounded-[1.8rem] bg-white" />
           </div>
-          <div className="mt-6 text-center"><Link href={DEMO_HREF} className="text-sm font-semibold text-[#00D4FF] hover:underline">Abrir em tela cheia →</Link></div>
+          <div className="mt-6 text-center"><Link href={DEMO_HREF} className="text-sm font-semibold text-[#0A5CFF] hover:underline">Abrir em tela cheia →</Link></div>
         </Reveal>
       </section>
 
       {/* PLANOS */}
-      <section id="planos" className="px-5 py-24">
+      <section id="planos" className="sec-dark sec-round px-5 py-28">
         <Reveal className="mx-auto mb-10 max-w-2xl text-center">
           <Eyebrow>Planos</Eyebrow>
-          <h2 className="text-3xl font-bold md:text-5xl">Escolha o plano e a loja fica <span className={TXT}>pronta na hora.</span></h2>
+          <Palavras className="text-3xl font-bold md:text-5xl" texto="Escolha o plano e a loja fica" destaque="pronta na hora." />
         </Reveal>
         <div className="mx-auto grid max-w-3xl gap-4 md:grid-cols-2">
-          <Reveal><Spot className="h-full p-7">
+          <Reveal from="left"><Spot className="h-full p-7">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">Plano mensal</p>
             <p className="mt-4 flex items-baseline gap-1"><span className="text-white/50">R$</span><span className="text-6xl font-extrabold">{brl(PRECO_MENSAL)}</span><span className="text-white/50">/mês</span></p>
             <p className="mt-2 text-sm text-white/50">Cancele quando quiser.</p>
             <Lista />
             <Link href={ASSINAR_HREF} className="mt-7 block rounded-full border border-white/20 py-3.5 text-center text-sm font-semibold uppercase tracking-wide transition hover:bg-white/5">Assinar mensal</Link>
           </Spot></Reveal>
-          <Reveal delay={120}><Spot className="h-full border-[#0A5CFF]/60 p-7">
+          <Reveal from="right" delay={120}><Spot className="h-full !border-[#0A5CFF]/60 p-7">
             <div className="flex items-center justify-between"><p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#00D4FF]">Plano anual</p><span className={`rounded-full ${GRAD} px-3 py-1 text-[10px] font-bold uppercase tracking-wider`}>Mais escolhido</span></div>
             <p className="mt-4 flex items-baseline gap-1"><span className="text-white/50">R$</span><span className="text-6xl font-extrabold">{brl(PRECO_ANUAL)}</span><span className="text-white/50">/ano</span></p>
             <p className={`mt-2 text-sm font-semibold ${TXT}`}>≈ R$ {brl(mensalNoAnual)} por mês · poupe {pct}%</p>
@@ -146,25 +141,25 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="duvidas" className="px-5 py-24">
+      <section id="duvidas" className="sec-light sec-round px-5 py-28">
         <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-          <Eyebrow>Dúvidas</Eyebrow>
-          <h2 className="text-3xl font-bold md:text-5xl">O que todo lojista <span className={TXT}>pergunta antes.</span></h2>
+          <Eyebrow claro>Dúvidas</Eyebrow>
+          <Palavras className="text-3xl font-bold md:text-5xl" texto="O que todo lojista" destaque="pergunta antes." />
         </Reveal>
         <Reveal><Faq /></Reveal>
       </section>
 
       {/* CTA FINAL */}
-      <section className="px-5 py-28 text-center">
+      <section className="sec-dark sec-round px-5 py-32 text-center">
         <Reveal className="relative mx-auto max-w-3xl">
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0A5CFF]/25 blur-[110px]" />
-          <h2 className="relative text-4xl font-extrabold leading-tight md:text-6xl">Seu time já está <span className={TXT}>em campo.</span></h2>
+          <Palavras className="relative text-4xl font-extrabold leading-tight md:text-6xl" texto="Seu time já está" destaque="em campo." />
           <p className="relative mx-auto mt-4 max-w-md text-white/60">Crie a sua loja agora e comece a receber pedidos no WhatsApp.</p>
           <Cta className="relative mt-8">Quero minha loja</Cta>
         </Reveal>
       </section>
 
-      <footer className="border-t border-white/10 px-5 py-10 text-center">
+      <footer className="sec-dark border-t border-white/10 px-5 py-10 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="mx-auto h-8 w-auto" />
         <p className="mt-3 text-xs text-white/40">catalogol.com · sua loja de camisas, pronta.</p>

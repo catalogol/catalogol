@@ -13,14 +13,14 @@ const ITENS = [
 export function Faq() {
   const [a, setA] = useState(0);
   return (
-    <div className="mx-auto max-w-2xl divide-y divide-white/10 border-y border-white/10">
+    <div className="mx-auto max-w-2xl divide-y divide-[#0A5CFF]/15 border-y border-[#0A5CFF]/15">
       {ITENS.map(([q, r], k) => (
         <div key={q}>
-          <button onClick={() => setA(a === k ? -1 : k)} className="flex w-full items-center justify-between gap-4 py-5 text-left font-medium" aria-expanded={a === k}>
+          <button onClick={() => setA(a === k ? -1 : k)} className="flex w-full items-center justify-between gap-4 py-5 text-left font-semibold" aria-expanded={a === k}>
             {q}
-            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/15 transition-transform ${a === k ? "rotate-45 bg-white/10" : ""}`}>+</span>
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#0A5CFF]/25 text-[#0A5CFF] transition-transform ${a === k ? "rotate-45 bg-[#0A5CFF] text-white" : ""}`}>+</span>
           </button>
-          <div className={`grid transition-all duration-300 ${a === k ? "grid-rows-[1fr] pb-5" : "grid-rows-[0fr]"}`}><p className="overflow-hidden text-white/60">{r}</p></div>
+          <div className={`grid transition-all duration-300 ${a === k ? "grid-rows-[1fr] pb-5" : "grid-rows-[0fr]"}`}><p className="overflow-hidden text-[#0B1020]/65">{r}</p></div>
         </div>
       ))}
     </div>
