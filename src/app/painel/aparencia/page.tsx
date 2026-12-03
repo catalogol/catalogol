@@ -282,7 +282,7 @@ export default function Aparencia() {
       )}
 
       <Secao titulo="Ligas (campeonatos)">
-        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da liga. Escolha as ligas que quer mostrar e, se quiser, envie a arte de cada uma em “Trocar imagem”, no tamanho no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
+        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da liga. Escolha as ligas que quer mostrar e, se quiser, envie a arte de cada uma em “Trocar imagem”, no tamanho no tamanho <b>800 × 500 px</b> (proporção 8:5, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
           {LIGAS_PRINCIPAIS.map((l) => {
@@ -305,7 +305,7 @@ export default function Aparencia() {
       </Secao>
 
       <Secao titulo="Categorias">
-        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da categoria. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
+        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da categoria. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>800 × 500 px</b> (proporção 8:5, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
         {categorias.length === 0 ? (
           <p className="text-sm text-zinc-500">Sua loja ainda não tem produtos com categoria.</p>

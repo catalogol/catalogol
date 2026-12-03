@@ -6,7 +6,7 @@ export type CartaoSecao = { nome: string; href: string; img?: string | null };
 /** Cartão com imagem de fundo (ou degradê na cor da loja quando ainda não há imagem). */
 function Cartao({ c, cor }: { c: CartaoSecao; cor: string }) {
   return (
-    <Link href={c.href} className="group relative block aspect-[2.15/1] w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl sm:w-[31.5%] lg:w-[31.8%]" style={{ background: `linear-gradient(135deg, ${cor}, #111)` }}>
+    <Link href={c.href} className="group relative block aspect-[8/5] w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl sm:w-[31.5%] lg:w-[31.8%]" style={{ background: `linear-gradient(135deg, ${cor}, #111)` }}>
       {c.img && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={c.img} alt={c.nome} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
