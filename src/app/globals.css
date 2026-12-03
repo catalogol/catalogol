@@ -153,7 +153,7 @@ html { scroll-behavior: smooth; }
 .sec-dark { background-color: #05070D; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px; color: #fff; }
 .sec-light { background: #F3F7FF; color: #0B1020; }
 .sec-round { border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; position: relative; }
-.pw { width: min(240px, calc((100svh - 340px) * 9 / 17)); }
+.pw { width: min(240px, calc((100svh - 390px) * 9 / 17)); }
 @media (min-width: 768px) { .pw { width: min(280px, calc((100svh - 150px) * 9 / 17)); } }
 @keyframes flut { 0%,100% { translate: 0 0; } 50% { translate: 0 -14px; } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
