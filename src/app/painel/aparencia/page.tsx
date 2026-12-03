@@ -24,6 +24,16 @@ function Interruptor({ ligado, onChange, rotulo }: { ligado: boolean; onChange: 
   );
 }
 
+function BotaoArquivo({ rotulo, onFile, desabilitado, pequeno }: { rotulo: string; onFile: (f: File | undefined) => void; desabilitado?: boolean; pequeno?: boolean }) {
+  return (
+    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-300 bg-white font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 ${pequeno ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm"} ${desabilitado ? "pointer-events-none opacity-50" : ""}`}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
+      {rotulo}
+      <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={desabilitado} onChange={(ev) => { onFile(ev.target.files?.[0]); ev.target.value = ""; }} />
+    </label>
+  );
+}
+
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const [aberta, setAberta] = useState(false);
   return (
@@ -174,7 +184,7 @@ export default function Aparencia() {
             {e.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.logo_url} alt="Logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-zinc-500">Sem logo</span>}
           </div>
           <div className="min-w-0 flex-1 space-y-2 text-sm">
-            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} onChange={(ev) => sobe("logo", ev.target.files?.[0])} />
+            <BotaoArquivo rotulo={e.logo_url ? "Trocar logotipo" : "Enviar logotipo"} desabilitado={ocupado} onFile={(f) => sobe("logo", f)} />
             {e.logo_url && <Acao tipo="remover" rotulo="Remover logo" onClick={() => setE({ ...e, logo_url: null })} />}
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
@@ -186,7 +196,7 @@ export default function Aparencia() {
           </div>
           <div className="min-w-0 flex-1 space-y-2 text-sm">
             <p className="font-semibold">Favicon (ícone da aba do navegador)</p>
-            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado || semMigracao} onChange={(ev) => subeVitrine("favicon", "", ev.target.files?.[0])} />
+            <BotaoArquivo rotulo={e.vitrine.favicon ? "Trocar favicon" : "Enviar favicon"} desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("favicon", "", f)} />
             {e.vitrine.favicon && <Acao tipo="remover" rotulo="Remover favicon" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, favicon: null } })} />}
             <p className="text-zinc-500">Tamanho ideal: <b>512 × 512 px</b> (quadrado), PNG com fundo transparente.</p>
           </div>
