@@ -3,6 +3,23 @@ export type TipoRecebe = "pronta" | "full" | "catalogo";
 export type ItemRecebe = { tipo: TipoRecebe; texto?: string };
 export type PerguntaFaq = { p: string; r: string };
 
+/** Configuração das seções da home que o lojista liga/desliga em Aparência. Tudo visível por padrão. */
+export type ConfigVitrine = {
+  ligas: { visivel: boolean; ocultas: string[] };
+  categorias: { visivel: boolean; ocultas: string[] };
+  depoimentos: { visivel: boolean };
+};
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: true, ocultas: [] }, categorias: { visivel: true, ocultas: [] }, depoimentos: { visivel: true } };
+export function lerVitrine(v: unknown): ConfigVitrine {
+  const o = (v && typeof v === "object" ? v : {}) as Partial<Record<keyof ConfigVitrine, { visivel?: unknown; ocultas?: unknown }>>;
+  const lista = (x: unknown) => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string") : []);
+  return {
+    ligas: { visivel: o.ligas?.visivel !== false, ocultas: lista(o.ligas?.ocultas) },
+    categorias: { visivel: o.categorias?.visivel !== false, ocultas: lista(o.categorias?.ocultas) },
+    depoimentos: { visivel: o.depoimentos?.visivel !== false },
+  };
+}
+
 export const TIPOS_RECEBE: { tipo: TipoRecebe; titulo: string; texto: string }[] = [
   { tipo: "pronta", titulo: "Pronta Entrega", texto: "Peças que já estão com a gente. É o jeito mais rápido: fechou o pedido, a camisa é separada e postada." },
   { tipo: "full", titulo: "Envio Full", texto: "Peças do estoque de um fornecedor aqui no Brasil, que saem direto de lá. Não vêm de fora, então chegam bem antes do catálogo." },

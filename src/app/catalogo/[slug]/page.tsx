@@ -94,9 +94,10 @@ export default async function Catalogo({ params, searchParams }: Props) {
     liga: l,
     times: [...porLiga.get(l)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
   }));
-  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }) }));
+  const vt = loja.vitrine;
+  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }) }));
   const normCat = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const categoriasHome = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: IMG_CATEGORIAS[normCat(c)] ?? null }));
+  const categoriasHome = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: IMG_CATEGORIAS[normCat(c)] ?? null }));
 
   const cards = (produtos ?? []).map((p) => paraCard(p as unknown as Linha));
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
@@ -108,7 +109,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
   // Home: uma fileira em carrossel por categoria (as maiores primeiro).
   let fileiras: { categoria: string; itens: ProdutoCard[] }[] = [];
   if (!filtrando) {
-    const top = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
+    const top = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
     const respostas = await Promise.all(
       top.map((c) => db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).eq("categoria", c).order("criado_em", { ascending: false }).limit(14)),
     );
@@ -145,8 +146,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {bannerApos(0)}
           <CompreTime grupos={grupos} cor={cor} />
           {bannerApos(1)}
-          <Ligas itens={ligasHome} cor={cor} />
-          <PorCategoria itens={categoriasHome} cor={cor} />
+          {vt.ligas.visivel && <Ligas itens={ligasHome} cor={cor} />}
+          {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} />}
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
               <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
@@ -166,7 +167,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
             <BannerFaixa key={b.url + k} b={b} />
           ))}
           <ComoRecebe itens={loja.recebe} />
-          <Depoimentos itens={DEPOIMENTOS_PADRAO} />
+          {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? DEPOIMENTOS_PADRAO} />}
           <div id="duvidas" className="scroll-mt-24" />
           <Faq itens={loja.faq ?? FAQ_PADRAO} cor={cor} />
         </>

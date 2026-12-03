@@ -2,7 +2,7 @@ import { cache } from "react";
 import { supabasePublico } from "@/lib/supabase/public";
 import { achaTime, type Time } from "@/lib/times";
 import { slugify } from "@/lib/format";
-import type { ItemRecebe, PerguntaFaq } from "@/lib/padroes";
+import { lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 
 export type Banner = { url: string; mobile?: string; link?: string; posicao?: "topo" | "meio" | "fim" };
 export type Loja = {
@@ -22,16 +22,27 @@ export type Loja = {
   faq: PerguntaFaq[] | null;
   personalizacao_ativa: boolean;
   personalizacao_valor: number;
+  depoimentos: Depoimento[] | null;
+  vitrine: ConfigVitrine;
 };
 
+const CAMPOS_BASE = "id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,header_cor,recebe,faq,personalizacao_ativa,personalizacao_valor";
+
 export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
-  const { data } = await supabasePublico()
-    .from("lojas")
-    .select("id,slug,nome,logo_url,cor_principal,cor_secundaria,whatsapp,slogan,aviso,banners,banner_modo,header_cor,recebe,faq,personalizacao_ativa,personalizacao_valor")
-    .eq("slug", slug)
-    .maybeSingle();
+  const db = supabasePublico();
+  // Colunas novas (feedbacks e seções da home). Se a migração ainda não rodou, cai para os campos antigos.
+  let { data } = await db.from("lojas").select(`${CAMPOS_BASE},depoimentos,vitrine`).eq("slug", slug).maybeSingle();
+  if (!data) ({ data } = await db.from("lojas").select(CAMPOS_BASE).eq("slug", slug).maybeSingle());
   if (!data) return null;
-  return { ...data, banners: Array.isArray(data.banners) ? data.banners : [], recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : null } as Loja;
+  const d = data as Record<string, unknown>;
+  return {
+    ...data,
+    banners: Array.isArray(d.banners) ? d.banners : [],
+    recebe: Array.isArray(d.recebe) ? d.recebe : [],
+    faq: Array.isArray(d.faq) ? d.faq : null,
+    depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos : null,
+    vitrine: lerVitrine(d.vitrine),
+  } as unknown as Loja;
 });
 
 export { textoSobre } from "@/lib/cores";

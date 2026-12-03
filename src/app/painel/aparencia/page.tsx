@@ -7,9 +7,22 @@ import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 import { Acao } from "../ui";
-import { FAQ_PADRAO, TIPOS_RECEBE, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
+import { FAQ_PADRAO, TIPOS_RECEBE, DEPOIMENTOS_PADRAO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
+import { LIGAS_PRINCIPAIS } from "@/lib/times";
 
-type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[] };
+type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[]; depoimentos: Depoimento[]; vitrine: ConfigVitrine };
+
+/** Interruptor liga/desliga. */
+function Interruptor({ ligado, onChange, rotulo }: { ligado: boolean; onChange: (v: boolean) => void; rotulo: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={ligado} onClick={() => onChange(!ligado)} className="flex items-center gap-3 text-sm font-semibold">
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${ligado ? "bg-[#0A5CFF]" : "bg-zinc-300"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${ligado ? "left-[1.375rem]" : "left-0.5"}`} />
+      </span>
+      {rotulo}
+    </button>
+  );
+}
 
 export default function Aparencia() {
   const router = useRouter();
@@ -18,13 +31,26 @@ export default function Aparencia() {
   const [msg, setMsg] = useMsg();
   const [salvando, setSalvando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [categorias, setCategorias] = useState<[string, number][]>([]);
+  const [semMigracao, setSemMigracao] = useState(false);
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
-    const { data } = await db.from("lojas").select("id,slug,nome,logo_url,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor,recebe,faq").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const base = "id,slug,nome,logo_url,aviso,cor_principal,cor_secundaria,banners,banner_modo,header_cor,recebe,faq";
+    let { data } = await db.from("lojas").select(`${base},depoimentos,vitrine`).eq("dono_id", sessao.session.user.id).maybeSingle();
+    if (!data) {
+      // Colunas novas ainda não existem no banco (migração pendente): carrega o resto normalmente.
+      ({ data } = await db.from("lojas").select(base).eq("dono_id", sessao.session.user.id).maybeSingle());
+      if (data) setSemMigracao(true);
+    }
     if (!data) return router.replace("/painel");
-    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111", recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : FAQ_PADRAO } as Estado);
+    const d = data as Record<string, unknown>;
+    const { data: cats } = await db.from("produtos").select("categoria").eq("loja_id", data.id).eq("ativo", true).limit(3000);
+    const cont = new Map<string, number>();
+    for (const c of cats ?? []) if (c.categoria) cont.set(c.categoria, (cont.get(c.categoria) ?? 0) + 1);
+    setCategorias([...cont.entries()].sort((a, b) => b[1] - a[1]));
+    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111", recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : FAQ_PADRAO, depoimentos: Array.isArray(d.depoimentos) ? (d.depoimentos as Depoimento[]) : DEPOIMENTOS_PADRAO, vitrine: lerVitrine(d.vitrine) } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -48,6 +74,21 @@ export default function Aparencia() {
     setOcupado(false);
   }
 
+  async function subeFotoFeedback(i: number, arquivo: File | undefined) {
+    if (!arquivo || !e) return;
+    setOcupado(true);
+    setMsg("Enviando foto...");
+    try {
+      const { data: sessao } = await db.auth.getSession();
+      const url = await enviaImagem("produto", arquivo, sessao.session!.access_token, 800);
+      setE({ ...e, depoimentos: e.depoimentos.map((x, k) => (k === i ? { ...x, foto: url } : x)) });
+      setMsg("Foto enviada. Clique em Salvar para publicar.");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Falha ao enviar.");
+    }
+    setOcupado(false);
+  }
+
   async function salva() {
     if (!e) return;
     setSalvando(true);
@@ -63,6 +104,10 @@ export default function Aparencia() {
         header_cor: e.header_cor,
         recebe: TIPOS_RECEBE.flatMap((t) => e.recebe.filter((r) => r.tipo === t.tipo).map((r) => ({ tipo: r.tipo, ...(r.texto?.trim() && r.texto.trim() !== t.texto ? { texto: r.texto.trim() } : {}) }))),
         faq: e.faq.map((q) => ({ p: q.p.trim(), r: q.r.trim() })).filter((q) => q.p && q.r),
+        ...(semMigracao ? {} : {
+          vitrine: e.vitrine,
+          depoimentos: e.depoimentos.map((d) => ({ nome: d.nome.trim(), cidade: d.cidade.trim(), texto: d.texto.trim(), foto: d.foto })).filter((d) => d.nome && d.texto),
+        }),
         banners: e.banners.map((b) => ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo" })),
       })
       .eq("id", e.id);
@@ -157,6 +202,92 @@ export default function Aparencia() {
         <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
       </section>
 
+
+      {semMigracao && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Para editar feedbacks, ligas e categorias, falta rodar a migração <b>migracao-vitrine.sql</b> no Supabase. Enquanto isso, essas opções ficam desativadas.</p>
+      )}
+
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Ligas (campeonatos)</h2>
+        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Desligue a seção toda ou escolha só as ligas que quer mostrar.</p>
+        <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
+        <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
+          {LIGAS_PRINCIPAIS.map((l) => {
+            const on = !e.vitrine.ligas.ocultas.includes(l);
+            return (
+              <label key={l} className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
+                <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, ocultas: ev.target.checked ? e.vitrine.ligas.ocultas.filter((x) => x !== l) : [...e.vitrine.ligas.ocultas, l] } } })} />
+                {l}
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Categorias</h2>
+        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas.</p>
+        <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
+        {categorias.length === 0 ? (
+          <p className="text-sm text-zinc-500">Sua loja ainda não tem produtos com categoria.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: [] } } })} className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">Marcar todas</button>
+              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: categorias.map(([c]) => c) } } })} className="rounded border border-zinc-300 px-3 py-1.5 text-xs font-semibold">Desmarcar todas</button>
+            </div>
+            <div className={`grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 ${e.vitrine.categorias.visivel ? "" : "pointer-events-none opacity-40"}`}>
+              {categorias.map(([c, n]) => {
+                const on = !e.vitrine.categorias.ocultas.includes(c);
+                return (
+                  <label key={c} className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
+                    <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: ev.target.checked ? e.vitrine.categorias.ocultas.filter((x) => x !== c) : [...e.vitrine.categorias.ocultas, c] } } })} />
+                    <span className="flex-1">{c}</span>
+                    <span className="text-xs font-normal text-zinc-400">{n}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold">Feedbacks de clientes</h2>
+        <p className="text-xs text-zinc-500">“Quem já comprou e recebeu”: fotos e comentários que passam sozinhos na página inicial. Troque pelos da sua loja (use só feedbacks reais). Se apagar todos, a seção fica escondida.</p>
+        <Interruptor ligado={e.vitrine.depoimentos.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, depoimentos: { visivel: v } } })} rotulo={e.vitrine.depoimentos.visivel ? "Seção visível na loja" : "Seção escondida"} />
+        <div className={`space-y-3 ${e.vitrine.depoimentos.visivel ? "" : "pointer-events-none opacity-40"}`}>
+          {e.depoimentos.map((d, i) => (
+            <div key={i} className="grid gap-3 rounded-xl border border-zinc-200 p-3 sm:grid-cols-[7rem_1fr]">
+              <div className="space-y-2">
+                <div className="aspect-square overflow-hidden rounded-lg bg-zinc-100">
+                  {d.foto ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={d.foto} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs text-zinc-400">Sem foto</span>}
+                </div>
+                <label className="block cursor-pointer rounded border border-zinc-300 px-2 py-1.5 text-center text-xs font-semibold">
+                  {d.foto ? "Trocar foto" : "Enviar foto"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { subeFotoFeedback(i, ev.target.files?.[0]); ev.target.value = ""; }} />
+                </label>
+              </div>
+              <div className="space-y-2">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input value={d.nome} onChange={(ev) => setE({ ...e, depoimentos: e.depoimentos.map((x, k) => (k === i ? { ...x, nome: ev.target.value } : x)) })} placeholder="Nome do cliente" maxLength={60} className={`${campo} !p-2.5 font-semibold`} />
+                  <input value={d.cidade} onChange={(ev) => setE({ ...e, depoimentos: e.depoimentos.map((x, k) => (k === i ? { ...x, cidade: ev.target.value } : x)) })} placeholder="Cidade, UF" maxLength={60} className={`${campo} !p-2.5`} />
+                </div>
+                <textarea value={d.texto} onChange={(ev) => setE({ ...e, depoimentos: e.depoimentos.map((x, k) => (k === i ? { ...x, texto: ev.target.value } : x)) })} placeholder="O que o cliente disse" rows={3} maxLength={300} className={`${campo} !p-2.5 text-sm`} />
+                <div className="flex flex-wrap gap-2">
+                  <Acao tipo="subir" disabled={i === 0} onClick={() => { const f = [...e.depoimentos]; [f[i - 1], f[i]] = [f[i], f[i - 1]]; setE({ ...e, depoimentos: f }); }} />
+                  <Acao tipo="descer" disabled={i === e.depoimentos.length - 1} onClick={() => { const f = [...e.depoimentos]; [f[i + 1], f[i]] = [f[i], f[i + 1]]; setE({ ...e, depoimentos: f }); }} />
+                  <Acao tipo="remover" onClick={() => setE({ ...e, depoimentos: e.depoimentos.filter((_, k) => k !== i) })} />
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setE({ ...e, depoimentos: [...e.depoimentos, { nome: "", cidade: "", texto: "", foto: "" }] })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar feedback</button>
+            <button type="button" onClick={() => setE({ ...e, depoimentos: DEPOIMENTOS_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar exemplos</button>
+          </div>
+        </div>
+      </section>
 
       <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-base font-bold">Como o cliente recebe</h2>
