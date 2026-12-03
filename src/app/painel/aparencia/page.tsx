@@ -274,7 +274,7 @@ export default function Aparencia() {
                 </label>
                 <div className="flex items-center gap-2">
                     <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`liga:${l}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`liga:${l}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
-                    <label className="cursor-pointer rounded border border-zinc-300 px-2 py-1 text-xs font-semibold">Trocar imagem<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={ocupado || semMigracao} onChange={(ev) => { subeVitrine("imagem", `liga:${l}`, ev.target.files?.[0]); ev.target.value = ""; }} /></label>
+                    <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `liga:${l}`, f)} />
                     {e.vitrine.imagens[`liga:${l}`] && <button type="button" onClick={() => tiraImagem(`liga:${l}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
                   </div>
               </div>
@@ -306,7 +306,7 @@ export default function Aparencia() {
                     </label>
                     <div className="flex items-center gap-2">
                     <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
-                    <label className="cursor-pointer rounded border border-zinc-300 px-2 py-1 text-xs font-semibold">Trocar imagem<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={ocupado || semMigracao} onChange={(ev) => { subeVitrine("imagem", `cat:${c}`, ev.target.files?.[0]); ev.target.value = ""; }} /></label>
+                    <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `cat:${c}`, f)} />
                     {e.vitrine.imagens[`cat:${c}`] && <button type="button" onClick={() => tiraImagem(`cat:${c}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
                   </div>
                   </div>
