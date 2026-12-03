@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
@@ -19,6 +19,16 @@ export default function Entrar() {
   const [msg, setMsg] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [ver, setVer] = useState(false);
+  const [indicador, setIndicador] = useState("");
+
+  // Link de indicação: guarda quem indicou e abre direto na criação de conta.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (!ref) return;
+    try { localStorage.setItem("catalogol:ref", ref); } catch {}
+    setModo("criar");
+    supabaseBrowser().rpc("nome_indicador", { p_slug: ref }).then(({ data }: { data: string | null }) => setIndicador(data ?? ""), () => {});
+  }, []);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +97,8 @@ export default function Entrar() {
 
           <h1 className="text-3xl font-extrabold tracking-tight">{entrar ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
           <p className="mt-2 text-zinc-500">{entrar ? "Entre para gerenciar seu catálogo e seus pedidos." : "Comece a montar o catálogo da sua loja em minutos."}</p>
+
+          {indicador && !entrar && <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">🎁 Você foi indicado por <b>{indicador}</b>.</p>}
 
           <div className="mt-6 grid grid-cols-2 rounded-xl bg-zinc-100 p-1 text-sm font-semibold">
             {(["entrar", "criar"] as const).map((m) => (

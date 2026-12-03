@@ -4,6 +4,7 @@ import { supabasePublico } from "@/lib/supabase/public";
 import { brl } from "@/lib/format";
 import { expandeTamanhos } from "@/lib/tamanhos";
 import { getLoja, textoSobre } from "@/lib/loja";
+import { lerMedidas } from "@/lib/medidas";
 import AdicionaAoPedido from "./AdicionaAoPedido";
 import Galeria from "./Galeria";
 import CartaoProduto from "../../_c/CartaoProduto";
@@ -41,6 +42,9 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
     foto: [...(r.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null,
   }));
 
+  const { data: mj } = await db.from("lojas").select("medidas").eq("id", loja.id).maybeSingle();
+  const medidas = lerMedidas((mj as { medidas?: unknown } | null)?.medidas);
+
   const descricao = p.descricao?.trim() || `${p.nome}. Envio para todo o Brasil — o pedido é finalizado pelo WhatsApp, onde combinamos pagamento e frete.`;
 
   return (
@@ -74,6 +78,21 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
             </summary>
             <p className="mt-3 whitespace-pre-line text-zinc-600">{descricao}</p>
           </details>
+
+          {medidas && (
+            <details className="group border-t border-zinc-200 pt-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-extrabold">
+                Tamanhos e medidas <span className="text-xl" style={{ color: cor }}><span className="group-open:hidden">+</span><span className="hidden group-open:inline">−</span></span>
+              </summary>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-center text-sm">
+                  <thead><tr className="border-b border-zinc-200"><th className="py-2 pr-3 text-left font-semibold text-zinc-500">Medida</th>{medidas.tamanhos.map((t, i) => <th key={i} className="px-2 py-2 font-extrabold">{t}</th>)}</tr></thead>
+                  <tbody>{medidas.linhas.filter((l) => l.nome).map((l, i) => (<tr key={i} className="border-b border-zinc-100"><td className="py-2 pr-3 text-left font-medium text-zinc-600">{l.nome}</td>{l.valores.map((v, k) => <td key={k} className="px-2 py-2">{v || "—"}</td>)}</tr>))}</tbody>
+                </table>
+              </div>
+              {medidas.obs && <p className="mt-2 text-xs text-zinc-500">{medidas.obs}</p>}
+            </details>
+          )}
         </div>
       </div>
 

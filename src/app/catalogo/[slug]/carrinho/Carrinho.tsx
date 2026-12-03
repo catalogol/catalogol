@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { brl, whatsappInternacional } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
+import { idVisitante } from "@/lib/visitante";
 import ErroWhats from "../_c/ErroWhats";
 import DesfazerRemocao from "../_c/DesfazerRemocao";
 
@@ -85,7 +86,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
     setCalculando(true);
     const t = setTimeout(async () => {
       try {
-        const r = await fetch("/api/checkout/resumo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ loja_id: lojaId, itens: itens.map((i) => ({ id: i.id, qtd: i.qtd, preco: i.preco })), cep: cepNum, cupom: cupomAplicado || null }) });
+        const r = await fetch("/api/checkout/resumo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ loja_id: lojaId, itens: itens.map((i) => ({ id: i.id, qtd: i.qtd, preco: i.preco, personalizacao: i.personalizacao })), cep: cepNum, cupom: cupomAplicado || null }) });
         const j = await r.json();
         if (!vivo) return;
         if (!r.ok) throw new Error(j.erro ?? "Falha ao calcular.");
@@ -155,7 +156,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
     const base = {
       id: pedidoId,
       loja_id: lojaId,
-      itens: itens.map((i) => ({ id: i.id, nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })),
+      itens: itens.map((i) => ({ id: i.id, nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco, ...(i.personalizacao ? { personalizacao: i.personalizacao } : {}) })),
       total: temPrecoFaltando ? null : subtotalFinal,
     };
     const extras = {
@@ -175,6 +176,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
         ({ error } = await sb.from("pedidos").insert(base));
         if (error) return console.error("Falha ao registrar pedido (básico):", error);
       }
+      sb.rpc("fecha_carrinho", { p_loja: lojaId, p_visitante: idVisitante() }).then(() => {}, () => {});
       await fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "pedido", id: pedidoId }), keepalive: true }).catch(() => {});
       return true;
     })();

@@ -1,10 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { brl } from "@/lib/format";
 import { useLoja } from "../LojaContext";
-import { btn, card, Selo, Titulo } from "../ui";
+import { btn, campo, card, Selo, Titulo } from "../ui";
 
-type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
+type Item = { nome: string; tamanho: string; qtd: number; preco: number | null; personalizacao?: string };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
 type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null };
@@ -55,9 +56,19 @@ const totalFinal = (p: Pedido) => (p.total == null ? null : Math.round((p.total 
 const dh = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default function Pedidos() {
+  return <Suspense fallback={null}><PedidosLista /></Suspense>;
+}
+
+function PedidosLista() {
   const { loja, db } = useLoja();
   const [lista, setLista] = useState<Pedido[]>([]);
-  const [filtro, setFiltro] = useState<"todos" | Pedido["status"]>("todos");
+  const params = useSearchParams();
+  const st0 = params.get("status");
+  const [filtro, setFiltro] = useState<"todos" | Pedido["status"]>(["novo", "negociacao", "pago", "atendido", "perdido", "cancelado"].includes(st0 ?? "") ? (st0 as Pedido["status"]) : "todos");
+  const [busca, setBusca] = useState("");
+  const [periodo, setPeriodo] = useState("todos");
+  const [pgto, setPgto] = useState(params.get("pagamento") ?? "todos");
+  const [extra, setExtra] = useState("todos");
   const [aberto, setAberto] = useState<string | null>(null);
   const [carregou, setCarregou] = useState(false);
 
@@ -98,12 +109,47 @@ export default function Pedidos() {
     await db.from("pedidos").delete().eq("id", id);
   }
 
-  const mostrados = lista.filter((p) => filtro === "todos" || p.status === filtro);
+  const mostrados = lista.filter((p) => {
+    if (filtro !== "todos" && p.status !== filtro) return false;
+    if (busca.trim()) {
+      const q = busca.trim().toLowerCase().replace(/^#/, "");
+      const alvo = `${p.numero ?? ""} ${p.cliente_nome ?? ""} ${p.cliente?.whatsapp ?? ""} ${p.cliente?.cidade ?? ""}`.toLowerCase();
+      if (!alvo.includes(q)) return false;
+    }
+    if (periodo !== "todos") {
+      const ini = new Date(); ini.setHours(0, 0, 0, 0);
+      const t = new Date(p.criado_em).getTime();
+      const h = ini.getTime();
+      if (periodo === "hoje" && t < h) return false;
+      if (periodo === "ontem" && (t < h - 864e5 || t >= h)) return false;
+      if (["7", "30", "90"].includes(periodo) && t < h - (Number(periodo) - 1) * 864e5) return false;
+    }
+    if (pgto === "pago" && p.pagamento_status !== "approved") return false;
+    if (pgto === "pendente" && !(p.pagamento_status && p.pagamento_status !== "approved" && p.pagamento_status !== "rejected" && p.pagamento_status !== "cancelled")) return false;
+    if (pgto === "sem" && p.pagamento_status) return false;
+    if (pgto === "pix" && p.pagamento_meio !== "bank_transfer") return false;
+    if (pgto === "cartao" && !(p.pagamento_meio ?? "").includes("card")) return false;
+    if (extra === "cupom" && !p.cupom_codigo) return false;
+    if (extra === "frete" && !p.frete_nome) return false;
+    return true;
+  });
 
   return (
     <div>
       <Titulo>Pedidos</Titulo>
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <input className={`${campo} lg:col-span-2`} placeholder="Buscar por nº, nome, WhatsApp ou cidade" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <select className={campo} value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Período">
+          <option value="todos">Todo o período</option><option value="hoje">Hoje</option><option value="ontem">Ontem</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
+        </select>
+        <select className={campo} value={pgto} onChange={(e) => setPgto(e.target.value)} aria-label="Pagamento">
+          <option value="todos">Qualquer pagamento</option><option value="pago">Pagos</option><option value="pendente">Aguardando pagamento</option><option value="sem">Sem pagamento online</option><option value="pix">Pix</option><option value="cartao">Cartão</option>
+        </select>
+        <select className={campo} value={extra} onChange={(e) => setExtra(e.target.value)} aria-label="Outros">
+          <option value="todos">Todos os pedidos</option><option value="cupom">Com cupom</option><option value="frete">Com frete calculado</option>
+        </select>
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         {(["todos", ...ORDEM] as const).map((f) => (
           <button key={f} onClick={() => setFiltro(f)} className={`rounded-full border px-3 py-1 text-sm ${filtro === f ? "border-transparent p-btn-primario" : "border-zinc-300 bg-white"}`}>
             {f === "todos" ? "Todos" : ROTULO[f]} ({f === "todos" ? lista.length : lista.filter((p) => p.status === f).length})
@@ -138,7 +184,7 @@ export default function Pedidos() {
                   <ul className="space-y-1">
                     {p.itens.map((i, k) => (
                       <li key={k} className="flex justify-between">
-                        <span>{i.qtd}x {i.nome} <span className="text-zinc-500">({i.tamanho})</span></span>
+                        <span>{i.qtd}x {i.nome} <span className="text-zinc-500">({i.tamanho})</span>{i.personalizacao && <span className="block text-xs text-zinc-500">{i.personalizacao}</span>}</span>
                         <span>{i.preco != null ? brl(i.preco * i.qtd) : "—"}</span>
                       </li>
                     ))}

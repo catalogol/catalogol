@@ -8,6 +8,7 @@ import { supabasePublico } from "@/lib/supabase/public";
 import AvisoRotativo from "./_c/AvisoRotativo";
 import Cabecalho from "./_c/Cabecalho";
 import CarrinhoLateral from "./_c/CarrinhoLateral";
+import Rastreio from "./_c/Rastreio";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
@@ -47,6 +48,7 @@ export default async function LojaLayout({ children, params }: { children: React
       <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} clubes={clubes} selecoes={selecoes} />
       {children}
       <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
+      <Rastreio lojaId={loja.id} slug={slug} />
       <CarrinhoLateral slug={slug} cor={loja.cor_principal} />
       {whats && (
         <a

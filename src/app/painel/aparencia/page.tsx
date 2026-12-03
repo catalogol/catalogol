@@ -184,7 +184,7 @@ export default function Aparencia() {
           {([["claro", "Claro", "#ffffff", "#111827", "#e5e7eb"], ["escuro", "Escuro", "#0d1017", "#f3f5f9", "#2a303d"]] as const).map(([k, nome, fundo, texto, borda]) => (
             <button key={k} type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, tema: k } })} className={`rounded-2xl border-2 p-3 text-left transition ${e.vitrine.tema === k ? "border-[#0a5cff] shadow-md" : "border-zinc-200 hover:border-zinc-300"}`}>
               <span className="mb-2 block overflow-hidden rounded-xl border" style={{ background: fundo, borderColor: borda }}>
-                <span className="block h-3" style={{ background: e.header_cor || "#111111" }} />
+                <span className="block h-4 border-b" style={{ background: e.header_cor || "#111111", borderColor: borda }} />
                 <span className="flex gap-1.5 p-2.5">
                   {[0, 1, 2].map((n) => <span key={n} className="block flex-1 rounded-md" style={{ background: k === "claro" ? "#eef1f6" : "#1c212b", height: 38 }} />)}
                 </span>
@@ -196,6 +196,30 @@ export default function Aparencia() {
               </span>
             </button>
           ))}
+        </div>
+        <div className="mt-4 space-y-2 border-t border-zinc-100 pt-4 text-sm">
+          <p className="font-semibold">Cor do cabeçalho (onde ficam a logo e o menu)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              ["#111111", "Preto (padrão)"],
+              ["#ffffff", "Cor do fundo do site"],
+            ] as const).map(([cor, nome]) => (
+              <button
+                key={cor}
+                type="button"
+                onClick={() => setE({ ...e, header_cor: cor })}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.header_cor.toLowerCase() === cor ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-300"}`}
+              >
+                <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />
+                {nome}
+              </button>
+            ))}
+            <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${["#111111", "#ffffff"].includes(e.header_cor.toLowerCase()) ? "border-zinc-300" : "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15"}`}>
+              Outra cor
+              <input type="color" value={e.header_cor} onChange={(ev) => setE({ ...e, header_cor: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
+            </label>
+          </div>
+          <p className="text-xs text-zinc-500">Os textos e ícones do cabeçalho ficam claros ou escuros sozinhos, conforme a cor escolhida. Se sua logo é escura, use o fundo claro; se é clara, use o preto.</p>
         </div>
       </Secao>
 
@@ -232,30 +256,6 @@ export default function Aparencia() {
           <label>Cor da faixa de avisos
             <input type="color" value={e.cor_secundaria} onChange={(ev) => setE({ ...e, cor_secundaria: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
-        </div>
-        <div className="space-y-2 text-sm">
-          <p className="font-medium">Cor do cabeçalho (onde ficam a logo e o menu)</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {([
-              ["#111111", "Preto (padrão)"],
-              ["#ffffff", "Cor do fundo do site"],
-            ] as const).map(([cor, nome]) => (
-              <button
-                key={cor}
-                type="button"
-                onClick={() => setE({ ...e, header_cor: cor })}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.header_cor.toLowerCase() === cor ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-300"}`}
-              >
-                <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />
-                {nome}
-              </button>
-            ))}
-            <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${["#111111", "#ffffff"].includes(e.header_cor.toLowerCase()) ? "border-zinc-300" : "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15"}`}>
-              Outra cor
-              <input type="color" value={e.header_cor} onChange={(ev) => setE({ ...e, header_cor: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
-            </label>
-          </div>
-          <p className="text-xs text-zinc-500">Os textos e ícones do cabeçalho ficam claros ou escuros sozinhos, conforme a cor escolhida. Se sua logo é escura, use o fundo claro; se é clara, use o preto.</p>
         </div>
       </Secao>
 

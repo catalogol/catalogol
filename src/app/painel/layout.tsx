@@ -12,14 +12,18 @@ const SUB_PRODUTOS = [
   { href: "/painel/produtos/importar", rotulo: "Importar do Yupoo" },
   { href: "/painel/produtos/valores", rotulo: "Alterar valores" },
   { href: "/painel/produtos/automatico", rotulo: "Atualização automática" },
+  { href: "/painel/produtos/medidas", rotulo: "Tamanhos e Medidas" },
 ];
 
 const MENU = [
   { href: "/painel", rotulo: "Início", icone: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" },
+  { href: "/painel/metricas", rotulo: "Métricas", icone: "M3 3v18h18M7 15l4-4 3 3 5-6" },
   { href: "/painel/pedidos", rotulo: "Pedidos", icone: "M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" },
   { href: "/painel/produtos", rotulo: "Produtos", icone: "M20 7l-8-4-8 4v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" },
   { href: "/painel/aparencia", rotulo: "Layout da Loja", icone: "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .2-2.4 1.6-2.4H17a4 4 0 0 0 4-4c0-5-4-10-9-10zM7.5 11h.01M10 7.5h.01M14 7.5h.01" },
   { href: "/painel/cupons", rotulo: "Cupons", icone: "M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01" },
+  { href: "/painel/indique", rotulo: "Indique e Ganhe", icone: "M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" },
+  { href: "/painel/servicos-extras", rotulo: "Serviços Extras", icone: "M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8z" },
   { href: "/painel/suporte", rotulo: "Suporte", icone: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 11h.01M12 11h.01M15.500 11h.01" },
   { href: "/painel/configuracoes", rotulo: "Configurações", icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" },
 ];
@@ -63,11 +67,19 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const { data: sessao } = await db.auth.getSession();
-    const nome = String(f.get("nome")).trim();
-    const slug = slugify(String(f.get("slug") || nome));
-    const { error } = await db.from("lojas").insert({ dono_id: sessao.session!.user.id, nome, slug, whatsapp: soDigitos(String(f.get("whatsapp"))) });
-    if (error) setMsg(error.code === "23505" ? "Esse endereço já está em uso, escolha outro." : error.message);
-    else carrega();
+    let ref = "";
+    try { ref = localStorage.getItem("catalogol:ref") ?? ""; } catch {}
+    setMsg("Criando sua loja...");
+    const r = await fetch("/api/conta/criar-loja", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessao.session!.access_token}` },
+      body: JSON.stringify({ nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setMsg(d.erro ?? "Não consegui criar a loja.");
+    try { localStorage.removeItem("catalogol:ref"); } catch {}
+    setMsg("");
+    carrega();
   }
 
   async function sair() {
@@ -97,6 +109,8 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           <input name="nome" required placeholder="Nome da loja" className={f} />
           <input name="slug" placeholder="Endereço (ex.: minhaloja)" className={f} />
           <input name="whatsapp" required placeholder="WhatsApp com DDD (ex.: 21999999999)" className={f} />
+          <input name="cpf" required inputMode="numeric" maxLength={14} placeholder="Seu CPF (só números)" className={f} />
+          <p className="-mt-2 text-xs text-zinc-500">Cada CPF pode ter apenas uma conta. Não guardamos o número, só uma assinatura dele para evitar contas repetidas.</p>
           <button className="p-btn-primario w-full rounded-xl p-3.5 font-semibold">Criar loja</button>
           {msg && <p className="text-sm text-red-600">{msg}</p>}
         </form>
