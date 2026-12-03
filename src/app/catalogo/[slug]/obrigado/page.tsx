@@ -2,16 +2,24 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabasePublico } from "@/lib/supabase/public";
 import { whatsappInternacional } from "@/lib/format";
+import { clienteAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-export default async function Obrigado({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ pedido?: string; status?: string }> }) {
+export default async function Obrigado({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ pedido?: string }> }) {
   const { slug } = await params;
-  const { status } = await searchParams;
+  const { pedido } = await searchParams;
   const { data: loja } = await supabasePublico().from("lojas").select("nome,whatsapp,cor_principal").eq("slug", slug).maybeSingle();
   if (!loja) notFound();
+  let status: string | null = null;
+  if (pedido && /^[0-9a-f-]{36}$/i.test(pedido)) {
+    try {
+      const { data } = await clienteAdmin().from("pedidos").select("pagamento_status").eq("id", pedido).maybeSingle();
+      status = data?.pagamento_status ?? null;
+    } catch {}
+  }
   const ok = status === "approved";
-  const pendente = status === "pending" || status === "in_process";
+  const pendente = !ok && status !== "expired" && status !== "canceled" && status !== "failed";
   const titulo = ok ? "Pagamento aprovado!" : pendente ? "Pagamento em análise" : "Pedido recebido";
   const texto = ok
     ? "Recebemos o seu pagamento. A loja já foi avisada e vai preparar o seu pedido."

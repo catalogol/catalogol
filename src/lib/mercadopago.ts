@@ -62,35 +62,57 @@ export async function tokenDaLoja(lojaId: string): Promise<string | null> {
 
 export type PedidoCobranca = { id: string; numero: number | null; itens: { nome: string; tamanho: string; qtd: number; preco: number | null }[]; total: number | null };
 
-/** Cria a cobrança (Checkout Pro) só com Pix e cartão de crédito. `valor` substitui o total (ex.: com frete). */
+/** Cria a cobrança (Checkout Pro via API de Orders) só com Pix e cartão de crédito. `valor` substitui o total (ex.: com frete). */
 export async function criaCobranca(token: string, p: PedidoCobranca, opts: { origem: string; slug: string; lojaId: string; nomeLoja: string; valor?: number; cliente?: { nome?: string; email?: string | null } }) {
   const valor = opts.valor ?? p.total;
   if (valor == null || !(valor > 0)) throw new Error("Este pedido não tem valor definido.");
-  const itens = opts.valor == null && p.itens.every((i) => i.preco != null)
-    ? p.itens.map((i, k) => ({ id: `${p.id}-${k}`, title: `${i.nome} (${i.tamanho})`.slice(0, 120), quantity: i.qtd, unit_price: Number(i.preco), currency_id: "BRL" }))
-    : [{ id: p.id, title: `Pedido #${p.numero ?? ""} - ${opts.nomeLoja}`.slice(0, 120), quantity: 1, unit_price: Number(valor.toFixed(2)), currency_id: "BRL" }];
+  const dinheiro = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
+  const itemizado = opts.valor == null && p.itens.every((i) => i.preco != null);
+  const itens = itemizado
+    ? p.itens.map((i, k) => ({ external_code: `${k + 1}`, title: `${i.nome} (${i.tamanho})`.slice(0, 120), quantity: i.qtd, unit_price: dinheiro(Number(i.preco)) }))
+    : [{ external_code: "1", title: `Pedido #${p.numero ?? ""} - ${opts.nomeLoja}`.slice(0, 120), quantity: 1, unit_price: dinheiro(valor) }];
+  // total_amount precisa bater exatamente com a soma dos itens.
+  const total = itens.reduce((s, i) => s + Math.round(Number(i.unit_price) * 100) * i.quantity, 0) / 100;
   const volta = `${opts.origem}/catalogo/${opts.slug}/obrigado?pedido=${p.id}`;
-  const r = await fetch(`${API}/checkout/preferences`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      items: itens,
-      external_reference: p.id,
-      notification_url: `${opts.origem}/api/mp/webhook?loja=${opts.lojaId}`,
-      back_urls: { success: volta, pending: volta, failure: volta },
-      auto_return: "approved",
-      payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "atm" }, { id: "debit_card" }, { id: "prepaid_card" }], installments: 12 },
+  const corpo = (restringe: boolean) => ({
+    type: "online",
+    processing_mode: "manual",
+    total_amount: dinheiro(total),
+    external_reference: p.id,
+    description: `Pedido #${p.numero ?? ""} - ${opts.nomeLoja}`.slice(0, 200),
+    items: itens,
+    ...(opts.cliente?.email ? { payer: { email: opts.cliente.email, first_name: opts.cliente.nome?.split(" ")[0] } } : {}),
+    config: {
       statement_descriptor: opts.nomeLoja.replace(/[^\w ]/g, "").slice(0, 22) || "LOJA",
-      ...(opts.cliente?.email ? { payer: { name: opts.cliente.nome, email: opts.cliente.email } } : {}),
-    }),
+      online: { success_url: volta, pending_url: volta, failure_url: volta, auto_return: "approved" },
+      payment_method: { max_installments: 12, ...(restringe ? { not_allowed_types: ["ticket", "atm", "debit_card", "prepaid_card"] } : {}) },
+    },
   });
+  const envia = (restringe: boolean) => fetch(`${API}/v1/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify(corpo(restringe)),
+  });
+  let r = await envia(true);
+  // Se o Mercado Pago não aceitar a lista de meios bloqueados, cria sem ela (o lojista ainda pode limitar no painel dele).
+  if (r.status === 400) r = await envia(false);
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.init_point) throw new Error(d.message ?? "Não consegui criar a cobrança no Mercado Pago.");
-  return d.init_point as string;
+  if (!r.ok || !d.checkout_url) throw new Error(d.message ?? d.errors?.[0]?.message ?? "Não consegui criar a cobrança no Mercado Pago.");
+  return d.checkout_url as string;
 }
 
-export async function buscaPagamento(token: string, id: string) {
-  const r = await fetch(`${API}/v1/payments/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r.ok) return null;
-  return (await r.json()) as { id: number; status: string; external_reference?: string; payment_type_id?: string; transaction_amount?: number };
+export type OrdemMp = {
+  id: string;
+  status: string;
+  external_reference?: string;
+  total_paid_amount?: string;
+  transactions?: { payments?: { status: string; paid_amount?: string; payment_method?: { type?: string } }[] };
+};
+
+export async function buscaOrdem(token: string, id: string): Promise<OrdemMp | null> {
+  const r = await fetch(`${API}/v1/orders/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+  return r.ok ? ((await r.json()) as OrdemMp) : null;
 }
+
+/** Pago de verdade: a ordem foi processada ou algum pagamento dela foi processado. */
+export const ordemPaga = (o: OrdemMp) => o.status === "processed" || (o.transactions?.payments ?? []).some((p) => p.status === "processed");
