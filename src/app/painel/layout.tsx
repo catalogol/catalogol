@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { slugify, soDigitos } from "@/lib/format";
 import { LojaCtx, type LojaPainel } from "./LojaContext";
 import { AvisoProvider } from "./Aviso";
+import BarraPremiacao from "./BarraPremiacao";
 
 const SUB_PRODUTOS = [
   { href: "/painel/produtos", rotulo: "Todos os produtos" },
@@ -204,7 +205,8 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <p className="hidden truncate text-xs text-zinc-500 sm:block">catalogol.vercel.app/catalogo/{loja.slug}</p>
             </div>
             {!loja.ativa && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>}
-            <Link href={`/catalogo/${loja.slug}`} target="_blank" className="p-btn-primario ml-auto inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
+            <BarraPremiacao />
+            <Link href={`/catalogo/${loja.slug}`} target="_blank" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
               Ver loja
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </Link>

@@ -2,14 +2,8 @@
 import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "../LojaContext";
+import { PLACAS } from "@/lib/placas";
 import { card, Titulo } from "../ui";
-
-// Para colocar as fotos: salve os arquivos em public/placas/ com estes nomes.
-const PLACAS = [
-  { meta: 100_000, nome: "Placa 100k", img: "/placas/100k.png" },
-  { meta: 500_000, nome: "Placa 500k", img: "/placas/500k.png" },
-  { meta: 1_000_000, nome: "Placa 1 milhão", img: "/placas/1m.png" },
-] as const;
 
 export default function Premiacoes() {
   const { db } = useLoja();
