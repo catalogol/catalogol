@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { brl } from "@/lib/format";
+import ErroWhats from "../_c/ErroWhats";
 
 type Aba = "pix" | "cartao";
 type PixDados = { status: string; qr: string | null; qr_base64: string | null; expira_em: string | null };
@@ -160,7 +161,7 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
           ))}
         </div>
 
-        {erro && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{erro}</p>}
+        <ErroWhats mensagem={erro} whatsapp={whats} nomeLoja={lojaNome} className="mt-4" />
 
         <div className={aba === "pix" ? "mt-5" : "hidden"}>
           {!pix && !/^\S+@\S+\.\S+$/.test(emailInicial) && (

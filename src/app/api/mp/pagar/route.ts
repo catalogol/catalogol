@@ -1,6 +1,7 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { clienteDoLojista } from "@/lib/supabase-token";
 import { criaCobranca, tokenDaLoja, type PedidoCobranca } from "@/lib/mercadopago";
+import { calculaValores } from "@/lib/valores";
 
 export const maxDuration = 20;
 const JANELA_CLIENTE_MS = 60 * 60 * 1000;
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const pedidoId = String(corpo?.pedido_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(pedidoId)) return Response.json({ erro: "Dados inválidos." }, { status: 400 });
   const db = clienteAdmin();
-  const { data: p } = await db.from("pedidos").select("id,numero,itens,total,loja_id,criado_em,pagamento_status,cliente").eq("id", pedidoId).maybeSingle();
+  const { data: p } = await db.from("pedidos").select("id,numero,itens,total,loja_id,criado_em,pagamento_status,cliente,cupom_codigo,frete_servico").eq("id", pedidoId).maybeSingle();
   if (!p) return Response.json({ erro: "Pedido não encontrado." }, { status: 404 });
   if (p.pagamento_status === "approved") return Response.json({ erro: "Este pedido já foi pago." }, { status: 409 });
 
@@ -37,6 +38,16 @@ export async function POST(request: Request) {
   const token = await tokenDaLoja(loja.id);
   if (!token) return Response.json({ erro: "Esta loja ainda não recebe pagamentos online." }, { status: 409 });
 
+  if (!usuario) {
+    // Cliente sem login: o valor é recalculado no servidor (preço do banco, cupom e frete).
+    try {
+      const v = await calculaValores({ lojaId: loja.id, itens: p.itens as never, cep: (p.cliente as { cep?: string } | null)?.cep, freteServico: p.frete_servico, cupom: p.cupom_codigo, ignoraPedido: p.id });
+      if (v.total == null || !(v.total > 0) || (v.freteAtivo && !v.escolhido) || (p.cupom_codigo && v.cupom && !v.cupom.ok)) return Response.json({ erro: "Não consegui confirmar o valor do pedido. Faça o pedido de novo." }, { status: 409 });
+      valor = v.total;
+    } catch {
+      return Response.json({ erro: "Não consegui confirmar o valor do pedido." }, { status: 502 });
+    }
+  }
   try {
     const c = p.cliente as { nome?: string; email?: string | null } | null;
     const link = await criaCobranca(token, p as PedidoCobranca, { origem: new URL(request.url).origin, slug: loja.slug, lojaId: loja.id, nomeLoja: loja.nome, valor, cliente: c ?? undefined });

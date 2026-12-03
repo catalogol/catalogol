@@ -1,0 +1,61 @@
+import { clienteAdmin } from "@/lib/supabase/admin";
+import { aplicaCupom, type ResultadoCupom } from "@/lib/cupom";
+import { configFrete, cotaFrete, type OpcaoFrete } from "@/lib/frete";
+
+export type ItemCalc = { id?: string; nome?: string; tamanho?: string; qtd: number; preco: number | null };
+export type Valores = {
+  subtotal: number | null;
+  desconto: number;
+  frete: number | null;
+  total: number | null;
+  freteAtivo: boolean;
+  opcoes: OpcaoFrete[];
+  escolhido: OpcaoFrete | null;
+  cupom: ResultadoCupom | null;
+  erroFrete?: string;
+};
+
+const arred = (n: number) => Math.round(n * 100) / 100;
+
+/** Preços sempre vindos do banco: o que o navegador envia não vale para cobrar. */
+async function precosReais(lojaId: string, itens: ItemCalc[]): Promise<ItemCalc[]> {
+  const ids = [...new Set(itens.map((i) => i.id).filter((x): x is string => !!x && /^[0-9a-f-]{36}$/i.test(x)))];
+  if (!ids.length) return itens;
+  const { data } = await clienteAdmin().from("produtos").select("id,preco").eq("loja_id", lojaId).in("id", ids);
+  const mapa = new Map((data ?? []).map((p: { id: string; preco: number | null }) => [p.id, p.preco != null ? Number(p.preco) : null]));
+  return itens.map((i) => (i.id && mapa.has(i.id) ? { ...i, preco: mapa.get(i.id) ?? null } : i));
+}
+
+export async function calculaValores(a: { lojaId: string; itens: ItemCalc[]; cep?: string | null; freteServico?: string | null; cupom?: string | null; ignoraPedido?: string }): Promise<Valores> {
+  const itens = (await precosReais(a.lojaId, a.itens)).map((i) => ({ ...i, qtd: Math.max(1, Math.min(Math.floor(Number(i.qtd) || 1), 100)) }));
+  const semPreco = itens.some((i) => i.preco == null);
+  const subtotal = semPreco ? null : arred(itens.reduce((s, i) => s + Number(i.preco) * i.qtd, 0));
+  const cupom = a.cupom && subtotal != null ? await aplicaCupom(a.lojaId, a.cupom, subtotal, a.ignoraPedido) : null;
+  const desconto = cupom?.ok ? cupom.desconto : 0;
+  const liquido = subtotal != null ? arred(subtotal - desconto) : null;
+
+  const cfg = await configFrete(a.lojaId);
+  const freteAtivo = !!cfg;
+  let opcoes: OpcaoFrete[] = [];
+  let escolhido: OpcaoFrete | null = null;
+  let erroFrete: string | undefined;
+  const cep = (a.cep ?? "").replace(/\D/g, "");
+  if (cfg && cep.length === 8) {
+    try {
+      opcoes = await cotaFrete(cfg, cep, itens.reduce((s, i) => s + i.qtd, 0));
+      const gratis = (cupom?.ok && cupom.freteGratis) || (cfg.gratis_acima != null && liquido != null && liquido >= cfg.gratis_acima);
+      if (gratis && opcoes.length) {
+        // Frete grátis vale para a opção mais barata; as demais continuam com o preço normal.
+        const barata = opcoes.reduce((m, o) => (o.preco < m.preco ? o : m));
+        opcoes = opcoes.map((o) => (o.id === barata.id ? { ...o, preco: 0 } : o));
+      }
+      escolhido = opcoes.find((o) => o.id === a.freteServico) ?? null;
+      if (!opcoes.length) erroFrete = "Nenhuma transportadora atende este CEP.";
+    } catch (e) {
+      erroFrete = e instanceof Error ? e.message : "Não consegui calcular o frete.";
+    }
+  }
+  const frete = escolhido ? escolhido.preco : null;
+  const total = liquido != null ? arred(liquido + (frete ?? 0)) : null;
+  return { subtotal, desconto, frete, total, freteAtivo, opcoes, escolhido, cupom, erroFrete };
+}

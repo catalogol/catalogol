@@ -7,7 +7,7 @@ import { btn, card, Selo, Titulo } from "../ui";
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null };
 
 const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
 const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
@@ -51,6 +51,7 @@ function forma(p: Pedido) {
   }
   return p.pagamento_meio ?? null;
 }
+const totalFinal = (p: Pedido) => (p.total == null ? null : Math.round((p.total - Number(p.desconto ?? 0) + Number(p.frete_valor ?? 0)) * 100) / 100);
 const dh = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default function Pedidos() {
@@ -62,7 +63,7 @@ export default function Pedidos() {
 
   const carrega = useCallback(async () => {
     const base = "id,numero,itens,total,status,cliente_nome,cliente,criado_em";
-    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,valor_pago,valor_liquido,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
     if (!data) ({ data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     if (!data) ({ data } = await db.from("pedidos").select(base).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     setLista((data as Pedido[]) ?? []);
@@ -79,7 +80,7 @@ export default function Pedidos() {
   }
   const [linkMsg, setLinkMsg] = useState("");
   async function gerarLink(p: Pedido) {
-    const sugestao = (p.total ?? 0).toFixed(2).replace(".", ",");
+    const sugestao = (totalFinal(p) ?? 0).toFixed(2).replace(".", ",");
     const v = prompt("Valor a cobrar em R$ (some o frete, se quiser):", sugestao);
     if (v == null) return;
     const valor = Number(v.replace(/\./g, "").replace(",", "."));
@@ -130,7 +131,7 @@ export default function Pedidos() {
                   {forma(p) && <Selo cor="cinza">{p.pagamento_meio === "credit_card" ? "Cartão" : forma(p)}</Selo>}
                 </span>
                 <Selo cor={COR[p.status]}>{ROTULO[p.status]}</Selo>
-                <span className="w-24 text-right font-semibold">{brl(p.total)}</span>
+                <span className="w-24 text-right font-semibold">{brl(totalFinal(p))}</span>
               </button>
               {aberto === p.id && (
                 <div className="space-y-3 bg-zinc-50 p-4 text-sm">
@@ -154,6 +155,14 @@ export default function Pedidos() {
                       {p.cliente.obs && <p className="text-zinc-500">Obs.: {p.cliente.obs}</p>}
                     </div>
                   )}
+                  {(p.frete_nome || p.cupom_codigo) && (
+                    <div className="space-y-1 rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
+                      <div className="flex justify-between"><span className="text-zinc-500">Produtos</span><span>{brl(p.total)}</span></div>
+                      {p.cupom_codigo && <div className="flex justify-between text-emerald-700"><span>Cupom <b>{p.cupom_codigo}</b></span><span>{p.desconto ? `-${brl(p.desconto)}` : "frete grátis"}</span></div>}
+                      {p.frete_nome && <div className="flex justify-between"><span className="text-zinc-500">Frete · {p.frete_nome}{p.frete_prazo ? ` (até ${p.frete_prazo} dias úteis)` : ""}</span><span>{Number(p.frete_valor) > 0 ? brl(p.frete_valor) : "Grátis"}</span></div>}
+                      <div className="flex justify-between border-t border-zinc-100 pt-1 font-bold"><span>Total</span><span>{brl(totalFinal(p))}</span></div>
+                    </div>
+                  )}
                   <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <span className="font-bold">Pagamento</span>
@@ -162,7 +171,7 @@ export default function Pedidos() {
                     {p.pagamento_status ? (
                       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                         {forma(p) && (<><dt className="text-zinc-500">Forma</dt><dd className="font-semibold">{forma(p)}</dd></>)}
-                        <dt className="text-zinc-500">Valor cobrado</dt><dd className="font-semibold">{brl(p.total)}</dd>
+                        <dt className="text-zinc-500">Valor cobrado</dt><dd className="font-semibold">{brl(totalFinal(p))}</dd>
                         {p.valor_pago != null && (<><dt className="text-zinc-500">Valor pago</dt><dd className="font-semibold text-emerald-700">{brl(p.valor_pago)}</dd></>)}
                         {p.valor_liquido != null && (<><dt className="text-zinc-500">Você recebe</dt><dd className="font-semibold">{brl(p.valor_liquido)}{p.valor_pago != null && p.valor_pago > p.valor_liquido ? <span className="font-normal text-zinc-400"> (taxa {brl(p.valor_pago - p.valor_liquido)})</span> : null}</dd></>)}
                         {p.pago_em && (<><dt className="text-zinc-500">Pago em</dt><dd>{dh(p.pago_em)}</dd></>)}

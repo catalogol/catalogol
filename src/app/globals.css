@@ -32,6 +32,33 @@ body {
   color-scheme: light;
   min-height: 100vh;
 }
+/* Tema escuro do catálogo: inverte a escala de cinzas e escurece os fundos brancos. */
+.loja.tema-escuro {
+  --color-zinc-50: #161a22;
+  --color-zinc-100: #1c212b;
+  --color-zinc-200: #2a303d;
+  --color-zinc-300: #3a4252;
+  --color-zinc-400: #6f7a92;
+  --color-zinc-500: #9ba5bb;
+  --color-zinc-600: #b6bed0;
+  --color-zinc-700: #cfd5e2;
+  --color-zinc-800: #e2e6ee;
+  --color-zinc-900: #f3f5f9;
+  --color-zinc-950: #fbfcfe;
+  background: #0d1017;
+  color: #eef1f6;
+  color-scheme: dark;
+}
+.tema-escuro .bg-white, .tema-escuro [class*="bg-white/"] { background-color: #151922; }
+.tema-escuro input::placeholder, .tema-escuro textarea::placeholder { color: #6f7a92; }
+.tema-escuro .bg-zinc-900 { background-color: #232a38; }
+.tema-escuro .hover\:bg-white:hover { background-color: #151922; }
+/* Cabeçalho, faixa de avisos e rodapé têm a cor escolhida pelo lojista: mantêm a escala clara. */
+.tema-escuro header, .tema-escuro footer {
+  --color-zinc-50: #f7f8fa; --color-zinc-100: #f0f1f4; --color-zinc-200: #e3e5ea; --color-zinc-300: #cdd0d8; --color-zinc-400: #a1a5b1;
+  --color-zinc-500: #71717a; --color-zinc-600: #52525b; --color-zinc-700: #3f3f46; --color-zinc-800: #27272a; --color-zinc-900: #18181b; --color-zinc-950: #09090b;
+}
+.tema-escuro header .bg-white, .tema-escuro header [class*="bg-white/"], .tema-escuro footer .bg-white { background-color: #fff; }
 .loja button, .loja input, .loja select, .loja textarea { font-family: inherit; }
 .sem-barra { scrollbar-width: none; }
 .sem-barra::-webkit-scrollbar { display: none; }

@@ -11,10 +11,12 @@ export type ConfigVitrine = {
   /** Imagens dos cartões enviadas pelo lojista: chave "liga:Nome" ou "cat:Nome". */
   imagens: Record<string, string>;
   favicon: string | null;
+  /** Fundo do catálogo: claro (padrão) ou escuro. */
+  tema: "claro" | "escuro";
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: true, ocultas: [] }, categorias: { visivel: true, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: true, ocultas: [] }, categorias: { visivel: true, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
 export function lerVitrine(v: unknown): ConfigVitrine {
-  const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown }>> & { imagens?: unknown; favicon?: unknown };
+  const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
   const imagens: Record<string, string> = {};
   if (o.imagens && typeof o.imagens === "object") for (const [k, u] of Object.entries(o.imagens)) if (typeof u === "string" && u) imagens[k] = u;
   const lista = (x: unknown) => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string") : []);
@@ -24,6 +26,7 @@ export function lerVitrine(v: unknown): ConfigVitrine {
     depoimentos: { visivel: o.depoimentos?.visivel !== false },
     imagens,
     favicon: typeof o.favicon === "string" && o.favicon ? o.favicon : null,
+    tema: o.tema === "escuro" ? "escuro" : "claro",
   };
 }
 

@@ -174,9 +174,30 @@ export default function Aparencia() {
   return (
     <div className="max-w-2xl space-y-5">
       <div className="mb-1">
-        <h1 className="text-2xl font-extrabold tracking-tight">Aparência do catálogo</h1>
-        <p className="mt-1 text-sm text-zinc-500">Logo, cores, banners e textos da sua loja.</p>
+        <h1 className="text-2xl font-extrabold tracking-tight">Layout da Loja</h1>
+        <p className="mt-1 text-sm text-zinc-500">Tema, logo, cores, banners e textos da sua loja.</p>
       </div>
+
+      <Secao titulo="Tema da loja">
+        <p className="mb-3 text-sm text-zinc-500">Escolha o fundo do seu catálogo. A mudança vale para toda a loja depois de salvar.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {([["claro", "Claro", "#ffffff", "#111827", "#e5e7eb"], ["escuro", "Escuro", "#0d1017", "#f3f5f9", "#2a303d"]] as const).map(([k, nome, fundo, texto, borda]) => (
+            <button key={k} type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, tema: k } })} className={`rounded-2xl border-2 p-3 text-left transition ${e.vitrine.tema === k ? "border-[#0a5cff] shadow-md" : "border-zinc-200 hover:border-zinc-300"}`}>
+              <span className="mb-2 block overflow-hidden rounded-xl border" style={{ background: fundo, borderColor: borda }}>
+                <span className="block h-3" style={{ background: e.header_cor || "#111111" }} />
+                <span className="flex gap-1.5 p-2.5">
+                  {[0, 1, 2].map((n) => <span key={n} className="block flex-1 rounded-md" style={{ background: k === "claro" ? "#eef1f6" : "#1c212b", height: 38 }} />)}
+                </span>
+                <span className="block px-2.5 pb-2.5 text-[10px] font-bold" style={{ color: texto }}>Camisa Exemplo · R$ 150,00</span>
+              </span>
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                <span className={`grid h-4 w-4 place-items-center rounded-full border ${e.vitrine.tema === k ? "border-[#0a5cff] bg-[#0a5cff]" : "border-zinc-300"}`}>{e.vitrine.tema === k && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                {nome}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Secao>
 
       <Secao titulo="Logotipo">
         <div className="flex flex-wrap items-center gap-4">

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
+import DesfazerRemocao from "./DesfazerRemocao";
 
 /** Barra lateral do pedido: abre sozinha quando o cliente adiciona uma camisa. */
 export default function CarrinhoLateral({ slug, cor }: { slug: string; cor: string }) {
   const chave = `catalogol:pedido:${slug}`;
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState<ItemPedido[]>([]);
+  const [removido, setRemovido] = useState<{ item: ItemPedido; idx: number } | null>(null);
 
   const le = useCallback(() => {
     try {
@@ -96,13 +98,19 @@ export default function CarrinhoLateral({ slug, cor }: { slug: string; cor: stri
                     <span className="w-8 text-center text-sm font-semibold">{i.qtd}</span>
                     <button aria-label="Aumentar" className="h-9 w-9 text-lg" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: x.qtd + 1 } : x)))}>+</button>
                   </div>
-                  <button className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-red-50 hover:text-red-600" onClick={() => grava(itens.filter((_, k) => k !== idx))}>Remover</button>
+                  <button className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-red-50 hover:text-red-600" onClick={() => { setRemovido({ item: i, idx }); grava(itens.filter((_, k) => k !== idx)); }}>Remover</button>
                 </div>
               </div>
             </li>
           ))}
         </ul>
 
+        <DesfazerRemocao
+          item={removido?.item ?? null}
+          onFechar={() => setRemovido(null)}
+          onDesfazer={() => { if (!removido) return; const novo = [...itens]; novo.splice(Math.min(removido.idx, novo.length), 0, removido.item); grava(novo); setRemovido(null); }}
+          className="mx-5 mb-3"
+        />
         <div className="space-y-3 border-t border-zinc-200 px-5 py-5">
           {!semPreco && itens.length > 0 && (
             <div className="flex items-baseline justify-between">
