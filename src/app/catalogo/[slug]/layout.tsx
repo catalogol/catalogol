@@ -11,7 +11,7 @@ import CarrinhoLateral from "./_c/CarrinhoLateral";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
-  return { title: loja ? `${loja.nome} | Catálogo` : "Catálogo" };
+  return { title: loja ? `${loja.nome} | Catálogo` : "Catálogo", ...(loja?.vitrine.favicon ? { icons: { icon: loja.vitrine.favicon, apple: loja.vitrine.favicon } } : {}) };
 }
 
 export default async function LojaLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {

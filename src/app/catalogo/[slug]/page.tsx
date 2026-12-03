@@ -95,9 +95,9 @@ export default async function Catalogo({ params, searchParams }: Props) {
     times: [...porLiga.get(l)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
   }));
   const vt = loja.vitrine;
-  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }) }));
+  const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }), img: vt.imagens[`liga:${g.liga}`] ?? null }));
   const normCat = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const categoriasHome = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: IMG_CATEGORIAS[normCat(c)] ?? null }));
+  const categoriasHome = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => ({ nome: c, href: href({ categoria: c }), img: vt.imagens[`cat:${c}`] ?? IMG_CATEGORIAS[normCat(c)] ?? null }));
 
   const cards = (produtos ?? []).map((p) => paraCard(p as unknown as Linha));
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);

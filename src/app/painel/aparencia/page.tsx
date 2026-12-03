@@ -87,6 +87,27 @@ export default function Aparencia() {
     setOcupado(false);
   }
 
+  async function subeVitrine(tipo: "imagem" | "favicon", chave: string, arquivo: File | undefined) {
+    if (!arquivo || !e) return;
+    setOcupado(true);
+    setMsg("Enviando imagem...");
+    try {
+      const { data: sessao } = await db.auth.getSession();
+      const url = await enviaImagem(tipo === "favicon" ? "logo" : "banner", arquivo, sessao.session!.access_token, tipo === "favicon" ? 256 : 1290);
+      setE({ ...e, vitrine: tipo === "favicon" ? { ...e.vitrine, favicon: url } : { ...e.vitrine, imagens: { ...e.vitrine.imagens, [chave]: url } } });
+      setMsg("Imagem enviada. Clique em Salvar para publicar.");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Falha ao enviar.");
+    }
+    setOcupado(false);
+  }
+  const tiraImagem = (chave: string) => {
+    if (!e) return;
+    const { [chave]: _x, ...resto } = e.vitrine.imagens;
+    void _x;
+    setE({ ...e, vitrine: { ...e.vitrine, imagens: resto } });
+  };
+
   async function subeFotoFeedback(i: number, arquivo: File | undefined) {
     if (!arquivo || !e) return;
     setOcupado(true);
@@ -158,6 +179,18 @@ export default function Aparencia() {
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
+      
+        <div className="flex flex-wrap items-center gap-4 border-t border-zinc-100 pt-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white p-2">
+            {e.vitrine.favicon ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.favicon} alt="Favicon" className="max-h-full max-w-full object-contain" /> : <span className="text-center text-[10px] text-zinc-400">Sem favicon</span>}
+          </div>
+          <div className="min-w-0 flex-1 space-y-2 text-sm">
+            <p className="font-semibold">Favicon (ícone da aba do navegador)</p>
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado || semMigracao} onChange={(ev) => subeVitrine("favicon", "", ev.target.files?.[0])} />
+            {e.vitrine.favicon && <Acao tipo="remover" rotulo="Remover favicon" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, favicon: null } })} />}
+            <p className="text-zinc-500">Tamanho ideal: <b>512 × 512 px</b> (quadrado), PNG com fundo transparente.</p>
+          </div>
+        </div>
       </Secao>
 
       <Secao titulo="Cores">
@@ -218,23 +251,30 @@ export default function Aparencia() {
       )}
 
       <Secao titulo="Ligas (campeonatos)">
-        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Desligue a seção toda ou escolha só as ligas que quer mostrar.</p>
+        <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Desligue a seção toda ou escolha só as ligas que quer mostrar. Em “Trocar imagem”, envie a arte de cada liga no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
           {LIGAS_PRINCIPAIS.map((l) => {
             const on = !e.vitrine.ligas.ocultas.includes(l);
             return (
-              <label key={l} className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
-                <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, ocultas: ev.target.checked ? e.vitrine.ligas.ocultas.filter((x) => x !== l) : [...e.vitrine.ligas.ocultas, l] } } })} />
-                {l}
-              </label>
+              <div key={l} className={`space-y-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, ocultas: ev.target.checked ? e.vitrine.ligas.ocultas.filter((x) => x !== l) : [...e.vitrine.ligas.ocultas, l] } } })} />
+                  {l}
+                </label>
+                <div className="flex items-center gap-2">
+                    <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`liga:${l}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`liga:${l}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
+                    <label className="cursor-pointer rounded border border-zinc-300 px-2 py-1 text-xs font-semibold">Trocar imagem<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={ocupado || semMigracao} onChange={(ev) => { subeVitrine("imagem", `liga:${l}`, ev.target.files?.[0]); ev.target.value = ""; }} /></label>
+                    {e.vitrine.imagens[`liga:${l}`] && <button type="button" onClick={() => tiraImagem(`liga:${l}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
+                  </div>
+              </div>
             );
           })}
         </div>
       </Secao>
 
       <Secao titulo="Categorias">
-        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas.</p>
+        <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>1290 × 600 px</b> (proporção 2,15:1, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
         {categorias.length === 0 ? (
           <p className="text-sm text-zinc-500">Sua loja ainda não tem produtos com categoria.</p>
@@ -248,11 +288,18 @@ export default function Aparencia() {
               {categorias.map(([c, n]) => {
                 const on = !e.vitrine.categorias.ocultas.includes(c);
                 return (
-                  <label key={c} className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
-                    <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: ev.target.checked ? e.vitrine.categorias.ocultas.filter((x) => x !== c) : [...e.vitrine.categorias.ocultas, c] } } })} />
-                    <span className="flex-1">{c}</span>
-                    <span className="text-xs font-normal text-zinc-400">{n}</span>
-                  </label>
+                  <div key={c} className={`space-y-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: ev.target.checked ? e.vitrine.categorias.ocultas.filter((x) => x !== c) : [...e.vitrine.categorias.ocultas, c] } } })} />
+                      <span className="flex-1">{c}</span>
+                      <span className="text-xs font-normal text-zinc-400">{n}</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                    <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
+                    <label className="cursor-pointer rounded border border-zinc-300 px-2 py-1 text-xs font-semibold">Trocar imagem<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={ocupado || semMigracao} onChange={(ev) => { subeVitrine("imagem", `cat:${c}`, ev.target.files?.[0]); ev.target.value = ""; }} /></label>
+                    {e.vitrine.imagens[`cat:${c}`] && <button type="button" onClick={() => tiraImagem(`cat:${c}`)} className="text-xs text-red-700 underline">Usar padrão</button>}
+                  </div>
+                  </div>
                 );
               })}
             </div>
