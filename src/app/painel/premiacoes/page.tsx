@@ -18,7 +18,7 @@ export default function Premiacoes() {
   const proxima = PLACAS.find((p) => t < p.meta);
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="max-w-6xl space-y-5">
       <Titulo sub="Placas de faturamento para quem vende pelo Catalogol. Conta só pedidos pagos aqui, por Pix ou cartão.">Premiações</Titulo>
 
       <section className={`${card} space-y-2`}>
@@ -32,20 +32,29 @@ export default function Premiacoes() {
         ) : <p className="text-sm font-semibold text-emerald-700">🏆 Você conquistou todas as placas!</p>}
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3">
         {PLACAS.map((p) => {
           const ganhou = t >= p.meta;
+          const pct = Math.min(100, (t / p.meta) * 100);
           return (
-            <div key={p.meta} className={`${card} text-center ${ganhou ? "!border-emerald-300 bg-emerald-50/50" : ""}`}>
-              <div className="mx-auto grid aspect-square w-full max-w-[200px] place-items-center overflow-hidden rounded-xl bg-zinc-100">
-                {semImg[p.img] ? <span className="px-3 text-xs font-semibold text-zinc-400">Foto da placa em breve</span> : (
+            <div key={p.meta} className={`${card} flex flex-col items-center text-center ${ganhou ? "!border-emerald-300 bg-emerald-50/50" : ""}`}>
+              <div className="w-full max-w-[340px]" style={{ aspectRatio: "900 / 1240" }}>
+                {semImg[p.img] ? <div className="grid h-full w-full place-items-center rounded-xl bg-zinc-100 px-3 text-xs font-semibold text-zinc-400">Foto da placa em breve</div> : (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={p.img} alt={p.nome} onError={() => setSemImg((s) => ({ ...s, [p.img]: true }))} className={`h-full w-full object-contain ${ganhou ? "" : "opacity-50 grayscale"}`} />
+                  <img src={p.img} alt={p.nome} onError={() => setSemImg((s) => ({ ...s, [p.img]: true }))} className={`block h-full w-full object-contain transition ${ganhou ? "" : "opacity-85 saturate-[.55]"}`} />
                 )}
               </div>
-              <p className="mt-3 font-extrabold">{p.nome}</p>
+              <p className="mt-1 text-lg font-extrabold">{p.nome}</p>
               <p className="text-sm text-zinc-500">{p.meta >= 1_000_000 ? "R$ 1 milhão" : `R$ ${p.meta / 1000} mil`} em pedidos pagos</p>
-              <p className={`mt-2 text-xs font-bold ${ganhou ? "text-emerald-700" : "text-zinc-400"}`}>{ganhou ? "✓ CONQUISTADA" : "BLOQUEADA"}</p>
+              {ganhou ? (
+                <p className="mt-3 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">✓ CONQUISTADA</p>
+              ) : (
+                <div className="mt-3 w-full max-w-[300px] space-y-1.5">
+                  <p className="text-xs font-bold tracking-wide text-zinc-400">🔒 BLOQUEADA</p>
+                  <div className="h-2 overflow-hidden rounded-full bg-zinc-100"><div className="h-full rounded-full bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF]" style={{ width: `${pct}%` }} /></div>
+                  <p className="text-sm font-semibold text-zinc-600">Faltam {brl(p.meta - t)}</p>
+                </div>
+              )}
             </div>
           );
         })}
