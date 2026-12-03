@@ -24,7 +24,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 function Tela({ i, t }: { i: number; t: number }) {
   const base = "absolute inset-x-0 bottom-0 top-11 flex flex-col gap-2.5 px-3.5 pb-3 transition-all duration-500";
   const cls = (k: number) => `${base} ${i === k ? "translate-y-0 opacity-100" : i > k ? "-translate-y-8 opacity-0" : "translate-y-8 opacity-0"}`;
-  const nome = "Rafa Mantos", email = "rafa@email.com";
+  const nome = "Catalogol", email = "contato@catalogol.com";
   const n1 = nome.slice(0, Math.floor(clamp(t / 0.4) * nome.length));
   const e1 = email.slice(0, Math.floor(clamp((t - 0.42) / 0.3) * email.length));
   const pronto = t > 0.85;
@@ -42,13 +42,13 @@ function Tela({ i, t }: { i: number; t: number }) {
         <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-[11px]"><span className="text-white/40">E-mail</span><p className="mt-0.5 h-4 text-sm font-semibold">{e1}<span className="animate-pulse">{t >= 0.42 && t < 0.78 ? "|" : ""}</span></p></div>
         <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-[11px]"><span className="text-white/40">Senha</span><p className="mt-0.5 h-4 text-sm tracking-widest">{t > 0.75 ? "••••••••" : ""}</p></div>
         <div className={`mt-1 rounded-xl py-3 text-center text-xs font-bold transition-all duration-500 ${pronto ? "scale-105 bg-[#16A34A]" : "bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF]"}`}>{pronto ? "✓ Loja criada!" : "Criar minha loja"}</div>
-        <p className={`mt-auto text-center text-[10px] transition-opacity ${pronto ? "text-[#00D4FF] opacity-100" : "text-white/40"}`}>catalogol.com/{pronto ? "rafamantos" : "sualoja"}</p>
+        <p className={`mt-auto text-center text-[10px] transition-opacity ${pronto ? "text-[#00D4FF] opacity-100" : "text-white/40"}`}>catalogol.com/{pronto ? "catalogol" : "sualoja"}</p>
       </div>
 
       <div className={cls(1)}>
         <div className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2.5 transition-colors duration-500" style={{ background: cor }}>
           <div className={`grid h-8 w-8 place-items-center rounded-lg bg-white text-sm transition-all duration-500 ${t > 0.08 ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}>⚽</div>
-          <p className="text-xs font-bold">Rafa Mantos</p>
+          <p className="text-xs font-bold">Catalogol</p>
         </div>
         <p className="text-[10px] text-white/50">Cor da loja</p>
         <div className="flex gap-2">{CORES.map((c, k) => (<span key={c} style={{ background: c }} className={`h-7 w-7 rounded-full transition-all duration-300 ${k === sel ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-[#0B1020]" : ""}`} />))}</div>
@@ -93,7 +93,7 @@ function Tela({ i, t }: { i: number; t: number }) {
       </div>
 
       <div className={cls(4)}>
-        <div className="mt-1 flex items-center gap-2 border-b border-white/10 pb-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#16A34A] text-xs">R</span><div><p className="text-[11px] font-semibold">Rafa Mantos</p><p className="text-[9px] text-[#16A34A]">online</p></div></div>
+        <div className="mt-1 flex items-center gap-2 border-b border-white/10 pb-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#16A34A] text-xs">C</span><div><p className="text-[11px] font-semibold">Catalogol</p><p className="text-[9px] text-[#16A34A]">online</p></div></div>
         <div className={`max-w-[88%] rounded-2xl rounded-tl-sm bg-white/10 p-2.5 text-[10.5px] leading-snug transition-all duration-500 ${t > 0.08 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Olá! Quero fazer um pedido:<br />1x Camisa Flamengo I — M<br />1x Camisa Palmeiras — G<br /><b>Total: R$ 299,80</b></div>
         <div className={`flex gap-1 pl-2 ${t > 0.4 && t < 0.55 ? "opacity-100" : "hidden"}`}>{[0, 1, 2].map((d) => (<span key={d} style={{ animation: `dots 1s ${d * 0.2}s infinite` }} className="h-1.5 w-1.5 rounded-full bg-white" />))}</div>
         <div className={`ml-auto max-w-[78%] rounded-2xl rounded-tr-sm bg-[#16A34A] p-2.5 text-[10.5px] transition-all duration-500 ${t > 0.55 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Pedido recebido! Já te passo o Pix 🙌</div>
