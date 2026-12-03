@@ -84,7 +84,7 @@ export function Passos() {
               ))}
             </ol>
           </div>
-          <div className="mx-auto w-[230px] shrink-0 md:w-[270px]">
+          <div className="mx-auto shrink-0" style={{ width: "min(270px, calc((100vh - 120px) * 9 / 17))" }}>
             <div className="relative rounded-[2.2rem] border border-white/15 bg-[#05070D] p-2 shadow-[0_0_80px_-10px_#0A5CFF]">
               <div className="aspect-[9/17]"><Tela i={i} /></div>
             </div>
