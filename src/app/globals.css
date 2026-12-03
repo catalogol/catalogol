@@ -32,6 +32,7 @@ body {
   color-scheme: light;
   min-height: 100vh;
 }
+.loja button, .loja input, .loja select, .loja textarea { font-family: inherit; }
 .sem-barra { scrollbar-width: none; }
 .sem-barra::-webkit-scrollbar { display: none; }
 @keyframes faixa { from { transform: translateX(0); } to { transform: translateX(-50%); } }

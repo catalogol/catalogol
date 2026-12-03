@@ -24,7 +24,8 @@ export default function AtualizacaoAutomatica() {
   const [ocupado, setOcupado] = useState(false);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("lojas").select("sync_ativo,sync_url,sync_escopo,sync_baseline,sync_pagina,sync_ultimo,sync_resumo").eq("id", loja.id).maybeSingle();
+    const { data, error } = await db.from("lojas").select("sync_ativo,sync_url,sync_escopo,sync_baseline,sync_pagina,sync_ultimo,sync_resumo").eq("id", loja.id).maybeSingle();
+    if (error) setMsg(`Não consegui carregar: ${error.message}`);
     if (data) {
       setE(data as Estado);
       setUrl((u) => u || (data.sync_url ?? ""));
@@ -78,7 +79,7 @@ export default function AtualizacaoAutomatica() {
     carrega();
   }
 
-  if (!e) return <p className="text-sm text-zinc-500">Carregando...</p>;
+  if (!e) return <p className="text-sm text-zinc-500">{msg || "Carregando..."}</p>;
   const quando = e.sync_ultimo ? new Date(e.sync_ultimo).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : null;
 
   return (

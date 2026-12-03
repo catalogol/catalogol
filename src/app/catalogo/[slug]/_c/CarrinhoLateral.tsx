@@ -96,7 +96,7 @@ export default function CarrinhoLateral({ slug, cor }: { slug: string; cor: stri
                     <span className="w-8 text-center text-sm font-semibold">{i.qtd}</span>
                     <button aria-label="Aumentar" className="h-9 w-9 text-lg" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: x.qtd + 1 } : x)))}>+</button>
                   </div>
-                  <button className="text-sm text-zinc-600 underline" onClick={() => grava(itens.filter((_, k) => k !== idx))}>Remover</button>
+                  <button className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-red-50 hover:text-red-600" onClick={() => grava(itens.filter((_, k) => k !== idx))}>Remover</button>
                 </div>
               </div>
             </li>
