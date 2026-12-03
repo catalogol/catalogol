@@ -19,7 +19,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   const db = supabasePublico();
   const { data: p } = await db
     .from("produtos")
-    .select("id,nome,preco,preco_antigo,descricao,tamanhos,temporada,categoria,time_nome,produto_fotos(url,ordem)")
+    .select("id,nome,preco,preco_antigo,descricao,tamanhos,temporada,categoria,time_nome,rastrear_estoque,estoque,produto_fotos(url,ordem)")
     .eq("id", id)
     .eq("loja_id", loja.id)
     .eq("ativo", true)
@@ -70,7 +70,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
             )}
           </div>
 
-          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} cor={cor} personalizacao={loja.personalizacao_ativa ? Number(loja.personalizacao_valor) : null} />
+          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} estoque={p.rastrear_estoque ? ((p.estoque ?? {}) as Record<string, number>) : null} cor={cor} personalizacao={loja.personalizacao_ativa ? Number(loja.personalizacao_valor) : null} />
 
           <details open className="group border-t border-zinc-200 pt-4">
             <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-extrabold">

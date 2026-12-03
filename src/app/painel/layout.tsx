@@ -13,6 +13,7 @@ const SUB_PRODUTOS = [
   { href: "/painel/produtos/importar", rotulo: "Importar do Yupoo" },
   { href: "/painel/produtos/valores", rotulo: "Alterar valores" },
   { href: "/painel/produtos/automatico", rotulo: "Atualização automática" },
+  { href: "/painel/produtos/estoque", rotulo: "Estoque" },
   { href: "/painel/produtos/medidas", rotulo: "Tamanhos e Medidas" },
 ];
 

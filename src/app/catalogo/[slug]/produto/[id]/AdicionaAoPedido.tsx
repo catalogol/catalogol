@@ -26,6 +26,7 @@ export default function AdicionaAoPedido({
   tamanhos,
   cor,
   personalizacao: valorPers,
+  estoque,
 }: {
   slug: string;
   produto: { id: string; nome: string; preco: number | null; foto?: string };
@@ -33,6 +34,8 @@ export default function AdicionaAoPedido({
   cor: string;
   /** null = loja não oferece personalização; número = valor adicional (0 = grátis) */
   personalizacao: number | null;
+  /** null = produto sem controle de estoque; senão, unidades por tamanho */
+  estoque?: Record<string, number> | null;
 }) {
   const [tamanho, setTamanho] = useState("");
   const [qtd, setQtd] = useState(1);
@@ -77,6 +80,14 @@ export default function AdicionaAoPedido({
     try {
       itens = JSON.parse(localStorage.getItem(chave) ?? "[]");
     } catch {}
+    if (estoque) {
+      const disp = Math.max(0, Number(estoque[tamanho] ?? 0));
+      const noCarrinho = itens.filter((i) => i.id === produto.id && i.tamanho === tamanho).reduce((s, i) => s + i.qtd, 0);
+      if (noCarrinho + qtd > disp) {
+        setAviso(disp <= 0 ? "Esse tamanho esgotou." : noCarrinho > 0 ? `Só temos ${disp} unidade(s) no tamanho ${tamanho} e você já tem ${noCarrinho} no carrinho.` : `Só temos ${disp} unidade(s) no tamanho ${tamanho}.`);
+        return;
+      }
+    }
     const existente = itens.find((i) => i.id === produto.id && i.tamanho === tamanho && i.personalizacao === personalizacao);
     if (existente) existente.qtd += qtd;
     else itens.push({ ...produto, preco: produto.preco != null && personalizacao ? produto.preco + (valorPers ?? 0) : produto.preco, tamanho, qtd, ...(personalizacao ? { personalizacao } : {}) });
@@ -99,13 +110,18 @@ export default function AdicionaAoPedido({
         <div className="flex flex-wrap gap-2">
           {tamanhos.map((t) => {
             const on = tamanho === t;
+            const esgotado = !!estoque && Number(estoque[t] ?? 0) <= 0;
             return (
-              <button key={t} onClick={() => { setTamanho(t); setAviso(""); }} className="h-12 min-w-14 rounded-xl border-2 px-4 text-sm font-semibold transition" style={on ? { borderColor: cor, background: cor, color: "#fff" } : { borderColor: "#e4e4e7" }}>
+              <button key={t} disabled={esgotado} title={esgotado ? "Esgotado" : undefined} onClick={() => { setTamanho(t); setAviso(""); }} className={`h-12 min-w-14 rounded-xl border-2 px-4 text-sm font-semibold transition ${esgotado ? "cursor-not-allowed text-zinc-300 line-through" : ""}`} style={on && !esgotado ? { borderColor: cor, background: cor, color: "#fff" } : { borderColor: "#e4e4e7" }}>
                 {t}
               </button>
             );
           })}
         </div>
+        {estoque && tamanho && Number(estoque[tamanho] ?? 0) > 0 && Number(estoque[tamanho]) <= 3 && (
+          <p className="mt-2 text-sm font-bold text-amber-600">Últimas {Number(estoque[tamanho])} unidade(s) neste tamanho!</p>
+        )}
+        {estoque && tamanhos.every((t) => Number(estoque[t] ?? 0) <= 0) && <p className="mt-2 text-sm font-bold text-red-600">Produto esgotado no momento.</p>}
         {prov && (
           <div className="mt-3 space-y-3 rounded-xl bg-zinc-100 p-4">
             <p className="text-sm text-zinc-600">Preencha peso (e altura) pra ver a sugestão</p>

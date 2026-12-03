@@ -170,6 +170,8 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
     const cliente = { nome: d.nome.trim(), whatsapp: d.whatsapp, email: d.email.trim() || null, cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim() || null, bairro: d.bairro.trim() || null, cidade: d.cidade.trim(), uf: d.uf.trim().toUpperCase(), obs: d.obs.trim() || null };
     const registro = (async () => {
       let { error } = await sb.from("pedidos").insert({ ...base, ...extras, cliente_nome: cliente.nome, cliente });
+      const sem = (error?.message ?? "").match(/ESTOQUE\|([^|]*)\|([^|]*)\|(\d+)/);
+      if (sem) throw new Error(`Acabou o estoque de ${sem[1]}${sem[2] ? ` no tamanho ${sem[2]}` : ""}${Number(sem[3]) > 0 ? ` (restam ${sem[3]})` : ""}. Volte ao carrinho e ajuste o pedido.`);
       if (error) {
         console.error("Falha ao registrar pedido:", error);
         if (pagar) return false;
@@ -187,13 +189,18 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
         try { localStorage.removeItem(chave); } catch {}
         window.location.href = `/catalogo/${slug}/pagamento?pedido=${pedidoId}`;
       } catch (err) {
-        setErroSistema(err instanceof Error ? err.message : "Falha ao abrir o pagamento.");
+        const m = err instanceof Error ? err.message : "Falha ao abrir o pagamento.";
+        if (m.startsWith("Acabou o estoque")) setErro(m); else setErroSistema(m);
         setPagando(false);
       }
       return;
     }
     // Dá um instante para o pedido ser registrado e o lojista ser avisado; segue para o WhatsApp de qualquer forma.
-    await Promise.race([registro, new Promise((r) => setTimeout(r, 4000))]);
+    try {
+      await Promise.race([registro, new Promise((r) => setTimeout(r, 4000))]);
+    } catch (err) {
+      return setErro(err instanceof Error ? err.message : "Não consegui registrar o pedido.");
+    }
     window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
   }
 
