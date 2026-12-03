@@ -25,6 +25,7 @@ export default function Importar() {
   const [temMais, setTemMais] = useState(false);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [precos, setPrecos] = useState<Record<string, string>>({});
+  const [semValor, setSemValor] = useState(false);
   const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
   const [log, setLog] = useState<string[]>([]);
@@ -119,7 +120,7 @@ export default function Importar() {
         const a = fila[i++];
         if (!a) return;
         const preco = Number((precos[a.previa.categoria] ?? "").replace(",", "."));
-        const { ok, dados } = await chama("/api/importar/produto", { lojaId, albumUrl: a.url, capa: a.capa, preco: preco > 0 ? preco : null });
+        const { ok, dados } = await chama("/api/importar/produto", { lojaId, albumUrl: a.url, capa: a.capa, preco: !semValor && preco > 0 ? preco : null });
         if (ok) {
           feitos++;
           setTodos((t) => t && t.map((y) => (y.id === a.id ? { ...y, jaImportado: true } : y)));
@@ -156,7 +157,7 @@ export default function Importar() {
         lojaId,
         albumUrl: a.url,
         capa: a.capa,
-        preco: preco > 0 ? preco : null,
+        preco: !semValor && preco > 0 ? preco : null,
       });
       feitos++;
       setLog((l) => [`${ok ? "✓" : "✗"} ${a.previa.nome}${ok ? (dados.capaAchada === false ? " (atenção: capa não encontrada, confira a foto da frente)" : "") : ": " + dados.erro}`, ...l].slice(0, 200));
@@ -218,14 +219,18 @@ export default function Importar() {
           <p className="text-sm text-zinc-900">
             Vou importar <b>{todos.filter((a) => !a.jaImportado && entra(a)).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={semValor} onChange={(e) => setSemValor(e.target.checked)} />
+            Importar sem valor (o catálogo mostra “Consulte”)
+          </label>
+          {!semValor && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {categorias.map((c) => (
               <label key={c} className="text-sm">
                 {c} <span className="text-xs text-zinc-500">({todos.filter((a) => a.previa.categoria === c && !a.jaImportado && entra(a)).length})</span>
                 <input inputMode="decimal" value={precos[c] ?? ""} onChange={(e) => setPrecos({ ...precos, [c]: e.target.value })} placeholder="0,00" className="mt-1 w-full rounded border bg-white p-2" />
               </label>
             ))}
-          </div>
+          </div>}
           <button onClick={importaTodos} className="p-btn-primario rounded-xl px-5 py-3 font-semibold">
             Importar {todos.filter((a) => !a.jaImportado && entra(a)).length} produtos agora
           </button>
@@ -235,8 +240,12 @@ export default function Importar() {
       {albuns.length > 0 && (
         <>
           <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm">
-            <h2 className="mb-2 font-semibold">Preço de venda por categoria (R$)</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <h2 className="mb-2 font-semibold">Valor dos produtos</h2>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={semValor} onChange={(e) => setSemValor(e.target.checked)} />
+              Importar sem valor (o catálogo mostra “Consulte”)
+            </label>
+            {!semValor && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {categorias.map((c) => (
                 <label key={c} className="text-sm">
                   {c}
@@ -249,7 +258,7 @@ export default function Importar() {
                   />
                 </label>
               ))}
-            </div>
+            </div>}
           </section>
 
           <div className="flex flex-wrap items-center gap-3">

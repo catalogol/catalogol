@@ -9,8 +9,8 @@ import { useLoja } from "../../LojaContext";
 import { btn, btnPreto, campo, card, Titulo } from "../../ui";
 
 type Foto = { id: string; url: string; ordem: number };
-type Form = { nome: string; time_nome: string; temporada: string; modelo: string; categoria: string; tamanhos: string; preco: string; preco_antigo: string; descricao: string; ativo: boolean };
-const VAZIO: Form = { nome: "", time_nome: "", temporada: "", modelo: "", categoria: "", tamanhos: "", preco: "", preco_antigo: "", descricao: "", ativo: true };
+type Form = { nome: string; time_nome: string; temporada: string; modelo: string; categoria: string; tamanhos: string; preco: string; preco_antigo: string; descricao: string; ativo: boolean; sem_valor: boolean };
+const VAZIO: Form = { nome: "", time_nome: "", temporada: "", modelo: "", categoria: "", tamanhos: "", preco: "", preco_antigo: "", descricao: "", ativo: true, sem_valor: false };
 const CATEGORIAS = ["Torcedor", "Jogador", "Feminino", "Infantil", "Retrô", "Treino", "Agasalho", "Seleções"];
 
 export default function EditaProduto({ params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +32,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
     const { data } = await db.from("produtos").select("nome,time_nome,temporada,modelo,categoria,tamanhos,preco,preco_antigo,descricao,ativo,produto_fotos(id,url,ordem)").eq("id", id).eq("loja_id", loja.id).maybeSingle();
     if (!data) return setExiste(false);
     const d = data as unknown as Record<string, string | number | boolean | null | Foto[]>;
-    setF({ nome: String(d.nome ?? ""), time_nome: String(d.time_nome ?? ""), temporada: String(d.temporada ?? ""), modelo: String(d.modelo ?? ""), categoria: String(d.categoria ?? ""), tamanhos: String(d.tamanhos ?? ""), preco: d.preco == null ? "" : String(d.preco).replace(".", ","), preco_antigo: d.preco_antigo == null ? "" : String(d.preco_antigo).replace(".", ","), descricao: String(d.descricao ?? ""), ativo: !!d.ativo });
+    setF({ nome: String(d.nome ?? ""), time_nome: String(d.time_nome ?? ""), temporada: String(d.temporada ?? ""), modelo: String(d.modelo ?? ""), categoria: String(d.categoria ?? ""), tamanhos: String(d.tamanhos ?? ""), preco: d.preco == null ? "" : String(d.preco).replace(".", ","), preco_antigo: d.preco_antigo == null ? "" : String(d.preco_antigo).replace(".", ","), descricao: String(d.descricao ?? ""), ativo: !!d.ativo, sem_valor: d.preco == null });
     setFotos(([...(d.produto_fotos as Foto[])]).sort((a, b) => a.ordem - b.ordem));
     setExiste(true);
   }, [db, id, loja.id, novo]);
@@ -45,9 +45,9 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
 
   async function salva(e: React.FormEvent) {
     e.preventDefault();
-    const preco = f.preco.trim() === "" ? null : Number(f.preco.replace(",", "."));
+    const preco = f.sem_valor || f.preco.trim() === "" ? null : Number(f.preco.replace(",", "."));
     if (preco != null && !(preco >= 0)) return setMsg("Preço inválido.");
-    const antigo = f.preco_antigo.trim() === "" ? null : Number(f.preco_antigo.replace(",", "."));
+    const antigo = f.sem_valor || f.preco_antigo.trim() === "" ? null : Number(f.preco_antigo.replace(",", "."));
     if (antigo != null && !(antigo >= 0)) return setMsg("Preço antigo inválido.");
     const campos = { nome: f.nome.trim(), time_nome: f.time_nome.trim() || null, temporada: f.temporada.trim() || null, modelo: f.modelo.trim() || null, categoria: f.categoria.trim() || null, tamanhos: f.tamanhos.trim() || null, preco, preco_antigo: antigo, descricao: f.descricao.trim() || null, ativo: f.ativo };
     setOcupado(true);
@@ -194,13 +194,27 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
 
         <div className="space-y-5">
           <section className={`${card} space-y-3`}>
-            <label className="block text-sm font-medium">Preço de venda (R$)
-              <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco} onChange={(e) => set("preco", e.target.value)} placeholder="129,90" />
-            </label>
-            <label className="block text-sm font-medium">Preço “de” (riscado, opcional)
-              <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco_antigo} onChange={(e) => set("preco_antigo", e.target.value)} placeholder="199,90" />
-            </label>
-            <p className="text-xs text-zinc-500">Sem preço, o catálogo mostra “Consulte”. Com preço “de” maior que o preço de venda, aparece o selo de desconto.</p>
+            <p className="text-sm font-medium">Valor do produto</p>
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
+              {([[false, "Com valor", "mostra o preço"], [true, "Sem valor", "mostra “Consulte”"]] as const).map(([v, t, d]) => (
+                <button key={t} type="button" onClick={() => set("sem_valor", v)} className={`rounded-lg px-2 py-2 text-left transition ${f.sem_valor === v ? "bg-white shadow-sm" : "text-zinc-500"}`}>
+                  <span className="block">{t}</span><span className="block text-[10px] font-normal opacity-70">{d}</span>
+                </button>
+              ))}
+            </div>
+            {f.sem_valor ? (
+              <p className="text-xs text-zinc-500">O catálogo mostra “Consulte” no lugar do preço e o cliente fecha o valor com você pelo WhatsApp. Esse produto não entra no pagamento online.</p>
+            ) : (
+              <>
+                <label className="block text-sm font-medium">Preço de venda (R$)
+                  <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco} onChange={(e) => set("preco", e.target.value)} placeholder="129,90" />
+                </label>
+                <label className="block text-sm font-medium">Preço “de” (riscado, opcional)
+                  <input className={`${campo} mt-1`} inputMode="decimal" value={f.preco_antigo} onChange={(e) => set("preco_antigo", e.target.value)} placeholder="199,90" />
+                </label>
+                <p className="text-xs text-zinc-500">Com preço “de” maior que o preço de venda, aparece o selo de desconto.</p>
+              </>
+            )}
           </section>
           <section className={card}>
             <label className="flex items-center gap-2 text-sm font-medium">
