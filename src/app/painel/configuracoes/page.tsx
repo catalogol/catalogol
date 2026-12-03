@@ -1,7 +1,7 @@
 "use client";
 import { useMsg } from "../Aviso";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { soDigitos } from "@/lib/format";
 import { useLoja } from "../LojaContext";
@@ -13,6 +13,31 @@ export default function Configuracoes() {
   const [msg, setMsg] = useMsg();
   const [nome, setNome] = useState(loja.nome);
   const [whats, setWhats] = useState(loja.whatsapp ?? "");
+  const [mp, setMp] = useState<boolean | null>(null);
+  const [mpOcupado, setMpOcupado] = useState(false);
+
+  useEffect(() => {
+    db.from("lojas").select("pagamentos_ativo").eq("id", loja.id).maybeSingle().then(({ data }: { data: { pagamentos_ativo?: boolean } | null }) => setMp(Boolean(data?.pagamentos_ativo)));
+    const r = new URLSearchParams(window.location.search).get("mp");
+    if (r === "ok") setMsg("Mercado Pago conectado! Seus clientes já podem pagar por Pix ou cartão.");
+    if (r === "erro") setMsg("Não consegui conectar o Mercado Pago. Tente de novo.");
+  }, [db, loja.id, setMsg]);
+
+  async function chamaMp(rota: "conectar" | "desconectar") {
+    setMpOcupado(true);
+    try {
+      const { data: sessao } = await db.auth.getSession();
+      const r = await fetch(`/api/mp/${rota}`, { method: "POST", headers: { Authorization: `Bearer ${sessao.session!.access_token}` } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.erro ?? "Falha ao falar com o Mercado Pago.");
+      if (rota === "conectar") return void (window.location.href = d.url);
+      setMp(false);
+      setMsg("Mercado Pago desconectado.");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Falha.");
+    }
+    setMpOcupado(false);
+  }
 
   async function salva(e: React.FormEvent) {
     e.preventDefault();
@@ -50,6 +75,19 @@ export default function Configuracoes() {
         </div>
         <p className="text-xs text-zinc-500">Logo, cores, banners e avisos ficam em <Link href="/painel/aparencia" className="underline">Aparência</Link>.</p>
       </form>
+
+      <section className={`${card} space-y-3 text-sm`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Receber pagamentos online</h2>
+          {mp !== null && <Selo cor={mp ? "verde" : "cinza"}>{mp ? "Conectado" : "Desconectado"}</Selo>}
+        </div>
+        <p className="text-zinc-500">Conecte a sua conta do Mercado Pago e seus clientes passam a poder pagar por <b>Pix</b> ou <b>cartão de crédito</b> direto no catálogo. O dinheiro cai na sua conta do Mercado Pago, não passa pelo Catalogol, e o pedido é marcado como <b>Pago</b> automaticamente.</p>
+        {mp ? (
+          <button type="button" disabled={mpOcupado} onClick={() => confirm("Desconectar o Mercado Pago? Os clientes deixam de ver o botão de pagar agora.") && chamaMp("desconectar")} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50">Desconectar</button>
+        ) : (
+          <button type="button" disabled={mpOcupado || mp === null} onClick={() => chamaMp("conectar")} className={btnPreto}>{mpOcupado ? "Abrindo..." : "Conectar Mercado Pago"}</button>
+        )}
+      </section>
 
       <section className={`${card} space-y-2 text-sm`}>
         <h2 className="font-semibold">Plano</h2>

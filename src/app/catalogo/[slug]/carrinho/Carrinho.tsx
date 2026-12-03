@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { brl, whatsappInternacional } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
@@ -19,7 +19,9 @@ const mascaraTel = (v: string) => {
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 };
 
-export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string }) {
+export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagamentos }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string; pagamentos: boolean }) {
+  const modo = useRef<"whatsapp" | "pagar">("whatsapp");
+  const [pagando, setPagando] = useState(false);
   const chave = `catalogol:pedido:${slug}`;
   const chaveDados = `catalogol:cliente:${slug}`;
   const [itens, setItens] = useState<ItemPedido[]>([]);
@@ -63,6 +65,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    const pagar = modo.current === "pagar" && pagamentos && !temPrecoFaltando && total > 0;
     if (!whatsapp) return;
     if (d.nome.trim().length < 3) return setErro("Informe seu nome completo.");
     if (d.whatsapp.replace(/\D/g, "").length < 10) return setErro("Informe um WhatsApp com DDD.");
@@ -103,12 +106,28 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
       let { error } = await sb.from("pedidos").insert({ ...base, cliente_nome: cliente.nome, cliente });
       if (error) {
         console.error("Falha ao registrar pedido:", error);
-        // Banco sem as colunas novas: registra o essencial (com os dados do cliente dentro dos itens não é possível; guarda só o básico).
+        if (pagar) return false;
         ({ error } = await sb.from("pedidos").insert(base));
         if (error) return console.error("Falha ao registrar pedido (básico):", error);
       }
       await fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "pedido", id: pedidoId }), keepalive: true }).catch(() => {});
+      return true;
     })();
+    if (pagar) {
+      setPagando(true);
+      try {
+        if ((await registro) === false) throw new Error("Não consegui registrar o pedido. Tente de novo.");
+        const r = await fetch("/api/mp/pagar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedido_id: pedidoId }) });
+        const dados = await r.json().catch(() => ({}));
+        if (!r.ok || !dados.url) throw new Error(dados.erro ?? "Não consegui abrir o pagamento.");
+        try { localStorage.removeItem(chave); } catch {}
+        window.location.href = dados.url;
+      } catch (err) {
+        setErro(err instanceof Error ? err.message : "Falha ao abrir o pagamento.");
+        setPagando(false);
+      }
+      return;
+    }
     // Dá um instante para o pedido ser registrado e o lojista ser avisado; segue para o WhatsApp de qualquer forma.
     await Promise.race([registro, new Promise((r) => setTimeout(r, 4000))]);
     window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
@@ -230,7 +249,15 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
           </div>
           {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
           {whatsapp ? (
-            <button className="w-full rounded-xl bg-[#25d366] py-4 text-sm font-extrabold uppercase tracking-widest text-white">Enviar pedido pelo WhatsApp</button>
+            <div className="space-y-3">
+            {pagamentos && !temPrecoFaltando && total > 0 && (
+              <button onClick={() => { modo.current = "pagar"; }} disabled={pagando} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: cor }}>
+                {pagando ? "Abrindo pagamento..." : "Pagar agora (Pix ou cartão)"}
+              </button>
+            )}
+            <button onClick={() => { modo.current = "whatsapp"; }} disabled={pagando} className={`w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest disabled:opacity-60 ${pagamentos && !temPrecoFaltando && total > 0 ? "border border-[#25d366] text-[#128c4a]" : "bg-[#25d366] text-white"}`}>{pagamentos && !temPrecoFaltando && total > 0 ? "Combinar pelo WhatsApp" : "Enviar pedido pelo WhatsApp"}</button>
+            {pagamentos && !temPrecoFaltando && total > 0 && <p className="text-center text-xs text-zinc-500">O pagamento online cobra só os produtos. O frete é combinado com a loja.</p>}
+            </div>
           ) : (
             <p className="text-sm text-red-600">Esta loja ainda não configurou o WhatsApp.</p>
           )}

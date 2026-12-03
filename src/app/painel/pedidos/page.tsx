@@ -7,7 +7,7 @@ import { btn, card, Selo, Titulo } from "../ui";
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_status?: string | null; pagamento_meio?: string | null; pago_em?: string | null };
 
 const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
 const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
@@ -22,7 +22,9 @@ export default function Pedidos() {
   const [carregou, setCarregou] = useState(false);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("pedidos").select("id,numero,itens,total,status,cliente_nome,cliente,criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    const base = "id,numero,itens,total,status,cliente_nome,cliente,criado_em";
+    let { data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    if (!data) ({ data } = await db.from("pedidos").select(base).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     setLista((data as Pedido[]) ?? []);
     setCarregou(true);
   }, [db, loja.id]);
@@ -34,6 +36,20 @@ export default function Pedidos() {
   async function muda(id: string, status: Pedido["status"]) {
     setLista((l) => l.map((p) => (p.id === id ? { ...p, status } : p)));
     await db.from("pedidos").update({ status }).eq("id", id);
+  }
+  const [linkMsg, setLinkMsg] = useState("");
+  async function gerarLink(p: Pedido) {
+    const sugestao = (p.total ?? 0).toFixed(2).replace(".", ",");
+    const v = prompt("Valor a cobrar em R$ (some o frete, se quiser):", sugestao);
+    if (v == null) return;
+    const valor = Number(v.replace(/\./g, "").replace(",", "."));
+    if (!(valor > 0)) return setLinkMsg("Valor inválido.");
+    setLinkMsg("Gerando link...");
+    const { data: sessao } = await db.auth.getSession();
+    const r = await fetch("/api/mp/pagar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessao.session!.access_token}` }, body: JSON.stringify({ pedido_id: p.id, valor }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.url) return setLinkMsg(d.erro ?? "Não consegui gerar o link.");
+    try { await navigator.clipboard.writeText(d.url); setLinkMsg("Link de pagamento copiado! Cole na conversa com o cliente."); } catch { setLinkMsg(d.url); }
   }
   async function apaga(id: string) {
     if (!confirm("Apagar este pedido do histórico?")) return;
@@ -53,6 +69,7 @@ export default function Pedidos() {
           </button>
         ))}
       </div>
+      {linkMsg && <p className="mb-3 rounded-xl border border-zinc-200 bg-white p-3 text-sm break-all">{linkMsg}</p>}
       <div className={`${card} !p-0 overflow-hidden`}>
         {carregou && mostrados.length === 0 && (
           <p className="p-6 text-sm text-zinc-500">
@@ -93,7 +110,15 @@ export default function Pedidos() {
                       {p.cliente.obs && <p className="text-zinc-500">Obs.: {p.cliente.obs}</p>}
                     </div>
                   )}
+                  {p.pagamento_status && (
+                    <p className="text-[13px]">
+                      <b>Pagamento:</b> {p.pagamento_status === "approved" ? "aprovado" : p.pagamento_status === "pending" || p.pagamento_status === "in_process" ? "aguardando" : "não concluído"}
+                      {p.pagamento_meio ? ` · ${p.pagamento_meio === "credit_card" ? "cartão de crédito" : p.pagamento_meio === "bank_transfer" ? "Pix" : p.pagamento_meio}` : ""}
+                      {p.pago_em ? ` · ${new Date(p.pago_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
+                    {p.pagamento_status !== "approved" && <button className={btn} onClick={() => gerarLink(p)}>Gerar link de pagamento</button>}
                     {ORDEM.filter((st) => st !== p.status).map((st) => <button key={st} className={btn} onClick={() => muda(p.id, st)}>{ACAO[st]}</button>)}
                     <button className={`${btn} text-red-700`} onClick={() => apaga(p.id)}>Apagar</button>
                   </div>
