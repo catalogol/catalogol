@@ -188,6 +188,19 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
         </div>
 
         <div className={aba === "cartao" ? "mt-5" : "hidden"}>
+          <div className="relative mx-auto mb-5 aspect-[1.586/1] w-full max-w-[19rem] overflow-hidden rounded-2xl p-5 text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${cor}, #0b0b12 135%)` }}>
+            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute -bottom-16 -left-8 h-44 w-44 rounded-full bg-white/5" />
+            <div className="relative flex items-start justify-between">
+              <span className="h-8 w-11 rounded-md bg-gradient-to-br from-amber-200 to-amber-500/90" />
+              <span className="max-w-[55%] truncate text-right text-xs font-bold uppercase tracking-widest opacity-90">{lojaNome}</span>
+            </div>
+            <p className="relative mt-6 font-mono text-lg tracking-[0.18em] opacity-95">•••• •••• •••• ••••</p>
+            <div className="relative mt-4 flex items-end justify-between text-[10px] uppercase tracking-widest opacity-80">
+              <span>Nome do titular</span>
+              <span>MM/AA</span>
+            </div>
+          </div>
           {!cartaoPronto && !erro && <p className="py-10 text-center text-sm text-zinc-500">Carregando o formulário seguro...</p>}
           <div id="brick-cartao" />
         </div>
