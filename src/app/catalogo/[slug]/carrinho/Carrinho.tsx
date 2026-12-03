@@ -91,21 +91,26 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lo
 
     // Registra o pedido (com os dados do cliente) para o lojista; não bloqueia o WhatsApp se falhar.
     const pedidoId = crypto.randomUUID();
-    const registro = supabaseBrowser()
-      .from("pedidos")
-      .insert({
-        id: pedidoId,
-        loja_id: lojaId,
-        itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })),
-        total: temPrecoFaltando ? null : total,
-        cliente_nome: d.nome.trim(),
-        cliente: { nome: d.nome.trim(), whatsapp: d.whatsapp, email: d.email.trim() || null, cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim() || null, bairro: d.bairro.trim() || null, cidade: d.cidade.trim(), uf: d.uf.trim().toUpperCase(), obs: d.obs.trim() || null },
-      })
-      .then(({ error }: { error: unknown }) => {
-        if (!error) return fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "pedido", id: pedidoId }), keepalive: true }).catch(() => {});
-      });
+    const sb = supabaseBrowser();
+    const base = {
+      id: pedidoId,
+      loja_id: lojaId,
+      itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })),
+      total: temPrecoFaltando ? null : total,
+    };
+    const cliente = { nome: d.nome.trim(), whatsapp: d.whatsapp, email: d.email.trim() || null, cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim() || null, bairro: d.bairro.trim() || null, cidade: d.cidade.trim(), uf: d.uf.trim().toUpperCase(), obs: d.obs.trim() || null };
+    const registro = (async () => {
+      let { error } = await sb.from("pedidos").insert({ ...base, cliente_nome: cliente.nome, cliente });
+      if (error) {
+        console.error("Falha ao registrar pedido:", error);
+        // Banco sem as colunas novas: registra o essencial (com os dados do cliente dentro dos itens não é possível; guarda só o básico).
+        ({ error } = await sb.from("pedidos").insert(base));
+        if (error) return console.error("Falha ao registrar pedido (básico):", error);
+      }
+      await fetch("/api/notifica", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "pedido", id: pedidoId }), keepalive: true }).catch(() => {});
+    })();
     // Dá um instante para o pedido ser registrado e o lojista ser avisado; segue para o WhatsApp de qualquer forma.
-    await Promise.race([registro, new Promise((r) => setTimeout(r, 2500))]);
+    await Promise.race([registro, new Promise((r) => setTimeout(r, 4000))]);
     window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
   }
 

@@ -6,10 +6,13 @@ import { btn, card, Selo, Titulo } from "../ui";
 
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: "novo" | "atendido" | "cancelado"; cliente_nome: string | null; cliente: Cliente | null; criado_em: string };
+type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string };
 
-const COR = { novo: "amarelo", atendido: "verde", cancelado: "cinza" } as const;
-const ROTULO = { novo: "Novo", atendido: "Atendido", cancelado: "Cancelado" } as const;
+const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
+const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
+const ORDEM: Status[] = ["novo", "negociacao", "pago", "atendido", "perdido", "cancelado"];
+const ACAO: Record<Status, string> = { novo: "Voltar para novo", negociacao: "Em negociação", pago: "Marcar como pago", atendido: "Concluir pedido", perdido: "Venda perdida", cancelado: "Cancelar" };
 
 export default function Pedidos() {
   const { loja, db } = useLoja();
@@ -44,7 +47,7 @@ export default function Pedidos() {
     <div>
       <Titulo>Pedidos</Titulo>
       <div className="mb-3 flex flex-wrap gap-2">
-        {(["todos", "novo", "atendido", "cancelado"] as const).map((f) => (
+        {(["todos", ...ORDEM] as const).map((f) => (
           <button key={f} onClick={() => setFiltro(f)} className={`rounded-full border px-3 py-1 text-sm ${filtro === f ? "border-transparent p-btn-primario" : "border-zinc-300 bg-white"}`}>
             {f === "todos" ? "Todos" : ROTULO[f]} ({f === "todos" ? lista.length : lista.filter((p) => p.status === f).length})
           </button>
@@ -91,9 +94,7 @@ export default function Pedidos() {
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    {p.status !== "atendido" && <button className={btn} onClick={() => muda(p.id, "atendido")}>Marcar como atendido</button>}
-                    {p.status !== "cancelado" && <button className={btn} onClick={() => muda(p.id, "cancelado")}>Cancelar</button>}
-                    {p.status !== "novo" && <button className={btn} onClick={() => muda(p.id, "novo")}>Voltar para novo</button>}
+                    {ORDEM.filter((st) => st !== p.status).map((st) => <button key={st} className={btn} onClick={() => muda(p.id, st)}>{ACAO[st]}</button>)}
                     <button className={`${btn} text-red-700`} onClick={() => apaga(p.id)}>Apagar</button>
                   </div>
                 </div>
