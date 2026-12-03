@@ -117,11 +117,8 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
       setPagando(true);
       try {
         if ((await registro) === false) throw new Error("Não consegui registrar o pedido. Tente de novo.");
-        const r = await fetch("/api/mp/pagar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedido_id: pedidoId }) });
-        const dados = await r.json().catch(() => ({}));
-        if (!r.ok || !dados.url) throw new Error(dados.erro ?? "Não consegui abrir o pagamento.");
         try { localStorage.removeItem(chave); } catch {}
-        window.location.href = dados.url;
+        window.location.href = `/catalogo/${slug}/pagamento?pedido=${pedidoId}`;
       } catch (err) {
         setErro(err instanceof Error ? err.message : "Falha ao abrir o pagamento.");
         setPagando(false);

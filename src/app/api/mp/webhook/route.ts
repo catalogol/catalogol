@@ -1,5 +1,5 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
-import { buscaOrdem, ordemPaga, tokenDaLoja } from "@/lib/mercadopago";
+import { aplicaPagamento, buscaOrdem, buscaPagamento, ordemPaga, tokenDaLoja } from "@/lib/mercadopago";
 
 export const maxDuration = 20;
 
@@ -13,6 +13,19 @@ export async function POST(request: Request) {
   const tipo = corpo?.type ?? url.searchParams.get("type");
   const ordemId = String(corpo?.data?.id ?? url.searchParams.get("data.id") ?? "");
   const vendedor = String(corpo?.user_id ?? "");
+
+  // Pagamento feito dentro do catálogo (checkout transparente): a loja vem na própria URL de aviso.
+  if (tipo === "payment") {
+    const lojaId = url.searchParams.get("loja") ?? "";
+    const pagId = String(corpo?.data?.id ?? url.searchParams.get("data.id") ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(lojaId) || !/^\d+$/.test(pagId)) return new Response("ok");
+    const tk = await tokenDaLoja(lojaId);
+    const pg = tk ? await buscaPagamento(tk, pagId) : null;
+    if (!pg?.external_reference) return new Response("ok");
+    const { data: pd } = await clienteAdmin().from("pedidos").select("id,status,pagamento_status").eq("id", pg.external_reference).eq("loja_id", lojaId).maybeSingle();
+    if (pd) await aplicaPagamento(pd, pg);
+    return new Response("ok");
+  }
   if (tipo !== "order" || !/^ORD[0-9A-Z]+$/i.test(ordemId) || !/^\d+$/.test(vendedor)) return new Response("ok");
 
   const db = clienteAdmin();
@@ -31,6 +44,8 @@ export async function POST(request: Request) {
     pagamento_id: ordem.id,
     pagamento_status: paga ? "approved" : ordem.status,
     pagamento_meio: pg?.payment_method?.type ?? null,
+    pagamento_bandeira: (pg?.payment_method as { id?: string } | undefined)?.id ?? null,
+    pagamento_parcelas: (pg as { installments?: number } | undefined)?.installments ?? null,
     ...(paga && ped.pagamento_status !== "approved"
       ? { valor_pago: Number(ordem.total_paid_amount ?? pg?.paid_amount ?? 0) || null, pago_em: new Date().toISOString(), ...(["novo", "negociacao"].includes(ped.status) ? { status: "pago" } : {}) }
       : {}),

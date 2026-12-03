@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       loja_id: lojaId,
       access_token: t.access_token,
       refresh_token: t.refresh_token ?? null,
+      public_key: t.public_key ?? null,
       mp_user_id: t.user_id != null ? String(t.user_id) : null,
       expira_em: t.expires_in ? new Date(Date.now() + t.expires_in * 1000).toISOString() : null,
       atualizado_em: new Date().toISOString(),

@@ -7,12 +7,51 @@ import { btn, card, Selo, Titulo } from "../ui";
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_status?: string | null; pagamento_meio?: string | null; pago_em?: string | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null };
 
 const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
 const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
 const ORDEM: Status[] = ["novo", "negociacao", "pago", "atendido", "perdido", "cancelado"];
 const ACAO: Record<Status, string> = { novo: "Voltar para novo", negociacao: "Em negociação", pago: "Marcar como pago", atendido: "Concluir pedido", perdido: "Venda perdida", cancelado: "Cancelar" };
+
+const DETALHE: Record<string, string> = {
+  pending_review_manual: "Em análise manual pelo Mercado Pago",
+  pending_contingency: "Processando, aguardando confirmação do banco",
+  pending_waiting_transfer: "Aguardando o cliente pagar o Pix",
+  pending_waiting_payment: "Aguardando o cliente pagar",
+  expired: "O tempo para pagar acabou",
+  cc_rejected_insufficient_amount: "Saldo ou limite insuficiente",
+  cc_rejected_bad_filled_security_code: "Código de segurança incorreto",
+  cc_rejected_bad_filled_date: "Data de validade incorreta",
+  cc_rejected_bad_filled_other: "Dados do cartão incorretos",
+  cc_rejected_call_for_authorize: "O banco pediu autorização",
+  cc_rejected_card_disabled: "Cartão desabilitado",
+  cc_rejected_high_risk: "Recusado por segurança",
+  cc_rejected_other_reason: "Recusado pelo banco emissor",
+};
+
+/** Situação do pagamento em palavras simples + cor do selo. */
+function situacao(p: Pedido): { rotulo: string; cor: "verde" | "amarelo" | "vermelho" | "cinza" | "azul" } {
+  const st = p.pagamento_status;
+  const pix = p.pagamento_meio === "bank_transfer" || p.pagamento_bandeira === "pix";
+  if (!st) return { rotulo: "Sem pagamento online", cor: "cinza" };
+  if (st === "approved") return { rotulo: "Pagamento aprovado", cor: "verde" };
+  if (st === "in_process" || st === "authorized" || st === "in_mediation") return { rotulo: "Em análise", cor: "amarelo" };
+  if (st === "pending") return { rotulo: pix ? "Aguardando Pix" : "Aguardando pagamento", cor: "amarelo" };
+  if (st === "rejected") return { rotulo: "Recusado", cor: "vermelho" };
+  if (st === "cancelled" || st === "canceled" || st === "expired") return { rotulo: "Expirado/cancelado", cor: "cinza" };
+  if (st === "refunded" || st === "charged_back") return { rotulo: st === "refunded" ? "Reembolsado" : "Estornado", cor: "vermelho" };
+  return { rotulo: "Aguardando pagamento", cor: "amarelo" };
+}
+function forma(p: Pedido) {
+  if (p.pagamento_meio === "bank_transfer" || p.pagamento_bandeira === "pix") return "Pix";
+  if (p.pagamento_meio === "credit_card") {
+    const par = p.pagamento_parcelas && p.pagamento_parcelas > 1 ? `${p.pagamento_parcelas}x` : "à vista";
+    return `Cartão de crédito${p.pagamento_bandeira ? ` ${p.pagamento_bandeira.toUpperCase()}` : ""} · ${par}`;
+  }
+  return p.pagamento_meio ?? null;
+}
+const dh = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default function Pedidos() {
   const { loja, db } = useLoja();
@@ -23,7 +62,8 @@ export default function Pedidos() {
 
   const carrega = useCallback(async () => {
     const base = "id,numero,itens,total,status,cliente_nome,cliente,criado_em";
-    let { data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,valor_pago,valor_liquido,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    if (!data) ({ data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     if (!data) ({ data } = await db.from("pedidos").select(base).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     setLista((data as Pedido[]) ?? []);
     setCarregou(true);
@@ -85,6 +125,10 @@ export default function Pedidos() {
                   {p.cliente_nome || "Cliente"}
                   <span className="block text-xs text-zinc-400">{new Date(p.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {p.itens.reduce((s, i) => s + i.qtd, 0)} item(ns)</span>
                 </span>
+                <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+                  <Selo cor={situacao(p).cor}>{situacao(p).rotulo}</Selo>
+                  {forma(p) && <Selo cor="cinza">{p.pagamento_meio === "credit_card" ? "Cartão" : forma(p)}</Selo>}
+                </span>
                 <Selo cor={COR[p.status]}>{ROTULO[p.status]}</Selo>
                 <span className="w-24 text-right font-semibold">{brl(p.total)}</span>
               </button>
@@ -110,13 +154,25 @@ export default function Pedidos() {
                       {p.cliente.obs && <p className="text-zinc-500">Obs.: {p.cliente.obs}</p>}
                     </div>
                   )}
-                  {p.pagamento_status && (
-                    <p className="text-[13px]">
-                      <b>Pagamento:</b> {p.pagamento_status === "approved" ? "aprovado" : p.pagamento_status === "pending" || p.pagamento_status === "in_process" ? "aguardando" : "não concluído"}
-                      {p.pagamento_meio ? ` · ${p.pagamento_meio === "credit_card" ? "cartão de crédito" : p.pagamento_meio === "bank_transfer" ? "Pix" : p.pagamento_meio}` : ""}
-                      {p.pago_em ? ` · ${new Date(p.pago_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}
-                    </p>
-                  )}
+                  <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <span className="font-bold">Pagamento</span>
+                      <Selo cor={situacao(p).cor}>{situacao(p).rotulo}</Selo>
+                    </div>
+                    {p.pagamento_status ? (
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                        {forma(p) && (<><dt className="text-zinc-500">Forma</dt><dd className="font-semibold">{forma(p)}</dd></>)}
+                        <dt className="text-zinc-500">Valor cobrado</dt><dd className="font-semibold">{brl(p.total)}</dd>
+                        {p.valor_pago != null && (<><dt className="text-zinc-500">Valor pago</dt><dd className="font-semibold text-emerald-700">{brl(p.valor_pago)}</dd></>)}
+                        {p.valor_liquido != null && (<><dt className="text-zinc-500">Você recebe</dt><dd className="font-semibold">{brl(p.valor_liquido)}{p.valor_pago != null && p.valor_pago > p.valor_liquido ? <span className="font-normal text-zinc-400"> (taxa {brl(p.valor_pago - p.valor_liquido)})</span> : null}</dd></>)}
+                        {p.pago_em && (<><dt className="text-zinc-500">Pago em</dt><dd>{dh(p.pago_em)}</dd></>)}
+                        {p.pagamento_detalhe && DETALHE[p.pagamento_detalhe] && p.pagamento_status !== "approved" && (<><dt className="text-zinc-500">Motivo</dt><dd>{DETALHE[p.pagamento_detalhe]}</dd></>)}
+                        {p.pagamento_id && (<><dt className="text-zinc-500">ID Mercado Pago</dt><dd className="break-all font-mono text-xs text-zinc-500">{p.pagamento_id}</dd></>)}
+                      </dl>
+                    ) : (
+                      <p className="text-zinc-500">O cliente ainda não pagou pelo site. Se combinaram pelo WhatsApp, marque como pago abaixo ou gere um link de pagamento.</p>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {p.pagamento_status !== "approved" && <button className={btn} onClick={() => gerarLink(p)}>Gerar link de pagamento</button>}
                     {ORDEM.filter((st) => st !== p.status).map((st) => <button key={st} className={btn} onClick={() => muda(p.id, st)}>{ACAO[st]}</button>)}

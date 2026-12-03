@@ -116,3 +116,85 @@ export async function buscaOrdem(token: string, id: string): Promise<OrdemMp | n
 
 /** Pago de verdade: a ordem foi processada ou algum pagamento dela foi processado. */
 export const ordemPaga = (o: OrdemMp) => o.status === "processed" || (o.transactions?.payments ?? []).some((p) => p.status === "processed");
+
+/** Chave pública da loja (usada no navegador para tokenizar o cartão). Se ainda não foi guardada, pega ao renovar o token. */
+export async function chavePublica(lojaId: string): Promise<string | null> {
+  const db = clienteAdmin();
+  const { data } = await db.from("lojas_mp").select("public_key,refresh_token").eq("loja_id", lojaId).maybeSingle();
+  if (!data) return null;
+  if (data.public_key) return data.public_key;
+  if (!data.refresh_token) return null;
+  try {
+    const { id, segredo } = configMp();
+    const r = await fetch(`${API}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ client_id: id, client_secret: segredo, grant_type: "refresh_token", refresh_token: data.refresh_token }),
+    });
+    const d: Tokens = await r.json();
+    if (!r.ok || !d.access_token) return null;
+    await db.from("lojas_mp").update({
+      access_token: d.access_token,
+      refresh_token: d.refresh_token ?? data.refresh_token,
+      public_key: d.public_key ?? null,
+      expira_em: d.expires_in ? new Date(Date.now() + d.expires_in * 1000).toISOString() : null,
+      atualizado_em: new Date().toISOString(),
+    }).eq("loja_id", lojaId);
+    return d.public_key ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export type PagamentoMp = {
+  id: number | string;
+  status: string;
+  status_detail?: string;
+  payment_type_id?: string;
+  payment_method_id?: string;
+  installments?: number;
+  transaction_amount?: number;
+  date_approved?: string | null;
+  date_of_expiration?: string | null;
+  external_reference?: string;
+  transaction_details?: { net_received_amount?: number };
+  point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string } };
+};
+
+export async function criaPagamento(token: string, corpo: Record<string, unknown>): Promise<PagamentoMp> {
+  const r = await fetch(`${API}/v1/payments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify(corpo),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.id == null) throw new Error(d.message ?? d.cause?.[0]?.description ?? "O Mercado Pago não aceitou o pagamento.");
+  return d as PagamentoMp;
+}
+
+export async function buscaPagamento(token: string, id: string | number): Promise<PagamentoMp | null> {
+  const r = await fetch(`${API}/v1/payments/${encodeURIComponent(String(id))}`, { headers: { Authorization: `Bearer ${token}` } });
+  return r.ok ? ((await r.json()) as PagamentoMp) : null;
+}
+
+/** Grava no pedido tudo o que o Mercado Pago informou. Quando aprova pela primeira vez, marca o pedido como Pago. */
+export async function aplicaPagamento(pedido: { id: string; status: string; pagamento_status?: string | null }, pg: PagamentoMp) {
+  const aprovado = pg.status === "approved";
+  const primeiraVez = aprovado && pedido.pagamento_status !== "approved";
+  await clienteAdmin().from("pedidos").update({
+    pagamento_id: String(pg.id),
+    pagamento_status: pg.status,
+    pagamento_meio: pg.payment_type_id ?? null,
+    pagamento_bandeira: pg.payment_method_id ?? null,
+    pagamento_parcelas: pg.installments ?? null,
+    pagamento_detalhe: pg.status_detail ?? null,
+    ...(primeiraVez
+      ? {
+          valor_pago: pg.transaction_amount ?? null,
+          valor_liquido: pg.transaction_details?.net_received_amount ?? null,
+          pago_em: pg.date_approved ?? new Date().toISOString(),
+          ...(["novo", "negociacao"].includes(pedido.status) ? { status: "pago" } : {}),
+        }
+      : {}),
+  }).eq("id", pedido.id);
+}

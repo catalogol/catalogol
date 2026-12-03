@@ -9,7 +9,7 @@ export const useAviso = () => useContext(AvisoCtx);
 
 function tipoDe(texto: string): Tipo {
   if (/(\.\.\.|…)\s*$|^(salvando|enviando|excluindo|lendo|importando|checando)/i.test(texto)) return "carregando";
-  if (/salvo|atualizad|pronto|enviad|encontrei|ligada|desligada|exclu[ií]d|reajustad|importad|publicad|aplicad|conclu[ií]d/i.test(texto) && !/n[aã]o|falha|erro|inv[aá]lid/i.test(texto)) return "ok";
+  if (/salvo|atualizad|pronto|enviad|encontrei|ligada|desligada|exclu[ií]d|reajustad|importad|publicad|aplicad|conclu[ií]d|conectad|copiad|gerad|aprovad|conta criada/i.test(texto) && !/n[aã]o|falha|erro|inv[aá]lid/i.test(texto)) return "ok";
   return "erro";
 }
 
@@ -44,7 +44,7 @@ export function AvisoProvider({ children }: { children: React.ReactNode }) {
         <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-3 md:top-4 md:justify-end md:px-6" role="status" aria-live="polite">
           <div
             key={item.id}
-            className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl border bg-white/95 px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur-md transition duration-200 ${saindo ? "-translate-y-2 opacity-0" : item.tipo === "carregando" ? "" : "p-entra"} ${item.tipo === "erro" ? "border-red-200" : "border-zinc-200"}`}
+            className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl border bg-white/95 px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur-md transition duration-200 ${saindo ? "-translate-y-2 opacity-0" : item.tipo === "carregando" ? "" : "p-entra"} ${item.tipo === "erro" ? "border-red-200" : item.tipo === "ok" ? "border-emerald-200 bg-emerald-50/95 shadow-emerald-900/10" : "border-zinc-200"}`}
           >
             <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${item.tipo === "ok" ? "bg-emerald-500" : item.tipo === "erro" ? "bg-red-500" : "bg-[#0A5CFF]"}`}>
               {item.tipo === "ok" && (
@@ -53,7 +53,7 @@ export function AvisoProvider({ children }: { children: React.ReactNode }) {
               {item.tipo === "erro" && <span className="text-xs font-extrabold">!</span>}
               {item.tipo === "carregando" && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
             </span>
-            <span className={`min-w-0 break-words pt-0.5 ${item.tipo === "erro" ? "text-red-700" : "text-zinc-800"}`}>{item.texto}</span>
+            <span className={`min-w-0 break-words pt-0.5 ${item.tipo === "erro" ? "text-red-700" : item.tipo === "ok" ? "text-emerald-800" : "text-zinc-800"}`}>{item.texto}</span>
             {item.tipo !== "carregando" && (
               <button onClick={() => setSaindo(true)} aria-label="Fechar" className="-mr-1 ml-1 text-zinc-400 hover:text-zinc-700">×</button>
             )}
