@@ -24,6 +24,19 @@ function Interruptor({ ligado, onChange, rotulo }: { ligado: boolean; onChange: 
   );
 }
 
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <section className="rounded-2xl border border-zinc-200/80 bg-white shadow-sm">
+      <button type="button" onClick={() => setAberta(!aberta)} aria-expanded={aberta} className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-5">
+        <h2 className="text-base font-bold">{titulo}</h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 text-zinc-400 transition-transform ${aberta ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {aberta && <div className="space-y-4 border-t border-zinc-100 p-4 sm:p-5">{children}</div>}
+    </section>
+  );
+}
+
 export default function Aparencia() {
   const router = useRouter();
   const db = supabaseBrowser();
@@ -134,8 +147,7 @@ export default function Aparencia() {
         <p className="mt-1 text-sm text-zinc-500">Logo, cores, banners e textos da sua loja.</p>
       </div>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Logotipo</h2>
+      <Secao titulo="Logotipo">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded bg-white p-2">
             {e.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.logo_url} alt="Logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-zinc-500">Sem logo</span>}
@@ -146,10 +158,9 @@ export default function Aparencia() {
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Cores</h2>
+      <Secao titulo="Cores">
         <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <label>Cor principal (botões, preços, destaques)
             <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
@@ -182,10 +193,9 @@ export default function Aparencia() {
           </div>
           <p className="text-xs text-zinc-500">Os textos e ícones do cabeçalho ficam claros ou escuros sozinhos, conforme a cor escolhida. Se sua logo é escura, use o fundo claro; se é clara, use o preto.</p>
         </div>
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Barra rotativa no topo</h2>
+      <Secao titulo="Barra rotativa no topo">
         <p className="text-xs text-zinc-500">Frases que passam uma de cada vez, uma depois da outra (ex.: “Parcele em até 3x sem juros”, “Frete grátis acima de R$ 299”). Deixe vazio para esconder a barra.</p>
         {frases.map((f, i) => (
           <div key={i} className="flex gap-2">
@@ -200,15 +210,14 @@ export default function Aparencia() {
           </div>
         ))}
         <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar frase</button>
-      </section>
+      </Secao>
 
 
       {semMigracao && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Para editar feedbacks, ligas e categorias, falta rodar a migração <b>migracao-vitrine.sql</b> no Supabase. Enquanto isso, essas opções ficam desativadas.</p>
       )}
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Ligas (campeonatos)</h2>
+      <Secao titulo="Ligas (campeonatos)">
         <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Desligue a seção toda ou escolha só as ligas que quer mostrar.</p>
         <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
@@ -222,10 +231,9 @@ export default function Aparencia() {
             );
           })}
         </div>
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Categorias</h2>
+      <Secao titulo="Categorias">
         <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas.</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
         {categorias.length === 0 ? (
@@ -250,10 +258,9 @@ export default function Aparencia() {
             </div>
           </>
         )}
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Feedbacks de clientes</h2>
+      <Secao titulo="Feedbacks de clientes">
         <p className="text-xs text-zinc-500">“Quem já comprou e recebeu”: fotos e comentários que passam sozinhos na página inicial. Troque pelos da sua loja (use só feedbacks reais). Se apagar todos, a seção fica escondida.</p>
         <Interruptor ligado={e.vitrine.depoimentos.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, depoimentos: { visivel: v } } })} rotulo={e.vitrine.depoimentos.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`space-y-3 ${e.vitrine.depoimentos.visivel ? "" : "pointer-events-none opacity-40"}`}>
@@ -287,10 +294,9 @@ export default function Aparencia() {
             <button type="button" onClick={() => setE({ ...e, depoimentos: DEPOIMENTOS_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar exemplos</button>
           </div>
         </div>
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Como o cliente recebe</h2>
+      <Secao titulo="Como o cliente recebe">
         <p className="text-xs text-zinc-500">Marque o(s) tipo(s) de envio que a sua loja trabalha. Só os marcados aparecem na página inicial, na seção “Como você recebe”. Se não marcar nenhum, a seção fica escondida. Você pode editar o texto de cada um.</p>
         {TIPOS_RECEBE.map((t) => {
           const item = e.recebe.find((r) => r.tipo === t.tipo);
@@ -316,10 +322,9 @@ export default function Aparencia() {
             </div>
           );
         })}
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Perguntas frequentes</h2>
+      <Secao titulo="Perguntas frequentes">
         <p className="text-xs text-zinc-500">Aparecem no final da página inicial. Troque as respostas pelas da sua loja (prazo, pagamento, troca...). Se apagar todas, a seção fica escondida.</p>
         {e.faq.map((q, i) => (
           <div key={i} className="space-y-2 rounded-lg border border-zinc-200 p-3">
@@ -336,10 +341,9 @@ export default function Aparencia() {
           <button type="button" onClick={() => setE({ ...e, faq: [...e.faq, { p: "", r: "" }] })} className="rounded border border-zinc-300 px-3 py-2 text-sm font-semibold">+ Adicionar pergunta</button>
           <button type="button" onClick={() => setE({ ...e, faq: FAQ_PADRAO })} className="rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-600">Usar perguntas sugeridas</button>
         </div>
-      </section>
+      </Secao>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold">Banners</h2>
+      <Secao titulo="Banners">
         <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           {([
             ["contido", "Pequeno", "Dentro da largura do site, com cantos arredondados."],
@@ -418,7 +422,7 @@ export default function Aparencia() {
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("banner", ev.target.files?.[0]); ev.target.value = ""; }} />
         </label>
         <p className="text-xs text-zinc-500">Topo: todos os banners marcados aqui viram um carrossel. Meio: cada banner é espalhado entre as fileiras da home. Final: aparecem antes das perguntas frequentes.</p>
-      </section>
+      </Secao>
 
       <button onClick={salva} disabled={ocupado || salvando} className="p-btn-primario flex w-full items-center justify-center gap-2 rounded-2xl p-4 text-base font-bold disabled:opacity-60">
         {salvando && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
