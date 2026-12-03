@@ -5,82 +5,220 @@ import { brl, whatsappInternacional } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";
 
-export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null }) {
+type Dados = { nome: string; whatsapp: string; email: string; cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string; obs: string };
+const VAZIO: Dados = { nome: "", whatsapp: "", email: "", cep: "", rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", obs: "" };
+
+const campo = "w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-[15px] outline-none focus:border-zinc-900";
+const rotulo = "mb-1 block text-xs font-bold uppercase tracking-wide text-zinc-500";
+
+const mascaraCep = (v: string) => v.replace(/\D/g, "").slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
+const mascaraTel = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+};
+
+export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string }) {
   const chave = `catalogol:pedido:${slug}`;
+  const chaveDados = `catalogol:cliente:${slug}`;
   const [itens, setItens] = useState<ItemPedido[]>([]);
-  const [nome, setNome] = useState("");
+  const [etapa, setEtapa] = useState<1 | 2>(1);
+  const [d, setD] = useState<Dados>(VAZIO);
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [erro, setErro] = useState("");
 
   useEffect(() => {
     try {
       setItens(JSON.parse(localStorage.getItem(chave) ?? "[]"));
+      const salvo = JSON.parse(localStorage.getItem(chaveDados) ?? "null");
+      if (salvo) setD({ ...VAZIO, ...salvo, obs: "" });
     } catch {}
-  }, [chave]);
+  }, [chave, chaveDados]);
 
   function grava(novos: ItemPedido[]) {
     setItens(novos);
     try {
       localStorage.setItem(chave, JSON.stringify(novos));
+      window.dispatchEvent(new Event("catalogol:pedido"));
     } catch {}
+  }
+  const set = (k: keyof Dados, v: string) => setD((x) => ({ ...x, [k]: v }));
+
+  async function buscaCep(valor: string) {
+    const cep = valor.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    setBuscandoCep(true);
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const j = await r.json();
+      if (!j.erro) setD((x) => ({ ...x, rua: j.logradouro || x.rua, bairro: j.bairro || x.bairro, cidade: j.localidade || x.cidade, uf: j.uf || x.uf }));
+    } catch {}
+    setBuscandoCep(false);
   }
 
   const total = itens.reduce((s, i) => s + (i.preco ?? 0) * i.qtd, 0);
   const temPrecoFaltando = itens.some((i) => i.preco == null);
+  const qtd = itens.reduce((s, i) => s + i.qtd, 0);
 
-  const linhas = itens.map((i) => `• ${i.qtd}x ${i.nome} (${i.tamanho})${i.personalizacao ? ` [${i.personalizacao}]` : ""}${i.preco != null ? ` - ${brl(i.preco * i.qtd)}` : ""}`);
-  const texto = [
-    `Olá! Quero fazer um pedido na ${nomeLoja}:`,
-    "",
-    ...linhas,
-    "",
-    ...(total > 0 && !temPrecoFaltando ? [`Total: ${brl(total)}`] : []),
-    ...(nome.trim() ? [`Nome: ${nome.trim()}`] : []),
-  ].join("\n");
-  // Registra o pedido para o lojista acompanhar no painel (não bloqueia o WhatsApp se falhar).
-  function registra() {
-    if (itens.length === 0) return;
+  function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!whatsapp) return;
+    if (d.nome.trim().length < 3) return setErro("Informe seu nome completo.");
+    if (d.whatsapp.replace(/\D/g, "").length < 10) return setErro("Informe um WhatsApp com DDD.");
+    if (d.cep.replace(/\D/g, "").length !== 8 || !d.rua.trim() || !d.numero.trim() || !d.cidade.trim() || !d.uf.trim()) return setErro("Preencha o endereço de entrega completo (CEP, rua, número, cidade e UF).");
+    setErro("");
+    try {
+      localStorage.setItem(chaveDados, JSON.stringify({ ...d, obs: "" }));
+    } catch {}
+    const endereco = `${d.rua.trim()}, ${d.numero.trim()}${d.complemento.trim() ? ` - ${d.complemento.trim()}` : ""}\n${d.bairro.trim() ? `${d.bairro.trim()} - ` : ""}${d.cidade.trim()}/${d.uf.trim().toUpperCase()} - CEP ${d.cep}`;
+    const linhas = itens.map((i) => `• ${i.qtd}x ${i.nome} (${i.tamanho})${i.personalizacao ? ` [${i.personalizacao}]` : ""}${i.preco != null ? ` - ${brl(i.preco * i.qtd)}` : ""}`);
+    const texto = [
+      `Olá! Quero fazer um pedido na ${nomeLoja}:`,
+      "",
+      ...linhas,
+      "",
+      ...(total > 0 && !temPrecoFaltando ? [`Total dos produtos: ${brl(total)} (frete a calcular)`, ""] : []),
+      "*Meus dados*",
+      `Nome: ${d.nome.trim()}`,
+      `WhatsApp: ${d.whatsapp}`,
+      ...(d.email.trim() ? [`E-mail: ${d.email.trim()}`] : []),
+      "",
+      "*Endereço de entrega*",
+      endereco,
+      ...(d.obs.trim() ? ["", `Obs.: ${d.obs.trim()}`] : []),
+    ].join("\n");
+
+    // Registra o pedido (com os dados do cliente) para o lojista; não bloqueia o WhatsApp se falhar.
     supabaseBrowser()
       .from("pedidos")
-      .insert({ loja_id: lojaId, itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })), total: temPrecoFaltando ? null : total, cliente_nome: nome.trim() || null })
+      .insert({
+        loja_id: lojaId,
+        itens: itens.map((i) => ({ nome: i.nome, tamanho: i.tamanho, qtd: i.qtd, preco: i.preco })),
+        total: temPrecoFaltando ? null : total,
+        cliente_nome: d.nome.trim(),
+        cliente: { nome: d.nome.trim(), whatsapp: d.whatsapp, email: d.email.trim() || null, cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim() || null, bairro: d.bairro.trim() || null, cidade: d.cidade.trim(), uf: d.uf.trim().toUpperCase(), obs: d.obs.trim() || null },
+      })
       .then(() => {});
+    window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
   }
-  const link = whatsapp ? `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}` : null;
+
+  const passo = (n: number, t: string) => (
+    <span className={`flex items-center gap-2 text-sm font-bold ${etapa === n ? "" : "text-zinc-400"}`}>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs text-white" style={{ background: etapa >= n ? cor : "#a1a1aa" }}>{n}</span>
+      {t}
+    </span>
+  );
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 p-4">
+    <main className="mx-auto max-w-xl space-y-5 px-4 py-6">
       <Link href={`/catalogo/${slug}`} className="text-sm underline">← Continuar escolhendo</Link>
-      <h1 className="text-xl font-bold">Meu pedido</h1>
-      {itens.length === 0 && <p className="text-zinc-500">Seu pedido está vazio.</p>}
-      <ul className="divide-y rounded border">
-        {itens.map((i, idx) => (
-          <li key={i.id + i.tamanho + (i.personalizacao ?? "")} className="flex items-center gap-3 p-3 text-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {i.foto && <img src={i.foto} alt="" className="h-14 w-14 rounded object-cover" />}
-            <div className="flex-1">
-              <p>{i.nome}</p>
-              <p className="text-zinc-500">Tamanho {i.tamanho} · {brl(i.preco)}</p>
-              {i.personalizacao && <p className="text-xs text-zinc-500">{i.personalizacao}</p>}
-            </div>
-            <div className="flex items-center gap-2">
-              <button className="rounded border px-2" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: Math.max(1, x.qtd - 1) } : x)))}>−</button>
-              {i.qtd}
-              <button className="rounded border px-2" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: x.qtd + 1 } : x)))}>+</button>
-              <button className="ml-2 text-xs underline" onClick={() => grava(itens.filter((_, k) => k !== idx))}>Remover</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {itens.length > 0 && (
+      <div className="flex items-center gap-4">
+        {passo(1, "Meu pedido")}
+        <span className="h-px flex-1 bg-zinc-200" />
+        {passo(2, "Seus dados")}
+      </div>
+
+      {itens.length === 0 && <p className="rounded-2xl border border-zinc-200 p-8 text-center text-zinc-500">Seu pedido está vazio.</p>}
+
+      {itens.length > 0 && etapa === 1 && (
         <>
-          {!temPrecoFaltando && <p className="text-right text-lg font-bold">Total: {brl(total)}</p>}
-          <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome (opcional)" className="w-full rounded border p-3" />
-          {link ? (
-            <a href={link} onClick={registra} target="_blank" rel="noreferrer" className="block rounded bg-green-600 p-3 text-center font-semibold text-white">
-              Enviar pedido pelo WhatsApp
-            </a>
+          <ul className="divide-y rounded-2xl border border-zinc-200">
+            {itens.map((i, idx) => (
+              <li key={i.id + i.tamanho + (i.personalizacao ?? "")} className="flex items-center gap-3 p-3 text-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {i.foto && <img src={i.foto} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium leading-snug">{i.nome}</p>
+                  <p className="text-zinc-500">Tamanho {i.tamanho} · {brl(i.preco)}</p>
+                  {i.personalizacao && <p className="text-xs text-zinc-500">{i.personalizacao}</p>}
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <div className="flex items-center gap-2">
+                    <button className="h-7 w-7 rounded-lg border" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: Math.max(1, x.qtd - 1) } : x)))}>−</button>
+                    {i.qtd}
+                    <button className="h-7 w-7 rounded-lg border" onClick={() => grava(itens.map((x, k) => (k === idx ? { ...x, qtd: x.qtd + 1 } : x)))}>+</button>
+                  </div>
+                  <button className="text-xs underline" onClick={() => grava(itens.filter((_, k) => k !== idx))}>Remover</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!temPrecoFaltando && (
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-zinc-500">{qtd} {qtd === 1 ? "item" : "itens"} · frete calculado no atendimento</span>
+              <span className="text-xl font-extrabold">{brl(total)}</span>
+            </div>
+          )}
+          <button onClick={() => setEtapa(2)} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white" style={{ background: cor }}>
+            Continuar
+          </button>
+        </>
+      )}
+
+      {itens.length > 0 && etapa === 2 && (
+        <form onSubmit={enviar} className="space-y-4">
+          <p className="text-sm text-zinc-600">Preencha seus dados para a loja calcular o frete e confirmar o pedido. Depois você segue para o WhatsApp.</p>
+          <div>
+            <label className={rotulo}>Nome completo *</label>
+            <input className={campo} value={d.nome} onChange={(e) => set("nome", e.target.value)} autoComplete="name" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={rotulo}>WhatsApp *</label>
+              <input className={campo} inputMode="tel" placeholder="(21) 99999-9999" value={d.whatsapp} onChange={(e) => set("whatsapp", mascaraTel(e.target.value))} autoComplete="tel" />
+            </div>
+            <div>
+              <label className={rotulo}>E-mail (opcional)</label>
+              <input className={campo} type="email" value={d.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />
+            </div>
+          </div>
+          <div>
+            <label className={rotulo}>CEP * {buscandoCep && <span className="normal-case text-zinc-400">buscando...</span>}</label>
+            <input className={campo} inputMode="numeric" placeholder="00000-000" value={d.cep} onChange={(e) => { const v = mascaraCep(e.target.value); set("cep", v); buscaCep(v); }} autoComplete="postal-code" />
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-2">
+              <label className={rotulo}>Rua *</label>
+              <input className={campo} value={d.rua} onChange={(e) => set("rua", e.target.value)} autoComplete="address-line1" />
+            </div>
+            <div>
+              <label className={rotulo}>Número *</label>
+              <input className={campo} value={d.numero} onChange={(e) => set("numero", e.target.value)} />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={rotulo}>Complemento</label>
+              <input className={campo} value={d.complemento} onChange={(e) => set("complemento", e.target.value)} />
+            </div>
+            <div>
+              <label className={rotulo}>Bairro</label>
+              <input className={campo} value={d.bairro} onChange={(e) => set("bairro", e.target.value)} />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-2">
+              <label className={rotulo}>Cidade *</label>
+              <input className={campo} value={d.cidade} onChange={(e) => set("cidade", e.target.value)} />
+            </div>
+            <div>
+              <label className={rotulo}>UF *</label>
+              <input className={campo} maxLength={2} value={d.uf} onChange={(e) => set("uf", e.target.value.toUpperCase())} />
+            </div>
+          </div>
+          <div>
+            <label className={rotulo}>Observações (opcional)</label>
+            <textarea className={campo} rows={2} value={d.obs} onChange={(e) => set("obs", e.target.value)} />
+          </div>
+          {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+          {whatsapp ? (
+            <button className="w-full rounded-xl bg-[#25d366] py-4 text-sm font-extrabold uppercase tracking-widest text-white">Enviar pedido pelo WhatsApp</button>
           ) : (
             <p className="text-sm text-red-600">Esta loja ainda não configurou o WhatsApp.</p>
           )}
-        </>
+          <button type="button" onClick={() => setEtapa(1)} className="w-full text-sm underline">← Voltar ao pedido</button>
+        </form>
       )}
     </main>
   );

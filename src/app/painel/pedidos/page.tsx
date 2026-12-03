@@ -5,7 +5,8 @@ import { useLoja } from "../LojaContext";
 import { btn, card, Selo, Titulo } from "../ui";
 
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null };
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: "novo" | "atendido" | "cancelado"; cliente_nome: string | null; criado_em: string };
+type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: "novo" | "atendido" | "cancelado"; cliente_nome: string | null; cliente: Cliente | null; criado_em: string };
 
 const COR = { novo: "amarelo", atendido: "verde", cancelado: "cinza" } as const;
 const ROTULO = { novo: "Novo", atendido: "Atendido", cancelado: "Cancelado" } as const;
@@ -18,7 +19,7 @@ export default function Pedidos() {
   const [carregou, setCarregou] = useState(false);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("pedidos").select("id,numero,itens,total,status,cliente_nome,criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    const { data } = await db.from("pedidos").select("id,numero,itens,total,status,cliente_nome,cliente,criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
     setLista((data as Pedido[]) ?? []);
     setCarregou(true);
   }, [db, loja.id]);
@@ -77,6 +78,18 @@ export default function Pedidos() {
                       </li>
                     ))}
                   </ul>
+                  {p.cliente && (
+                    <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px] leading-relaxed">
+                      <p className="font-bold">{p.cliente.nome}</p>
+                      <p>
+                        WhatsApp:{" "}
+                        <a className="font-semibold text-[#0a5cff]" href={`https://wa.me/55${p.cliente.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">{p.cliente.whatsapp}</a>
+                        {p.cliente.email && <> · {p.cliente.email}</>}
+                      </p>
+                      <p>{p.cliente.rua}, {p.cliente.numero}{p.cliente.complemento ? ` - ${p.cliente.complemento}` : ""} · {p.cliente.bairro ? `${p.cliente.bairro} · ` : ""}{p.cliente.cidade}/{p.cliente.uf} · CEP {p.cliente.cep}</p>
+                      {p.cliente.obs && <p className="text-zinc-500">Obs.: {p.cliente.obs}</p>}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {p.status !== "atendido" && <button className={btn} onClick={() => muda(p.id, "atendido")}>Marcar como atendido</button>}
                     {p.status !== "cancelado" && <button className={btn} onClick={() => muda(p.id, "cancelado")}>Cancelar</button>}

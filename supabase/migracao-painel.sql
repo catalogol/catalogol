@@ -23,3 +23,4 @@ alter table public.produtos add column if not exists descricao text;
 -- Personalização (nome/número): desligada por padrão; o lojista liga e define o valor.
 alter table public.lojas add column if not exists personalizacao_ativa boolean not null default false;
 alter table public.lojas add column if not exists personalizacao_valor numeric(10,2) not null default 0;
+alter table public.pedidos add column if not exists cliente jsonb; -- dados de entrega do cliente (checkout)
