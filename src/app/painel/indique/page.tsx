@@ -4,10 +4,7 @@ import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
 
-type Rank = { posicao: number; loja: string; indicacoes: number; voce: boolean };
 type Minha = { loja: string; status: "cadastrado" | "assinou"; criado_em: string; recompensado_em: string | null };
-const MEDALHA = ["🥇", "🥈", "🥉"];
-const mesAtual = new Date().toLocaleDateString("pt-BR", { month: "long" });
 
 export default function Indique() {
   const { loja, db } = useLoja();
@@ -15,9 +12,6 @@ export default function Indique() {
   const [temCpf, setTemCpf] = useState<boolean | null>(null);
   const [cpf, setCpf] = useState("");
   const [minhas, setMinhas] = useState<Minha[]>([]);
-  const [periodo, setPeriodo] = useState<"mes" | "geral">("mes");
-  const [rank, setRank] = useState<Rank[]>([]);
-  const [premios, setPremios] = useState<Record<number, string>>({});
   const [copiado, setCopiado] = useState(false);
   const [origem, setOrigem] = useState("");
 
@@ -27,14 +21,8 @@ export default function Indique() {
     setTemCpf(Boolean((l as { cpf_hash?: string } | null)?.cpf_hash));
     const { data: m } = await db.rpc("minhas_indicacoes");
     setMinhas((m as Minha[]) ?? []);
-    const { data: p } = await db.from("indique_premios").select("posicao,titulo");
-    setPremios(Object.fromEntries(((p as { posicao: number; titulo: string }[]) ?? []).map((x) => [x.posicao, x.titulo])));
   }, [db, loja.id]);
   useEffect(() => { carrega(); }, [carrega]);
-  useEffect(() => {
-    db.rpc("ranking_indicacoes", { p_periodo: periodo }).then(({ data }: { data: Rank[] | null }) => setRank(data ?? []));
-  }, [db, periodo]);
-
   async function confirmaCpf(e: React.FormEvent) {
     e.preventDefault();
     const { data: s } = await db.auth.getSession();
@@ -100,37 +88,9 @@ export default function Indique() {
         </section>
       )}
 
-      <section className={`${card} space-y-4 text-sm`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Ranking de indicações</h2>
-          <div className="grid grid-cols-2 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
-            {([["mes", `Mês de ${mesAtual}`], ["geral", "Geral"]] as const).map(([k, r]) => (
-              <button key={k} onClick={() => setPeriodo(k)} className={`rounded-lg px-3 py-1.5 capitalize transition ${periodo === k ? "bg-white shadow-sm" : "text-zinc-500"}`}>{r}</button>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="rounded-xl border border-zinc-200 p-3">
-              <div className="text-lg">{MEDALHA[n - 1]} <span className="text-xs font-bold text-zinc-500">{n}º lugar</span></div>
-              <div className="mt-1 font-semibold">{premios[n] ?? "Premiação a anunciar"}</div>
-            </div>
-          ))}
-        </div>
-        {rank.length === 0 ? (
-          <p className="text-zinc-500">Ainda ninguém pontuou {periodo === "mes" ? "neste mês" : "no ranking"}. Seja o primeiro!</p>
-        ) : (
-          <ol className="divide-y divide-zinc-100">
-            {rank.map((r) => (
-              <li key={r.posicao} className={`flex items-center gap-3 py-2.5 ${r.voce ? "rounded-lg bg-sky-50 px-2 font-bold" : ""}`}>
-                <span className="w-8 text-center text-base">{MEDALHA[r.posicao - 1] ?? `${r.posicao}º`}</span>
-                <span className="flex-1">{r.loja}{r.voce && <span className="ml-2 text-xs font-semibold text-[#0a5cff]">(você)</span>}</span>
-                <span className="font-semibold">{r.indicacoes} {r.indicacoes === 1 ? "indicação" : "indicações"}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="text-xs text-zinc-400">Conta como indicação o lojista que criou a conta pelo seu link e assinou. O ranking do mês zera todo dia 1.</p>
+      <section className={`${card} space-y-2 text-sm`}>
+        <div className="flex items-center gap-2"><h2 className="font-semibold">Ranking de indicações</h2><Selo cor="azul">EM BREVE</Selo></div>
+        <p className="text-zinc-500">Em breve você vai poder ver quem mais indica e concorrer a premiações. As suas indicações já estão sendo contadas desde agora.</p>
       </section>
       {msg && <span className="sr-only">{msg}</span>}
     </div>
