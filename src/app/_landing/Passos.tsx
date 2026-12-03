@@ -1,17 +1,28 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { PhoneFrame } from "./PhoneFrame";
 
 const PASSOS = [
   { n: "01", t: "Você cria a conta.", d: "Cadastro em 1 minuto. Sua loja já nasce no ar, com um link só seu.", chip: "Painel do lojista" },
   { n: "02", t: "Põe a sua cara.", d: "Logo, cor e banners no painel. Ligas, escudos e categorias já estão lá.", chip: "Sua marca" },
   { n: "03", t: "Monta o catálogo.", d: "Escolha as camisas e defina os preços. A loja se organiza sozinha.", chip: "Catálogo" },
-  { n: "04", t: "E o pedido chega.", d: "Mande o link. O cliente escolhe e o pedido chega pronto no seu WhatsApp.", chip: "No celular do cliente" },
+  { n: "04", t: "Manda o link.", d: "No status, na bio, nos grupos. catalogol.com/sualoja", chip: "No Instagram" },
+  { n: "05", t: "O pedido chega.", d: "O cliente escolhe e o pedido chega pronto no seu WhatsApp.", chip: "No celular do cliente" },
+  { n: "06", t: "E a venda avisa.", d: "Cada venda vira uma notificação no seu celular, na hora.", chip: "No seu celular" },
+];
+const FOTOS = [
+  ["liverpool", "Liverpool I 24/25", "R$ 149,90"],
+  ["real-madrid", "Real Madrid Retrô", "R$ 159,90"],
+  ["palmeiras", "Palmeiras Retrô", "R$ 149,90"],
+  ["argentina", "Argentina Feminina", "R$ 139,90"],
+  ["liverpool-visitante", "Liverpool II 24/25", "R$ 149,90"],
+  ["liverpool-terceira", "Liverpool III 24/25", "R$ 149,90"],
 ];
 const CORES = ["#0A5CFF", "#16A34A", "#F59E0B", "#E11D48"];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 function Tela({ i, t }: { i: number; t: number }) {
-  const base = "absolute inset-x-0 bottom-0 top-9 flex flex-col gap-2.5 px-3.5 pb-3 transition-all duration-500";
+  const base = "absolute inset-x-0 bottom-0 top-11 flex flex-col gap-2.5 px-3.5 pb-3 transition-all duration-500";
   const cls = (k: number) => `${base} ${i === k ? "translate-y-0 opacity-100" : i > k ? "-translate-y-8 opacity-0" : "translate-y-8 opacity-0"}`;
   const nome = "Rafa Mantos", email = "rafa@email.com";
   const n1 = nome.slice(0, Math.floor(clamp(t / 0.4) * nome.length));
@@ -19,10 +30,11 @@ function Tela({ i, t }: { i: number; t: number }) {
   const pronto = t > 0.85;
   const sel = Math.min(3, Math.floor(t * 4));
   const cor = CORES[sel];
-  const cards = ["flamengo", "corinthians", "palmeiras", "sao-paulo", "santos", "gremio"];
+  const link = "catalogol.com/sualoja";
+  const linkTxt = link.slice(0, Math.floor(clamp((t - 0.12) / 0.5) * link.length));
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[1.7rem] bg-[#0B1020] text-white">
-      <div className="absolute inset-x-0 top-0 z-10 flex h-9 items-center justify-between px-5 text-[10px] font-semibold"><span>9:41</span><span className="h-4 w-14 rounded-full bg-black" /><span>●●●</span></div>
+    <div className="relative h-full w-full overflow-hidden bg-[#0B1020] text-white">
+      <div className="absolute inset-x-0 top-0 z-10 flex h-11 items-end pb-1 items-center justify-between px-5 text-[10px] font-semibold"><span>9:41</span><span className="h-4 w-14" /><span>●●●</span></div>
 
       <div className={cls(0)}>
         <p className="mt-1 text-[11px] text-white/50">Criar conta</p>
@@ -47,24 +59,58 @@ function Tela({ i, t }: { i: number; t: number }) {
 
       <div className={cls(2)}>
         <div className="mt-1 flex items-center justify-between"><p className="text-[11px] text-white/50">Produtos</p><span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px]">{Math.min(6, 1 + Math.floor(t * 6))} adicionados</span></div>
-        <div className="grid grid-cols-2 gap-2" style={{ transform: `translateY(${-t * 26}px)` }}>
-          {cards.map((e, k) => (
-            <div key={e} style={{ transitionDelay: `${k * 60}ms` }} className={`rounded-xl border border-white/10 bg-white/5 p-2.5 text-center transition-all duration-500 ${t > k * 0.13 ? "translate-y-0 scale-100 opacity-100" : "translate-y-5 scale-90 opacity-0"}`}>
+        <div className="grid grid-cols-2 gap-2" style={{ transform: `translateY(${-t * 40}px)` }}>
+          {FOTOS.map(([f, nm, pr], k) => (
+            <div key={f} style={{ transitionDelay: `${k * 60}ms` }} className={`overflow-hidden rounded-xl border border-white/10 bg-white/5 transition-all duration-500 ${t > k * 0.13 ? "translate-y-0 scale-100 opacity-100" : "translate-y-5 scale-90 opacity-0"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/escudos/${e}.webp`} alt="" className="mx-auto h-11 w-11 object-contain" />
-              <p className="mt-1.5 text-[10px] font-semibold">R$ 149,90</p>
-              <div className="mx-auto mt-1 h-1 w-8 rounded-full bg-[#00D4FF]/60" />
+              <img src={`/camisas/${f}.webp`} alt="" className="aspect-square w-full object-cover" />
+              <div className="px-2 py-1.5"><p className="truncate text-[9px] text-white/70">{nm}</p><p className="text-[10px] font-bold">{pr}</p></div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className={cls(3)}>
+      <div className={`${base} !px-0 !pt-11 bg-white text-[#111] ${i === 3 ? "translate-y-0 opacity-100" : i > 3 ? "-translate-y-8 opacity-0" : "translate-y-8 opacity-0"}`}>
+        <div className="flex items-center justify-between px-3 pt-1"><p className="text-[12px] font-bold">catalogol</p><span className="text-[11px]">⊕ ☰</span></div>
+        <div className="flex items-center gap-3 px-3">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-[#F59E0B] via-[#E11D48] to-[#A21CAF] p-[2px]"><span className="grid h-full w-full place-items-center rounded-full bg-white p-[2px]">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo/catalogol-icone.png" alt="" className="h-full w-full rounded-full object-contain" /></span></span>
+          <div className="flex flex-1 justify-around text-center text-[9px]">{[["86", "posts"], ["2.418", "seguidores"], ["312", "seguindo"]].map(([a, b]) => (<div key={b}><p className="text-[12px] font-bold leading-tight">{a}</p>{b}</div>))}</div>
+        </div>
+        <div className="px-3 text-[9.5px] leading-snug">
+          <p className="font-bold">Catalogol</p>
+          <p>Camisas de time 26/27 e retrô</p>
+          <p>Envio pro Brasil todo · PIX e cartão</p>
+          <p className="mt-0.5 h-4 text-[#0A5CFF]"><span className={`inline-block rounded px-1 transition-colors duration-500 ${t > 0.2 ? "bg-[#0A5CFF]/10" : ""}`}>{linkTxt}</span><span className="animate-pulse">{t > 0.12 && t < 0.62 ? "|" : ""}</span></p>
+        </div>
+        <div className="flex gap-1.5 px-3 text-[9px] font-semibold"><span className="flex-1 rounded-md bg-[#EFEFEF] py-1.5 text-center">Editar perfil</span><span className="flex-1 rounded-md bg-[#EFEFEF] py-1.5 text-center">Compartilhar perfil</span></div>
+        <div className="mt-1 grid grid-cols-3 gap-[2px]">
+          {FOTOS.map(([f], k) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={f} src={`/camisas/${f}.webp`} alt="" style={{ transitionDelay: `${k * 70}ms` }} className={`aspect-square w-full object-cover transition-all duration-500 ${i === 3 ? "scale-100 opacity-100" : "scale-90 opacity-0"}`} />
+          ))}
+        </div>
+        <span className={`absolute right-3 top-[7.4rem] rounded-full bg-[#111] px-2 py-1 text-[8.5px] font-semibold text-white transition-all duration-500 ${t > 0.72 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>✓ Link na bio</span>
+      </div>
+
+      <div className={cls(4)}>
         <div className="mt-1 flex items-center gap-2 border-b border-white/10 pb-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#16A34A] text-xs">R</span><div><p className="text-[11px] font-semibold">Rafa Mantos</p><p className="text-[9px] text-[#16A34A]">online</p></div></div>
         <div className={`max-w-[88%] rounded-2xl rounded-tl-sm bg-white/10 p-2.5 text-[10.5px] leading-snug transition-all duration-500 ${t > 0.08 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Olá! Quero fazer um pedido:<br />1x Camisa Flamengo I — M<br />1x Camisa Palmeiras — G<br /><b>Total: R$ 299,80</b></div>
         <div className={`flex gap-1 pl-2 ${t > 0.4 && t < 0.55 ? "opacity-100" : "hidden"}`}>{[0, 1, 2].map((d) => (<span key={d} style={{ animation: `dots 1s ${d * 0.2}s infinite` }} className="h-1.5 w-1.5 rounded-full bg-white" />))}</div>
         <div className={`ml-auto max-w-[78%] rounded-2xl rounded-tr-sm bg-[#16A34A] p-2.5 text-[10.5px] transition-all duration-500 ${t > 0.55 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Pedido recebido! Já te passo o Pix 🙌</div>
         <div className={`mt-auto rounded-xl border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3 py-2 text-center text-[11px] font-semibold text-[#00D4FF] transition-all duration-500 ${t > 0.8 ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}>✓ Pedido #1 confirmado</div>
+      </div>
+      <div className={`${base} !px-0 ${i === 5 ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`} style={{ background: "linear-gradient(180deg,#0E3B22 0%,#071A12 55%,#04070D 100%)" }}>
+        <div className="mt-6 text-center"><p className="text-[34px] font-semibold leading-none tracking-tight">9:41</p><p className="mt-1 text-[9px] text-white/70">quinta-feira, 3 de dezembro</p></div>
+        <div className="mt-4 space-y-2 px-3">
+          {[["R$ 149,90", "Liverpool I 24/25 · M", "#8QX2M", 0.12], ["R$ 299,80", "2 itens · Palmeiras Retrô e mais", "#7KP4D", 0.5]].map(([v, d, id, at]) => (
+            <div key={id as string} style={{ animation: t > (at as number) ? "pop .5s both" : undefined }} className={`rounded-2xl bg-white/90 p-2.5 text-[#111] shadow-lg ${t > (at as number) ? "" : "hidden"}`}>
+              <div className="flex items-center gap-1.5 text-[8.5px] font-semibold text-black/50">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo/catalogol-icone.png" alt="" className="h-4 w-4 rounded" />CATALOGOL<span className="ml-auto font-normal">agora</span></div>
+              <p className="mt-1 text-[10.5px] font-bold">Nova venda paga · {v as string} · PIX</p>
+              <p className="text-[9px] text-black/60">Pedido {id as string} · {d as string}</p>
+            </div>
+          ))}
+        </div>
+        <div className={`mt-auto rounded-xl border border-[#16A34A]/40 bg-[#16A34A]/15 mx-3 px-3 py-2 text-center text-[11px] font-semibold text-[#4ADE80] transition-all duration-500 ${t > 0.8 ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}>+2 vendas hoje 🎉</div>
       </div>
     </div>
   );
@@ -87,7 +133,7 @@ export function Passos() {
   const t = P * PASSOS.length - i;
   const rx = 4 - t * 4, ry = -8 + t * 10;
   return (
-    <section ref={box} id="como-funciona" className="sec-dark sec-round relative h-[520vh]">
+    <section ref={box} id="como-funciona" className="sec-dark sec-round relative h-[760vh]">
       <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0A5CFF]/20 blur-[110px]" />
         <div className="relative mx-auto grid w-full max-w-5xl items-center gap-3 px-5 pt-16 text-center md:grid-cols-2 md:gap-10 md:pt-0 md:text-left">
@@ -114,9 +160,9 @@ export function Passos() {
           </div>
           <div className="relative mx-auto" style={{ perspective: 1000 }}>
             <span key={i} style={{ animation: "pop .5s both" }} className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-[#0B1020] px-3 py-1 text-[10px] font-bold">{PASSOS[i].chip}</span>
-            <div className="pw mx-auto rounded-[2.2rem] border border-white/20 bg-[#05070D] p-1.5 shadow-[0_0_90px_-10px_#0A5CFF] transition-transform duration-300" style={{ transform: `rotateX(${rx}deg) rotateY(${ry}deg)` }}>
-              <div className="aspect-[9/17]"><Tela i={i} t={t} /></div>
-            </div>
+            <PhoneFrame className="pw mx-auto transition-transform duration-300" style={{ transform: `rotateX(${rx}deg) rotateY(${ry}deg)` }}>
+              <Tela i={i} t={t} />
+            </PhoneFrame>
           </div>
         </div>
       </div>

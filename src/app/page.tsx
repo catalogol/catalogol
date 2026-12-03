@@ -9,6 +9,7 @@ import { Passos } from "./_landing/Passos";
 import { Simulador } from "./_landing/Simulador";
 import { Faq } from "./_landing/Faq";
 import { Reveal, Palavras } from "./_landing/Reveal";
+import { DemoFrame } from "./_landing/DemoFrame";
 import { Flutuantes } from "./_landing/Flutuantes";
 import { Spot } from "./_landing/Spot";
 import { ASSINAR_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
@@ -108,9 +109,7 @@ export default function Home() {
           <Palavras className="text-3xl font-bold md:text-5xl" texto="Veja como o seu cliente" destaque="vai ver." />
         </Reveal>
         <Reveal from="zoom" className="mx-auto w-[280px] md:w-[320px]">
-          <div className="rounded-[2.4rem] border border-white/15 bg-[#05070D] p-2 shadow-[0_0_100px_-15px_#0A5CFF]">
-            <iframe src={DEMO_HREF} title="Loja demonstração" loading="lazy" className="aspect-[9/17] w-full rounded-[1.8rem] bg-white" />
-          </div>
+          <DemoFrame />
           <div className="mt-6 text-center"><Link href={DEMO_HREF} className="text-sm font-semibold text-[#0A5CFF] hover:underline">Abrir em tela cheia →</Link></div>
         </Reveal>
       </section>
