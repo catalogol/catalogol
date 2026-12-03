@@ -36,11 +36,17 @@ def salva(im, slug, lado=160):
     tela.paste(im, ((lado - im.width) // 2, (lado - im.height) // 2), im)
     tela.save(os.path.join(RAIZ, "public", "escudos", slug + ".webp"), "WEBP", quality=88, method=6)
 
+# Série A/B antigas do sprite SVG hugomiura/escudos-times-brasil-svg (renderizadas em /tmp/sym/*.png)
+SYM = {"america-mineiro": "america-mg", "avai": "avai", "chapecoense": "chapecoense", "coritiba": "coritiba", "goias": "goias", "ponte-preta": "ponte-preta",
+       "criciuma": "criciuma", "crb": "crb", "nautico": "nautico", "paysandu": "paysandu", "santa-cruz": "santa-cruz", "vila-nova": "vila-nova", "athletico-paranaense": "atletico-pr"}
 feitos = []
 for s, f in DRIVE.items():
     salva(tira_fundo_branco(Image.open(D + f + ".png")), s); feitos.append(s)
 for s, f in REPO.items():
     salva(Image.open(f"/tmp/eb/{f}-removebg-preview.png").convert("RGBA"), s); feitos.append(s)
+
+for s_, f in SYM.items():
+    salva(Image.open(f"/tmp/sym/{f}.png").convert("RGBA"), s_); feitos.append(s_)
 
 p = os.path.join(RAIZ, "src", "data", "times.json")
 times = json.load(open(p)); n = 0
