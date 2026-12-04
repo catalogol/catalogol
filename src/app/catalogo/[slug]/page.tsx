@@ -90,10 +90,13 @@ export default async function Catalogo({ params, searchParams }: Props) {
     if (!lista.has(t.slug)) lista.set(t.slug, { nome: t.nome, img: extras[t.slug] ?? t.escudo, href: href({ time: t.nome }) });
     porLiga.set(t.liga, lista);
   }
-  const grupos: GrupoTimes[] = ordenaLigas([...porLiga.keys()]).map((l) => ({
-    liga: l,
-    times: [...porLiga.get(l)!.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
-  }));
+  // Ícones de times: só as ligas principais e só os times que têm escudo (sem foto não aparece).
+  const grupos: GrupoTimes[] = ordenaLigas([...porLiga.keys()].filter((l) => LIGAS_PRINCIPAIS.includes(l)))
+    .map((l) => ({
+      liga: l,
+      times: [...porLiga.get(l)!.values()].filter((t) => !!t.img).sort((a, b) => a.nome.localeCompare(b.nome)),
+    }))
+    .filter((g) => g.times.length > 0);
   const vt = loja.vitrine;
   const ligasHome = grupos.filter((g) => LIGAS_PRINCIPAIS.includes(g.liga) && !vt.ligas.ocultas.includes(g.liga)).map((g) => ({ nome: g.liga, href: href({ liga: g.liga }), img: vt.imagens[`liga:${g.liga}`] ?? (slug === LOJA_DEMO ? IMG_LIGAS[g.liga] ?? null : null) }));
   const normCat = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
