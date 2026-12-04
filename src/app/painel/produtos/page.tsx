@@ -6,6 +6,7 @@ import { brl } from "@/lib/format";
 import { useLoja } from "../LojaContext";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
 import { FORNECEDOR_URL } from "@/lib/fornecedor";
+import { parseTitulo } from "@/lib/yupoo/parse-title";
 
 type Prod = { id: string; nome: string; categoria: string | null; time_nome: string | null; preco: number | null; ativo: boolean; produto_fotos: { url: string; ordem: number }[] };
 
@@ -74,6 +75,32 @@ export default function Produtos() {
     await carrega();
   }
 
+  /** Refaz os nomes (e o time/temporada) de todos os produtos do Yupoo em português, a partir do título original do fornecedor. */
+  async function traduzNomes() {
+    if (!confirm("Traduzir os nomes de todos os produtos para português? Nomes que você editou à mão em produtos do Yupoo também serão refeitos.")) return;
+    setMsg("Traduzindo nomes...");
+    const linhas: { id: string; nome: string; time_nome: string | null; temporada: string | null; modelo: string | null; titulo_original: string | null }[] = [];
+    for (let ini = 0; ini < 100000; ini += 1000) {
+      const { data, error } = await db.from("produtos").select("id,nome,time_nome,temporada,modelo,titulo_original").eq("loja_id", loja.id).not("titulo_original", "is", null).order("id").range(ini, ini + 999);
+      if (error) return setMsg(error.message);
+      linhas.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    const mudar = linhas.flatMap((l) => {
+      const p = parseTitulo(l.titulo_original ?? "");
+      const novo = { nome: p.nome, time_nome: p.time, temporada: p.temporada, modelo: p.modelo };
+      return novo.nome !== l.nome || novo.time_nome !== l.time_nome || novo.temporada !== l.temporada || novo.modelo !== l.modelo ? [{ id: l.id, novo }] : [];
+    });
+    let feitos = 0;
+    for (let i = 0; i < mudar.length; i += 15) {
+      await Promise.all(mudar.slice(i, i + 15).map((m) => db.from("produtos").update(m.novo).eq("id", m.id).eq("loja_id", loja.id)));
+      feitos = Math.min(mudar.length, i + 15);
+      setMsg(`Traduzindo nomes... ${feitos} de ${mudar.length}`);
+    }
+    setMsg(`Pronto: ${mudar.length} nome(s) traduzido(s).`);
+    await carrega();
+  }
+
   async function aplicaLote() {
     const ids = [...sel];
     const n = Number(valor.replace(",", "."));
@@ -117,6 +144,7 @@ export default function Produtos() {
       <Titulo
         acoes={
           <>
+            <button type="button" onClick={traduzNomes} className={btn}>Traduzir nomes</button>
             <Link href="/painel/produtos/importar" className={btn}>Importar do Yupoo</Link>
             <Link href="/painel/produtos/novo" className={btnPreto}>Adicionar produto</Link>
           </>

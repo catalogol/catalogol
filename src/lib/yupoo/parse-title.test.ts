@@ -40,3 +40,16 @@ describe("parseTitulo", () => {
     expect(r.categoria).toBe("Torcedor");
   });
 });
+
+describe("parseTitulo (nomes em inglês)", () => {
+  it("temporada sem barra e conjunto de agasalho", () => {
+    const r = parseTitulo("2627 FC Barcelona / Barça Training Suit Hooded Jacket Set");
+    expect(r.temporada).toBe("26/27");
+    expect(r.time).toBe("Barcelona");
+    expect(r.categoria).toBe("Agasalho");
+    expect(r.nome).not.toMatch(/Training|Suit|Jacket|2627/);
+  });
+  it("Internazionale vira Inter de Milão", () => {
+    expect(parseTitulo("2627 F.C. Internazionale Milano Training Suit Hooded Jacket Set").time).toBe("Inter de Milão");
+  });
+});

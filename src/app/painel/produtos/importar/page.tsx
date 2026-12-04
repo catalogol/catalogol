@@ -27,6 +27,7 @@ export default function Importar() {
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [semValor, setSemValor] = useState(false);
+  const [traduzir, setTraduzir] = useState(true);
   const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
   const [log, setLog] = useState<string[]>([]);
@@ -134,7 +135,7 @@ export default function Importar() {
         const a = fila[i++];
         if (!a) return;
         const preco = Number((precos[a.previa.categoria] ?? "").replace(",", "."));
-        const { ok, dados } = await chama("/api/importar/produto", { lojaId, albumUrl: a.url, capa: a.capa, preco: !semValor && preco > 0 ? preco : null });
+        const { ok, dados } = await chama("/api/importar/produto", { lojaId, albumUrl: a.url, capa: a.capa, preco: !semValor && preco > 0 ? preco : null, traduzir });
         if (ok) {
           feitos++;
           setTodos((t) => t && t.map((y) => (y.id === a.id ? { ...y, jaImportado: true } : y)));
@@ -171,7 +172,7 @@ export default function Importar() {
         lojaId,
         albumUrl: a.url,
         capa: a.capa,
-        preco: !semValor && preco > 0 ? preco : null,
+        preco: !semValor && preco > 0 ? preco : null, traduzir,
       });
       feitos++;
       setLog((l) => [`${ok ? "✓" : "✗"} ${a.previa.nome}${ok ? (dados.capaAchada === false ? " (atenção: capa não encontrada, confira a foto da frente)" : "") : ": " + dados.erro}`, ...l].slice(0, 200));
@@ -206,6 +207,17 @@ export default function Importar() {
           Puxar todos os produtos
         </button>
       </div>
+      <fieldset disabled={fase === "importando"} className="rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm shadow-sm">
+        <legend className="px-1 font-semibold">Nomes dos produtos</legend>
+        <label className="flex cursor-pointer items-start gap-2 py-1">
+          <input type="radio" name="traduz" checked={traduzir} onChange={() => setTraduzir(true)} className="mt-1" />
+          <span><b>Traduzir para português</b> <span className="text-zinc-500">(recomendado). Ex.: “2627 FC Barcelona Training Suit” vira “Barcelona Agasalho 26/27”.</span></span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-2 py-1">
+          <input type="radio" name="traduz" checked={!traduzir} onChange={() => setTraduzir(false)} className="mt-1" />
+          <span><b>Manter em inglês</b> <span className="text-zinc-500">(exatamente como está no fornecedor).</span></span>
+        </label>
+      </fieldset>
       <fieldset disabled={fase === "importando"} className="rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm shadow-sm">
         <legend className="px-1 font-semibold">O que você quer puxar?</legend>
         <label className="flex cursor-pointer items-start gap-2 py-1">

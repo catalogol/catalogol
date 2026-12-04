@@ -9,6 +9,7 @@ const corpo = z.object({
   albumUrl: z.string().url(),
   capa: z.string().nullable().optional(),
   preco: z.number().positive().nullable().optional(),
+  traduzir: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -16,13 +17,13 @@ export async function POST(request: Request) {
   if (!db) return Response.json({ erro: "Faça login." }, { status: 401 });
   const dados = corpo.safeParse(await request.json().catch(() => null));
   if (!dados.success) return Response.json({ erro: "Dados inválidos." }, { status: 400 });
-  const { lojaId, albumUrl, preco, capa } = dados.data;
+  const { lojaId, albumUrl, preco, capa, traduzir } = dados.data;
 
   const { data: loja } = await db.from("lojas").select("id").eq("id", lojaId).maybeSingle();
   if (!loja) return Response.json({ erro: "Loja não encontrada." }, { status: 403 });
 
   try {
-    const r = await importaProduto(db, { lojaId, albumUrl, capa, preco });
+    const r = await importaProduto(db, { lojaId, albumUrl, capa, preco, traduzir });
     return Response.json({ ok: true, produtoId: r.produtoId, nome: r.nome, fotos: r.fotos, capaAchada: r.capaAchada, ...(r.jaExistia ? { jaExistia: true } : {}) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Falha na importação.";

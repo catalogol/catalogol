@@ -12,7 +12,7 @@ export type ResultadoImportacao = { produtoId: string; nome: string; fotos: numb
  */
 export async function importaProduto(
   db: SupabaseClient,
-  o: { lojaId: string; albumUrl: string; capa?: string | null; preco?: number | null; precoAntigo?: number | null; ciclo?: number },
+  o: { lojaId: string; albumUrl: string; capa?: string | null; preco?: number | null; precoAntigo?: number | null; ciclo?: number; traduzir?: boolean },
 ): Promise<ResultadoImportacao> {
   const album = await leAlbum(o.albumUrl, o.capa);
   if (album.fotos.length === 0) throw new Error("Álbum sem fotos.");
@@ -39,7 +39,8 @@ export async function importaProduto(
       loja_id: o.lojaId,
       yupoo_album_id: album.id,
       titulo_original: p.tituloOriginal,
-      nome: p.nome,
+      // traduzir=false mantém o título do fornecedor (em inglês) como nome
+      nome: o.traduzir === false ? p.tituloOriginal.replace(/\s+/g, " ").trim() : p.nome,
       time_nome: p.time,
       temporada: p.temporada,
       modelo: p.modelo,
