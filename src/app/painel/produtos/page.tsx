@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "../LojaContext";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
+import { FORNECEDOR_URL } from "@/lib/fornecedor";
 
 type Prod = { id: string; nome: string; categoria: string | null; time_nome: string | null; preco: number | null; ativo: boolean; produto_fotos: { url: string; ordem: number }[] };
 
@@ -123,6 +124,15 @@ export default function Produtos() {
       >
         Produtos
       </Titulo>
+
+      <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-3 border-[#0a5cff]/30 bg-blue-50/50`}>
+        <div className="min-w-0">
+          <p className="font-bold">Não tem fornecedor? Use o nosso.</p>
+          <p className="text-sm text-zinc-600">Importe as camisas de time dos principais clubes direto do fornecedor parceiro da Catalogol.</p>
+          <a href={FORNECEDOR_URL} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-semibold text-[#0a5cff] underline">{FORNECEDOR_URL}</a>
+        </div>
+        <Link href="/painel/produtos/importar?fornecedor=1" className={btnPreto}>Usar o nosso fornecedor</Link>
+      </div>
 
       <div className={`${card} !p-0 overflow-hidden`}>
         <div className="flex flex-wrap gap-2 border-b border-zinc-100 p-3">

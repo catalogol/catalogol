@@ -2,6 +2,7 @@
 import { useMsg } from "../../Aviso";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FORNECEDOR_LIMITE, FORNECEDOR_URL, ehClubePrincipal } from "@/lib/fornecedor";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Album = {
@@ -11,7 +12,7 @@ type Album = {
   url: string;
   capa: string | null;
   jaImportado: boolean;
-  previa: { nome: string; categoria: string };
+  previa: { nome: string; categoria: string; time?: string | null };
 };
 
 export default function Importar() {
@@ -35,7 +36,20 @@ export default function Importar() {
   const [progresso, setProgresso] = useState({ feitos: 0, falhas: 0, total: 0 });
   const parar = useRef(false);
   const [escopo, setEscopo] = useState<"esportivo" | "tudo">("esportivo");
-  const entra = (a: Album) => escopo === "tudo" || a.esportivo;
+  // "Usar o nosso fornecedor": link já preenchido, só os principais clubes e no máximo 1500 produtos
+  const [usaForn, setUsaForn] = useState(false);
+  const [principais, setPrincipais] = useState(false);
+  const [limite, setLimite] = useState(FORNECEDOR_LIMITE);
+  const entra = (a: Album) => (escopo === "tudo" || a.esportivo) && (!principais || ehClubePrincipal(a.previa.time ?? a.previa.nome));
+  function usarFornecedor() {
+    setUsaForn(true);
+    setUrl(FORNECEDOR_URL);
+    setPrincipais(true);
+    setEscopo("esportivo");
+  }
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("fornecedor")) usarFornecedor();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -106,7 +120,7 @@ export default function Importar() {
 
   async function importaTodos() {
     if (!lojaId || !todos) return;
-    const fila = todos.filter((a) => !a.jaImportado && entra(a));
+    const fila = todos.filter((a) => !a.jaImportado && entra(a)).slice(0, principais ? Math.max(1, limite) : undefined);
     if (fila.length === 0) return;
     parar.current = false;
     setFase("importando");
@@ -173,6 +187,16 @@ export default function Importar() {
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Importar do Yupoo</h1>
 
+      <section className="rounded-2xl border border-[#0a5cff]/30 bg-blue-50/50 p-4 text-sm">
+        <p className="font-bold">Não tem fornecedor? Use o nosso.</p>
+        <p className="mt-1 text-zinc-600">Importa as camisas de time dos principais clubes do fornecedor parceiro da Catalogol.</p>
+        <a href={FORNECEDOR_URL} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all font-semibold text-[#0a5cff] underline">{FORNECEDOR_URL}</a>
+        <button type="button" onClick={usarFornecedor} disabled={fase === "importando"} className="p-btn-primario mt-3 rounded-xl px-4 py-2 font-semibold disabled:opacity-50">
+          {usaForn ? "Fornecedor selecionado ✓" : "Usar o nosso fornecedor"}
+        </button>
+        {usaForn && <p className="mt-2 text-zinc-600">Link preenchido abaixo. Clique em <b>Puxar todos os produtos</b>: só entram clubes de Brasileirão, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Liga Portugal (até {limite} produtos na primeira importação; depois você atualiza com os lançamentos).</p>}
+      </section>
+
       <div className="flex gap-2">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link do Yupoo (https://...yupoo.com/albums)" className="flex-1 rounded border p-3" />
         <button disabled={!url || !lojaId || ocupado} onClick={() => carrega(1)} className="p-btn-primario rounded-xl px-5 font-semibold disabled:opacity-50">
@@ -193,6 +217,13 @@ export default function Importar() {
           <span><b>Exatamente tudo</b> <span className="text-zinc-500">(todo o catálogo do fornecedor, sem filtro).</span></span>
         </label>
       </fieldset>
+
+      {usaForn && (
+        <label className="flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm shadow-sm">
+          <span className="flex items-center gap-2"><input type="checkbox" checked={principais} onChange={(e) => setPrincipais(e.target.checked)} /> <b>Só principais clubes</b></span>
+          <span className="ml-auto flex items-center gap-2">Primeira importação: até <input type="number" min={1} value={limite} onChange={(e) => setLimite(Number(e.target.value) || 1)} className="w-24 rounded border p-1.5" /></span>
+        </label>
+      )}
 
       {msg && <p className="text-sm text-zinc-700">{msg}</p>}
 
@@ -217,7 +248,7 @@ export default function Importar() {
       {fase === "pronto" && todos && todos.some((a) => !a.jaImportado && entra(a)) && (
         <section className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
           <p className="text-sm text-zinc-900">
-            Vou importar <b>{todos.filter((a) => !a.jaImportado && entra(a)).length} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
+            Vou importar <b>{Math.min(todos.filter((a) => !a.jaImportado && entra(a)).length, principais ? limite : Infinity)} produtos novos</b> com todas as fotos (a foto da frente vai de capa). Se quiser, já defina o preço por categoria; senão deixe vazio e ajuste depois em <b>Alterar valores</b>.
           </p>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={semValor} onChange={(e) => setSemValor(e.target.checked)} />
@@ -232,7 +263,7 @@ export default function Importar() {
             ))}
           </div>}
           <button onClick={importaTodos} className="p-btn-primario rounded-xl px-5 py-3 font-semibold">
-            Importar {todos.filter((a) => !a.jaImportado && entra(a)).length} produtos agora
+            Importar {Math.min(todos.filter((a) => !a.jaImportado && entra(a)).length, principais ? limite : Infinity)} produtos agora
           </button>
         </section>
       )}
