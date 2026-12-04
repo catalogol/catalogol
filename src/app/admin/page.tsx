@@ -44,7 +44,7 @@ function AdminInterno() {
     if (!admin) return setEstado("negado");
     const { data, error } = await db
       .from("lojas")
-      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,produtos(count)")
+      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,produtos!loja_id(count)")
       .order("criado_em", { ascending: false });
     if (error) setMsg(error.message);
     setLojas((data as unknown as Loja[]) ?? []);
