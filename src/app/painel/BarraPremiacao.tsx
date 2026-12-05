@@ -3,14 +3,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { PLACAS } from "@/lib/placas";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { faturamentoPago } from "@/lib/faturamento";
+import { useLoja } from "./LojaContext";
 
 /** Barra minimalista no topo: quanto falta para a próxima placa de faturamento. */
 export default function BarraPremiacao() {
+  const { loja, db } = useLoja();
   const [total, setTotal] = useState<number | null>(null);
   useEffect(() => {
-    supabaseBrowser().rpc("faturamento_catalogol").then(({ data }: { data: number | null }) => setTotal(Number(data ?? 0)), () => setTotal(0));
-  }, []);
+    faturamentoPago(db, loja.id).then(setTotal, () => setTotal(0));
+  }, [db, loja.id]);
   if (total == null) return null;
   const prox = PLACAS.find((p) => total < p.meta);
   const pct = prox ? Math.min(100, (total / prox.meta) * 100) : 100;

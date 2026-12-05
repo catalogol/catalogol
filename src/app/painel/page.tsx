@@ -2,15 +2,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
+import { valorPedido } from "@/lib/faturamento";
 import { useLoja } from "./LojaContext";
 import { btnPreto, card, Selo, Titulo } from "./ui";
 
-type Pedido = { id: string; numero: number | null; total: number | null; status: string; cliente_nome: string | null; criado_em: string };
+type Pedido = { id: string; numero: number | null; total: number | null; desconto: number | null; frete_valor: number | null; valor_pago: number | null; pagamento_status: string | null; status: string; cliente_nome: string | null; criado_em: string };
 
 export default function Inicio() {
   const { loja, db } = useLoja();
   const [prod, setProd] = useState({ total: 0, ativos: 0, semPreco: 0 });
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [pagos, setPagos] = useState({ qtd: 0, valor: 0 });
 
   useEffect(() => {
     (async () => {
@@ -19,10 +21,13 @@ export default function Inicio() {
         base(),
         base().eq("ativo", true),
         base().is("preco", null),
-        db.from("pedidos").select("id,numero,total,status,cliente_nome,criado_em").eq("loja_id", loja.id).gte("criado_em", new Date(Date.now() - 30 * 864e5).toISOString()).order("criado_em", { ascending: false }),
+        db.from("pedidos").select("id,numero,total,desconto,frete_valor,valor_pago,pagamento_status,status,cliente_nome,criado_em").eq("loja_id", loja.id).gte("criado_em", new Date(Date.now() - 30 * 864e5).toISOString()).order("criado_em", { ascending: false }),
       ]);
       setProd({ total: t.count ?? 0, ativos: a.count ?? 0, semPreco: s.count ?? 0 });
       setPedidos((ped.data as Pedido[]) ?? []);
+      const { data: ap } = await db.from("pedidos").select("total,desconto,frete_valor,valor_pago").eq("loja_id", loja.id).eq("pagamento_status", "approved").limit(20000);
+      const lista = (ap as Pedido[]) ?? [];
+      setPagos({ qtd: lista.length, valor: lista.reduce((s, p) => s + valorPedido(p), 0) });
     })();
   }, [db, loja.id]);
 
@@ -30,6 +35,8 @@ export default function Inicio() {
   const sete = Date.now() - 7 * 864e5;
   const ult7 = validos.filter((p) => new Date(p.criado_em).getTime() >= sete);
   const soma = (l: Pedido[]) => l.reduce((s, p) => s + (p.total ?? 0), 0);
+  const pendentes = pedidos.filter((p) => p.status !== "cancelado" && !!p.pagamento_status && !["approved", "rejected", "cancelled"].includes(p.pagamento_status));
+  const valorPendente = pendentes.reduce((s, p) => s + Math.max(0, (p.total ?? 0) - Number(p.desconto ?? 0) + Number(p.frete_valor ?? 0)), 0);
   const novos = pedidos.filter((p) => p.status === "novo").length;
   const temBanner = Array.isArray(loja.banners) && loja.banners.length > 0;
 
@@ -52,10 +59,12 @@ export default function Inicio() {
         {saudacao}, <span className="p-texto-marca">{loja.nome}</span>
       </Titulo>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Metrica rotulo="Pedidos (7 dias)" valor={String(ult7.length)} icone="M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" />
         <Metrica rotulo="Valor (7 dias)" valor={brl(soma(ult7))} icone="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.5 9.5 11 12 11.5s5 1.2 5 4S14.8 20 12 20s-5-.8-5-3" destaque />
         <Metrica rotulo="Pedidos (30 dias)" valor={String(validos.length)} icone="M3 17l6-6 4 4 8-8M15 7h6v6" />
+        <Metrica rotulo={`Pagos (${pagos.qtd})`} valor={brl(pagos.valor)} icone="M5 13l4 4L19 7" destaque />
+        <Metrica rotulo={`Pendentes (${pendentes.length})`} valor={brl(valorPendente)} icone="M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         <Metrica rotulo="Produtos no ar" valor={`${prod.ativos} de ${prod.total}`} icone="M20 7l-8-4-8 4v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" />
       </div>
 

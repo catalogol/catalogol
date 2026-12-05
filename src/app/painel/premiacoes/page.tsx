@@ -3,16 +3,17 @@ import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import { useLoja } from "../LojaContext";
 import { PLACAS } from "@/lib/placas";
+import { faturamentoPago } from "@/lib/faturamento";
 import { card, Titulo } from "../ui";
 
 export default function Premiacoes() {
-  const { db } = useLoja();
+  const { loja, db } = useLoja();
   const [total, setTotal] = useState<number | null>(null);
   const [semImg, setSemImg] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    db.rpc("faturamento_catalogol").then(({ data }: { data: number | null }) => setTotal(Number(data ?? 0)), () => setTotal(0));
-  }, [db]);
+    faturamentoPago(db, loja.id).then(setTotal, () => setTotal(0));
+  }, [db, loja.id]);
 
   const t = total ?? 0;
   const proxima = PLACAS.find((p) => t < p.meta);
