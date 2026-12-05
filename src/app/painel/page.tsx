@@ -117,7 +117,7 @@ export default function Inicio() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/cubo-branco.svg" alt="" className="absolute -bottom-4 -right-3 h-32 w-auto opacity-20" />
           <p className="relative text-sm font-medium text-white/80">Link do seu catálogo</p>
-          <Link href={`/catalogo/${loja.slug}`} target="_blank" className="relative mt-1 block break-all text-lg font-extrabold leading-snug hover:underline">catalogol.com/catalogo/{loja.slug}</Link>
+          <Link href={`/catalogo/${loja.slug}`} target="_blank" className="relative mt-1 block break-all text-lg font-extrabold leading-snug hover:underline">{loja.slug}.catalogol.com</Link>
           <p className="relative mt-3 text-sm text-white/80">Compartilhe no Instagram e no WhatsApp para começar a receber pedidos.</p>
         </section>
       </div>

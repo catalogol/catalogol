@@ -213,7 +213,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             </button>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-zinc-900">{loja.nome}</p>
-              <p className="hidden truncate text-xs text-zinc-500 sm:block">catalogol.com/catalogo/{loja.slug}</p>
+              <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
             {!loja.ativa && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>}
             <BarraPremiacao />

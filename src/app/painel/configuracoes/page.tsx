@@ -68,7 +68,7 @@ export default function Configuracoes() {
         </label>
         <label className="block text-sm">
           Endereço do catálogo
-          <input className={`${campo} mt-1 bg-zinc-100 text-zinc-500`} value={`catalogol.com/catalogo/${loja.slug}`} readOnly />
+          <input className={`${campo} mt-1 bg-zinc-100 text-zinc-500`} value={`${loja.slug}.catalogol.com`} readOnly />
         </label>
         <div className="flex items-center gap-3">
           <button className={btnPreto}>Salvar</button>
