@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { brl } from "@/lib/format";
+import { valorPedido } from "@/lib/faturamento";
 import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { btnPreto, campo, card, Titulo } from "../ui";
@@ -85,6 +86,13 @@ export default function Metricas() {
   const noPer = useMemo(() => pedidos.filter((p) => { const t = new Date(p.criado_em).getTime(); return t >= a && t < b; }), [pedidos, a, b]);
   const validos = noPer.filter(vale);
   const faturamento = validos.reduce((s, p) => s + fat(p), 0);
+  // Só conta como pago o que o Mercado Pago aprovou (Pix ou cartão), nunca o status marcado à mão.
+  const pagosPer = noPer.filter((p) => p.pagamento_status === "approved");
+  const valorPagos = pagosPer.reduce((s, p) => s + valorPedido(p), 0);
+  const pixPagos = pagosPer.filter((p) => p.pagamento_meio === "bank_transfer");
+  const cartaoPagos = pagosPer.filter((p) => (p.pagamento_meio ?? "").includes("card"));
+  const pendPer = noPer.filter((p) => p.status !== "cancelado" && !!p.pagamento_status && !["approved", "rejected", "cancelled"].includes(p.pagamento_status));
+  const valorPend = pendPer.reduce((s, p) => s + Math.max(0, (p.total ?? 0) - Number(p.desconto ?? 0) + Number(p.frete_valor ?? 0)), 0);
   const ticket = validos.length ? faturamento / validos.length : 0;
 
   const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
@@ -140,6 +148,13 @@ export default function Metricas() {
         <Caixa r="Pedidos" v={carregou ? String(validos.length) : "…"} />
         <Caixa r="Ticket médio" v={carregou ? brl(ticket) : "…"} />
         <Caixa r="Pedidos cancelados/perdidos" v={carregou ? String(noPer.length - validos.length) : "…"} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Caixa r={`Pedidos pagos (${carregou ? pagosPer.length : "…"})`} v={carregou ? brl(valorPagos) : "…"} />
+        <Caixa r={`Pedidos pendentes (${carregou ? pendPer.length : "…"})`} v={carregou ? brl(valorPend) : "…"} />
+        <Caixa r={`Pagos no Pix (${carregou ? pixPagos.length : "…"})`} v={carregou ? brl(pixPagos.reduce((s, p) => s + valorPedido(p), 0)) : "…"} />
+        <Caixa r={`Pagos no cartão (${carregou ? cartaoPagos.length : "…"})`} v={carregou ? brl(cartaoPagos.reduce((s, p) => s + valorPedido(p), 0)) : "…"} />
       </div>
 
       <section className={card}>
