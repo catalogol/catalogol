@@ -10,8 +10,15 @@ export function proxy(req: NextRequest) {
   const sub = host.slice(0, -(DOMINIO.length + 1));
   if (!sub || sub.includes(".") || RESERVADOS.has(sub)) return NextResponse.next();
   const { pathname } = req.nextUrl;
-  // links internos do catálogo já vêm como /catalogo/slug/..., e as APIs seguem iguais
-  if (pathname.startsWith("/catalogo/") || pathname.startsWith("/api/")) return NextResponse.next();
+  if (pathname.startsWith("/api/")) return NextResponse.next();
+  // os links internos do catálogo são /catalogo/slug/...: no subdomínio mostramos o endereço limpo
+  const prefixo = `/catalogo/${sub}`;
+  if ((pathname === prefixo || pathname.startsWith(`${prefixo}/`)) && (req.method === "GET" || req.method === "HEAD")) {
+    const limpo = req.nextUrl.clone();
+    limpo.pathname = pathname.slice(prefixo.length) || "/";
+    return NextResponse.redirect(limpo, 308);
+  }
+  if (pathname.startsWith("/catalogo/")) return NextResponse.next();
   const url = req.nextUrl.clone();
   url.pathname = `/catalogo/${sub}${pathname === "/" ? "" : pathname}`;
   return NextResponse.rewrite(url);

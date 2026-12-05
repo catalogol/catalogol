@@ -117,7 +117,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
         acoes={
           <>
             <Link href="/painel/produtos" className={btn}>← Produtos</Link>
-            {!novo && <Link href={`/catalogo/${loja.slug}/produto/${id}`} target="_blank" className={btn}>Ver no catálogo ↗</Link>}
+            {!novo && <a href={`https://${loja.slug}.catalogol.com/produto/${id}`} target="_blank" rel="noopener noreferrer" className={btn}>Ver no catálogo ↗</a>}
             <button disabled={ocupado} className={btnPreto}>{novo ? "Criar produto" : "Salvar"}</button>
           </>
         }
