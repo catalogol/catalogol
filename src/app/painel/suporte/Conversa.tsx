@@ -36,7 +36,9 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
     const t = setInterval(carrega, 8000); // atualiza sozinho para a resposta aparecer sem recarregar
     return () => clearInterval(t);
   }, [carrega]);
-  useEffect(() => fim.current?.scrollIntoView({ block: "nearest" }), [msgs.length]);
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "nearest" });
+  }, [msgs.length]);
 
   async function anexa(files: FileList | null) {
     if (!files?.length) return;
