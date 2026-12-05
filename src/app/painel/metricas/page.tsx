@@ -96,7 +96,8 @@ export default function Metricas() {
   const ticket = validos.length ? faturamento / validos.length : 0;
 
   const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
-  const noMes = pedidos.filter((p) => vale(p) && new Date(p.criado_em) >= inicioMes).reduce((s, p) => s + fat(p), 0);
+  // A meta do mês conta só pedidos pagos (aprovados pelo Mercado Pago), pela data do pedido.
+  const noMes = pedidos.filter((p) => p.pagamento_status === "approved" && new Date(p.criado_em) >= inicioMes).reduce((s, p) => s + valorPedido(p), 0);
   const diaDoMes = new Date().getDate();
   const diasNoMes = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const previsao = diaDoMes ? (noMes / diaDoMes) * diasNoMes : 0;
