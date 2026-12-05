@@ -13,6 +13,15 @@ export default function Inicio() {
   const [prod, setProd] = useState({ total: 0, ativos: 0, semPreco: 0 });
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [pagos, setPagos] = useState({ qtd: 0, valor: 0 });
+  const chaveCard = `catalogol:card-passos:${loja.id}`;
+  const [fechado, setFechado] = useState(false);
+  useEffect(() => {
+    try { setFechado(localStorage.getItem(chaveCard) === "1"); } catch {}
+  }, [chaveCard]);
+  const fechaCard = () => {
+    setFechado(true);
+    try { localStorage.setItem(chaveCard, "1"); } catch {}
+  };
 
   useEffect(() => {
     (async () => {
@@ -43,7 +52,7 @@ export default function Inicio() {
   const passos = [
     { ok: !!loja.whatsapp, texto: "Cadastrar o WhatsApp que recebe os pedidos", href: "/painel/configuracoes" },
     { ok: prod.total > 0, texto: "Adicionar seus primeiros produtos", href: "/painel/produtos/importar" },
-    { ok: prod.total > 0 && prod.semPreco === 0, texto: "Definir o preço de todos os produtos", href: "/painel/produtos" },
+    { ok: prod.total > 0 && prod.semPreco < prod.total, texto: "Definir o preço dos produtos", href: "/painel/produtos" },
     { ok: !!loja.logo_url, texto: "Subir a logo da loja", href: "/painel/aparencia" },
     { ok: temBanner, texto: "Criar um banner para o topo do catálogo", href: "/painel/aparencia" },
   ];
@@ -68,14 +77,15 @@ export default function Inicio() {
         <Metrica rotulo="Produtos no ar" valor={`${prod.ativos} de ${prod.total}`} icone="M20 7l-8-4-8 4v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" />
       </div>
 
-      {faltam.length > 0 && (
-        <section className={card}>
+      {faltam.length > 0 && !fechado && (
+        <section className={`${card} relative`}>
+          <button type="button" onClick={fechaCard} aria-label="Fechar" title="Fechar" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">✕</button>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">Falta pouco para sua loja ficar completa</h2>
               <p className="mt-0.5 text-sm text-zinc-500">{feitos} de {passos.length} passos feitos</p>
             </div>
-            <span className="text-2xl font-extrabold p-texto-marca">{Math.round((feitos / passos.length) * 100)}%</span>
+            <span className="mr-8 text-2xl font-extrabold p-texto-marca">{Math.round((feitos / passos.length) * 100)}%</span>
           </div>
           <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100">
             <div className="h-full rounded-full bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF] transition-all" style={{ width: `${(feitos / passos.length) * 100}%` }} />
