@@ -12,3 +12,13 @@ export function clienteDoLojista(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+/** Id do usuário logado (valida o token no Supabase). */
+export async function idDoUsuario(request: Request): Promise<string | null> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const c = clienteDoLojista(request);
+  if (!c) return null;
+  const { data } = await c.auth.getUser(token);
+  return data.user?.id ?? null;
+}

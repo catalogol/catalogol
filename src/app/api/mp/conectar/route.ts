@@ -1,11 +1,13 @@
-import { clienteDoLojista } from "@/lib/supabase-token";
+import { clienteDoLojista, idDoUsuario } from "@/lib/supabase-token";
 import { configMp, criaState } from "@/lib/mercadopago";
 
 /** Devolve o endereço do Mercado Pago onde o lojista autoriza a conexão da conta dele. */
 export async function POST(request: Request) {
   const db = clienteDoLojista(request);
   if (!db) return Response.json({ erro: "Faça login." }, { status: 401 });
-  const { data: loja } = await db.from("lojas").select("id").maybeSingle();
+  const uid = await idDoUsuario(request);
+  if (!uid) return Response.json({ erro: "Faça login." }, { status: 401 });
+  const { data: loja } = await db.from("lojas").select("id").eq("dono_id", uid).maybeSingle();
   if (!loja) return Response.json({ erro: "Loja não encontrada." }, { status: 404 });
   let id: string;
   try {

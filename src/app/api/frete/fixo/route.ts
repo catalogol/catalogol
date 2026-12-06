@@ -1,5 +1,5 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
-import { clienteDoLojista } from "@/lib/supabase-token";
+import { clienteDoLojista, idDoUsuario } from "@/lib/supabase-token";
 import { REGIOES, TODAS_UFS, type Regra } from "@/lib/frete-fixo";
 
 export const maxDuration = 20;
@@ -7,7 +7,9 @@ export const maxDuration = 20;
 async function lojaDoUsuario(request: Request) {
   const u = clienteDoLojista(request);
   if (!u) return null;
-  const { data } = await u.from("lojas").select("id").maybeSingle();
+  const uid = await idDoUsuario(request);
+  if (!uid) return null;
+  const { data } = await u.from("lojas").select("id").eq("dono_id", uid).maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
 

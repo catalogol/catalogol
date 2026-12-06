@@ -1,5 +1,5 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
-import { clienteDoLojista } from "@/lib/supabase-token";
+import { clienteDoLojista, idDoUsuario } from "@/lib/supabase-token";
 import { adicionaDominio, ehRaiz, estadoDominio, normalizaDominio, removeDominio } from "@/lib/dominio";
 
 export const maxDuration = 30;
@@ -7,7 +7,9 @@ export const maxDuration = 30;
 async function lojaDoUsuario(request: Request) {
   const u = clienteDoLojista(request);
   if (!u) return null;
-  const { data } = await u.from("lojas").select("id,slug,dominio_proprio,dominio_ok").maybeSingle();
+  const uid = await idDoUsuario(request);
+  if (!uid) return null;
+  const { data } = await u.from("lojas").select("id,slug,dominio_proprio,dominio_ok").eq("dono_id", uid).maybeSingle();
   return data as { id: string; slug: string; dominio_proprio: string | null; dominio_ok: boolean } | null;
 }
 
