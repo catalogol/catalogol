@@ -29,15 +29,26 @@ function hostSeguro(u: URL): boolean {
 }
 
 async function baixa(url: string): Promise<{ dados: Buffer; tipo: string }> {
-  const u = new URL(url);
-  if (!hostSeguro(u)) throw new Error("Endereço de foto não permitido.");
-  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 Catalogol" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`Foto indisponível (${r.status}).`);
-  const tipo = (r.headers.get("content-type") || "").split(";")[0];
-  if (!/^image\/(jpeg|png|webp|gif)$/.test(tipo)) throw new Error("A foto não é uma imagem válida.");
-  const dados = Buffer.from(await r.arrayBuffer());
-  if (dados.length > 15_000_000) throw new Error("Foto grande demais.");
-  return { dados, tipo };
+  let u = new URL(url);
+  for (let salto = 0; salto < 4; salto++) {
+    if (!hostSeguro(u)) throw new Error("Endereço de foto não permitido.");
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Catalogol)", Accept: "image/*,*/*;q=0.8" }, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(20000) });
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+      u = new URL(r.headers.get("location")!, u);
+      continue;
+    }
+    if (!r.ok) throw new Error(`Foto indisponível (${r.status}).`);
+    const dados = Buffer.from(await r.arrayBuffer());
+    if (dados.length > 15_000_000) throw new Error("Foto grande demais.");
+    let tipo = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(tipo)) {
+      const ext = u.pathname.toLowerCase().match(/\.(jpe?g|png|webp|gif)$/)?.[1];
+      if (!ext) throw new Error("A foto não é uma imagem válida.");
+      tipo = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : `image/${ext}`;
+    }
+    return { dados, tipo };
+  }
+  throw new Error("Foto com redirecionamentos demais.");
 }
 
 export async function POST(request: Request) {
@@ -66,7 +77,6 @@ export async function POST(request: Request) {
         falhaFoto = e instanceof Error ? e.message : "Erro na foto.";
       }
     }
-    if (o.fotos.length > 0 && urls.length === 0) throw new Error(falhaFoto ?? "Nenhuma foto utilizável.");
 
     const { data: produto, error } = await db
       .from("produtos")
@@ -94,7 +104,7 @@ export async function POST(request: Request) {
         throw new Error(ef.message);
       }
     }
-    return Response.json({ produtoId: produto.id, fotos: urls.length, jaExistia: false, aviso: falhaFoto && urls.length < o.fotos.length ? "Algumas fotos não foram baixadas." : undefined });
+    return Response.json({ produtoId: produto.id, fotos: urls.length, jaExistia: false, aviso: urls.length === 0 ? `sem foto${falhaFoto ? " (" + falhaFoto + ")" : ""}` : falhaFoto && urls.length < o.fotos.length ? "algumas fotos não foram baixadas" : undefined });
   } catch (e) {
     return Response.json({ erro: e instanceof Error ? e.message : "Erro ao importar." }, { status: 500 });
   }

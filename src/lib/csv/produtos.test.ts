@@ -32,3 +32,10 @@ camisa-1;;;Tamanho;G;189,90;159,90;;`;
     expect(precoDe("")).toBeNull();
   });
 });
+
+describe("categoria em português", () => {
+  it("reconhece infantil", () => {
+    const csv = `Handle,Title,Type,Variant Price,Image Src\nk1,Kit Infantil Corinthians Nike I 2026/27,Kit Infantil Corinthians Nike I 2026/27,219.9,https://x.com/a.jpg`;
+    expect(leCsvProdutos(csv).produtos[0].categoria).toBe("Infantil");
+  });
+});

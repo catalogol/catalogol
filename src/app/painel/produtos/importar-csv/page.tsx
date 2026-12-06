@@ -79,7 +79,10 @@ export default function ImportarCsv() {
     }
     await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
     setFase("parado");
-    setMsg(parar.current ? `Parado: ${feitos} importados, ${falhas} com erro. Envie o arquivo de novo para continuar.` : `Pronto! ${feitos} produtos importados${falhas ? `, ${falhas} com erro (envie o arquivo de novo para tentar só os que faltam)` : ""}.`);
+    if (parar.current) setMsg(`Importação pausada: ${feitos} produtos importados. É só clicar em importar de novo para continuar.`);
+    else if (feitos > 0 && falhas === 0) setMsg(`Pronto! ${feitos} produtos importados com sucesso.`);
+    else if (feitos > 0) setMsg(`Pronto! ${feitos} produtos importados. ${falhas} ficaram pendentes, é só clicar em importar de novo.`);
+    else setMsg(`Falha ao importar: ${falhas} produtos não entraram. Veja o motivo no registro abaixo.`);
   }
 
   return (
@@ -124,7 +127,7 @@ export default function ImportarCsv() {
               {fila.length > 30 && <li className="p-2 text-zinc-500">... e mais {fila.length - 30}</li>}
             </ul>
           )}
-          <button onClick={importa} disabled={fila.length === 0} className="p-btn-primario rounded-xl px-5 py-3 font-semibold disabled:opacity-50">Importar {fila.length} produtos agora</button>
+          <button onClick={importa} disabled={fila.length === 0} className="p-btn-primario rounded-xl px-5 py-3 font-semibold disabled:opacity-50">{prog.falhas > 0 && prog.feitos + prog.falhas > 0 ? `Tentar de novo os ${fila.length} pendentes` : `Importar ${fila.length} produtos agora`}</button>
         </section>
       )}
 

@@ -40,6 +40,19 @@ function ehNomeTamanho(nome: string) {
   return /tamanho|size|talla|numero|tam\b/.test(norm(nome));
 }
 
+/** Categoria a partir do nome em português (o parser do Yupoo só entende inglês). */
+function categoriaPt(nome: string, padrao: string): string {
+  const n = norm(nome);
+  if (/\b(retro|vintage)\b/.test(n)) return "Retrô";
+  if (/\b(infantil|kids?|crianca)\b/.test(n)) return "Infantil";
+  if (/\b(feminin[ao]|baby look|babylook)\b/.test(n)) return "Feminino";
+  if (/\b(jogador|player)\b/.test(n)) return "Jogador";
+  if (/\b(agasalho|jaqueta|corta vento)\b/.test(n)) return "Agasalho";
+  if (/\b(treino|training)\b/.test(n)) return "Treino";
+  if (/\b(goleiro)\b/.test(n)) return "Goleiro";
+  return padrao;
+}
+
 export function leCsvProdutos(texto: string): LeituraCsv {
   const linhas = parseCsv(texto);
   if (linhas.length < 2) throw new Error("O arquivo está vazio.");
@@ -68,9 +81,9 @@ export function leCsvProdutos(texto: string): LeituraCsv {
         if (!titulo) { ignorados++; continue; }
         const pa = parseTitulo(titulo);
         const status = norm(get(l, cSt));
-        p = { idExterno: handle, nome: titulo.replace(/\s+/g, " "), time: pa.time || null, temporada: pa.temporada, modelo: pa.modelo, categoria: pa.categoria, tamanhos: null, preco: null, precoAntigo: null, fotos: [], ativo: status ? status === "active" : true, _tam: [], _fotos: [] };
+        p = { idExterno: handle, nome: titulo.replace(/\s+/g, " "), time: pa.time || null, temporada: pa.temporada, modelo: pa.modelo, categoria: categoriaPt(titulo, pa.categoria), tamanhos: null, preco: null, precoAntigo: null, fotos: [], ativo: status ? status === "active" : true, _tam: [], _fotos: [] };
         const tipo = get(l, cType) || get(l, cTags).split(",")[0]?.trim();
-        if (tipo && pa.categoria === "Torcedor" && !/camisa|jersey|shirt/i.test(tipo)) p.categoria = tipo.slice(0, 40);
+        if (tipo && p.categoria === "Torcedor" && tipo.length <= 20 && !/\d/.test(tipo) && !/camisa|jersey|shirt|conjunto|kit/i.test(tipo)) p.categoria = tipo;
         void cPub;
         mapa.set(handle, p);
       }
@@ -97,8 +110,8 @@ export function leCsvProdutos(texto: string): LeituraCsv {
         if (!nome) { ignorados++; continue; }
         const pa = parseTitulo(nome);
         const cat = get(l, cCat).split(/[,>]/)[0]?.trim();
-        p = { idExterno: id, nome: nome.replace(/\s+/g, " "), time: pa.time || null, temporada: pa.temporada, modelo: pa.modelo, categoria: pa.categoria, tamanhos: null, preco: null, precoAntigo: null, fotos: [], ativo: cMostra >= 0 ? !/^(nao|no|false|0)$/i.test(norm(get(l, cMostra))) : true, _tam: [], _fotos: [] };
-        if (cat && pa.categoria === "Torcedor" && !/camisa/i.test(cat)) p.categoria = cat.slice(0, 40);
+        p = { idExterno: id, nome: nome.replace(/\s+/g, " "), time: pa.time || null, temporada: pa.temporada, modelo: pa.modelo, categoria: categoriaPt(nome, pa.categoria), tamanhos: null, preco: null, precoAntigo: null, fotos: [], ativo: cMostra >= 0 ? !/^(nao|no|false|0)$/i.test(norm(get(l, cMostra))) : true, _tam: [], _fotos: [] };
+        if (cat && p.categoria === "Torcedor" && cat.length <= 20 && !/\d/.test(cat) && !/camisa|conjunto|kit/i.test(cat)) p.categoria = cat;
         void cSku;
         mapa.set(id, p);
       }
