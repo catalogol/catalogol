@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMsg } from "../Aviso";
 import { useLoja } from "../LojaContext";
 import { btnPreto, campo, card, Selo, Titulo } from "../ui";
+import FreteFixo from "./FreteFixo";
 import { PROVEDORES, servicosDe, type Provedor } from "@/lib/frete-servicos";
 
 type CfgFrete = { cep_origem: string; peso_g: string; altura_cm: string; largura_cm: string; comprimento_cm: string; servicos: string[]; provedor: Provedor; gratis_acima: string; prazo_extra: string; token: string };
@@ -161,7 +162,8 @@ function Frete() {
 export default function PaginaFrete() {
   return (
     <div className="max-w-3xl space-y-5">
-      <Titulo sub="Calcule PAC, SEDEX, Jadlog, Loggi e J&T direto no carrinho do seu catálogo.">Frete</Titulo>
+      <Titulo sub="Defina um frete fixo (Brasil todo ou por região) e/ou calcule PAC, SEDEX, Jadlog, Loggi e J&T direto no carrinho.">Frete</Titulo>
+      <FreteFixo />
       <Frete />
     </div>
   );

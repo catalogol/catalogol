@@ -1,6 +1,7 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { aplicaCupom, type ResultadoCupom } from "@/lib/cupom";
 import { configFrete, cotaFrete, type OpcaoFrete } from "@/lib/frete";
+import { configFixo, opcaoFixa } from "@/lib/frete-fixo";
 
 export type ItemCalc = { id?: string; nome?: string; tamanho?: string; qtd: number; preco: number | null; personalizacao?: string };
 export type Valores = {
@@ -41,25 +42,34 @@ export async function calculaValores(a: { lojaId: string; itens: ItemCalc[]; cep
   const liquido = subtotal != null ? arred(subtotal - desconto) : null;
 
   const cfg = await configFrete(a.lojaId);
-  const freteAtivo = !!cfg;
+  const fixo = await configFixo(a.lojaId);
+  const freteAtivo = !!cfg || !!fixo?.ativo;
   let opcoes: OpcaoFrete[] = [];
   let escolhido: OpcaoFrete | null = null;
   let erroFrete: string | undefined;
   const cep = (a.cep ?? "").replace(/\D/g, "");
-  if (cfg && cep.length === 8) {
-    try {
-      opcoes = await cotaFrete(cfg, cep, itens.reduce((s, i) => s + i.qtd, 0));
-      const gratis = (cupom?.ok && cupom.freteGratis) || (cfg.gratis_acima != null && liquido != null && liquido >= cfg.gratis_acima);
-      if (gratis && opcoes.length) {
-        // Frete grátis vale para a opção mais barata; as demais continuam com o preço normal.
-        const barata = opcoes.reduce((m, o) => (o.preco < m.preco ? o : m));
-        opcoes = opcoes.map((o) => (o.id === barata.id ? { ...o, preco: 0 } : o));
+  if (freteAtivo && cep.length === 8) {
+    if (cfg) {
+      try {
+        opcoes = await cotaFrete(cfg, cep, itens.reduce((s, i) => s + i.qtd, 0));
+        if (cfg.gratis_acima != null && liquido != null && liquido >= cfg.gratis_acima && opcoes.length) {
+          // Frete grátis vale para a opção mais barata; as demais continuam com o preço normal.
+          const barata = opcoes.reduce((m, o) => (o.preco < m.preco ? o : m));
+          opcoes = opcoes.map((o) => (o.id === barata.id ? { ...o, preco: 0 } : o));
+        }
+      } catch (e) {
+        erroFrete = e instanceof Error ? e.message : "Não consegui calcular o frete.";
       }
-      escolhido = opcoes.find((o) => o.id === a.freteServico) ?? null;
-      if (!opcoes.length) erroFrete = "Nenhuma transportadora atende este CEP.";
-    } catch (e) {
-      erroFrete = e instanceof Error ? e.message : "Não consegui calcular o frete.";
     }
+    const fixa = fixo ? opcaoFixa(fixo, cep, liquido) : null;
+    if (fixa) opcoes = [...opcoes, fixa].sort((x, y) => x.preco - y.preco);
+    if (cupom?.ok && cupom.freteGratis && opcoes.length) {
+      const barata = opcoes.reduce((m, o) => (o.preco < m.preco ? o : m));
+      opcoes = opcoes.map((o) => (o.id === barata.id ? { ...o, preco: 0 } : o));
+    }
+    escolhido = opcoes.find((o) => o.id === a.freteServico) ?? null;
+    if (opcoes.length) erroFrete = undefined;
+    else if (!erroFrete) erroFrete = cfg ? "Nenhuma transportadora atende este CEP." : "Não entregamos neste CEP.";
   }
   const frete = escolhido ? escolhido.preco : null;
   const total = liquido != null ? arred(liquido + (frete ?? 0)) : null;

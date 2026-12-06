@@ -30,7 +30,8 @@ export async function POST(request: Request) {
   const db = clienteAdmin();
   if (c?.remover) {
     await db.from("lojas_frete").delete().eq("loja_id", lojaId);
-    await db.from("lojas").update({ frete_ativo: false }).eq("id", lojaId);
+    const { data: fx } = await db.from("lojas_frete_fixo").select("ativo").eq("loja_id", lojaId).maybeSingle();
+    await db.from("lojas").update({ frete_ativo: !!fx?.ativo }).eq("id", lojaId);
     return Response.json({ ok: true });
   }
   const num = (v: unknown, min: number, max: number, pad: number) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) && n >= min && n <= max ? n : pad; };
