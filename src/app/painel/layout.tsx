@@ -11,6 +11,7 @@ import BarraPremiacao from "./BarraPremiacao";
 const SUB_PRODUTOS = [
   { href: "/painel/produtos", rotulo: "Todos os produtos" },
   { href: "/painel/produtos/importar", rotulo: "Importar do Yupoo" },
+  { href: "/painel/produtos/importar-csv", rotulo: "Importar de CSV" },
   { href: "/painel/produtos/valores", rotulo: "Alterar valores" },
   { href: "/painel/produtos/automatico", rotulo: "Atualização automática" },
   { href: "/painel/produtos/estoque", rotulo: "Estoque" },
