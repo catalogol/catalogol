@@ -14,8 +14,8 @@ async function lojaDoUsuario(request: Request) {
 }
 
 const dnsDe = (d: string) => ehRaiz(d)
-  ? [{ tipo: "A", nome: "@", valor: "76.76.21.21" }, { tipo: "CNAME", nome: "www", valor: "cname.vercel-dns.com" }]
-  : [{ tipo: "CNAME", nome: d.split(".")[0], valor: "cname.vercel-dns.com" }];
+  ? [{ tipo: "A", nome: "@", valor: "76.76.21.21" }, { tipo: "CNAME", nome: "www", valor: "dominios.catalogol.com" }]
+  : [{ tipo: "CNAME", nome: d.split(".")[0], valor: "dominios.catalogol.com" }];
 
 /** Situação do domínio da loja. Consulta a Vercel e guarda se já está funcionando. */
 export async function GET(request: Request) {

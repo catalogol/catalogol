@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const DOMINIO = "catalogol.com";
-const RESERVADOS = new Set(["www", "app", "admin", "api", "painel", "mail"]);
+const RESERVADOS = new Set(["www", "app", "admin", "api", "painel", "mail", "dominios"]);
 
 // Domínio próprio -> slug da loja, com cache curto na memória (o proxy roda a cada visita).
 const cache = new Map<string, { slug: string | null; ate: number }>();
