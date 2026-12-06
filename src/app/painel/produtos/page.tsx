@@ -146,6 +146,7 @@ export default function Produtos() {
           <>
             <button type="button" onClick={traduzNomes} className={btn}>Traduzir nomes</button>
             <Link href="/painel/produtos/importar" className={btn}>Importar do Yupoo</Link>
+            <Link href="/painel/produtos/importar-csv" className={btn}>Importar de CSV</Link>
             <Link href="/painel/produtos/novo" className={btnPreto}>Adicionar produto</Link>
           </>
         }
