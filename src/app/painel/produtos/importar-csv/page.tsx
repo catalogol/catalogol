@@ -18,6 +18,8 @@ export default function ImportarCsv() {
   const [prog, setProg] = useState({ feitos: 0, falhas: 0, total: 0 });
   const [log, setLog] = useState<string[]>([]);
   const parar = useRef(false);
+  const [arrasta, setArrasta] = useState(false);
+  const [nomeArquivo, setNomeArquivo] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -37,6 +39,7 @@ export default function ImportarCsv() {
 
   async function escolheArquivo(f: File | undefined) {
     if (!f || !lojaId) return;
+    setNomeArquivo(f.name);
     setMsg("");
     setLeitura(null);
     try {
@@ -86,9 +89,18 @@ export default function ImportarCsv() {
         Traga seus produtos de outra loja. Na Shopify: Produtos → Exportar. Na Nuvemshop: Produtos → Mais ações → Exportar. Envie o arquivo .csv aqui. Prefere puxar de um fornecedor? Use <Link href="/painel/produtos/importar" className="font-semibold text-[#0a5cff] underline">Importar do Yupoo</Link>.
       </p>
 
-      <label className="block rounded-2xl border-2 border-dashed border-zinc-300 bg-white p-6 text-center text-sm">
-        <span className="font-semibold">Escolher arquivo .csv</span>
-        <input type="file" accept=".csv,text/csv" disabled={!lojaId || fase === "importando"} onChange={(e) => escolheArquivo(e.target.files?.[0])} className="mt-3 block w-full text-sm" />
+      <label
+        onDragOver={(e) => { e.preventDefault(); setArrasta(true); }}
+        onDragLeave={() => setArrasta(false)}
+        onDrop={(e) => { e.preventDefault(); setArrasta(false); if (lojaId && fase !== "importando") escolheArquivo(e.dataTransfer.files?.[0]); }}
+        className={`group flex cursor-pointer flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition ${arrasta ? "border-[#0a5cff] bg-blue-50" : "border-zinc-300 bg-white hover:border-[#0a5cff] hover:bg-blue-50/40"} ${!lojaId || fase === "importando" ? "pointer-events-none opacity-60" : ""}`}
+      >
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a5cff] to-[#00b2ff] text-white shadow-lg shadow-blue-500/25 transition group-hover:scale-105">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+        </span>
+        <span className="text-base font-bold">{nomeArquivo ?? "Escolher arquivo .csv"}</span>
+        <span className="text-sm text-zinc-500">{nomeArquivo ? "Clique para trocar o arquivo" : "ou arraste o arquivo da Shopify ou da Nuvemshop até aqui"}</span>
+        <input type="file" accept=".csv,text/csv" disabled={!lojaId || fase === "importando"} onChange={(e) => escolheArquivo(e.target.files?.[0])} className="sr-only" />
       </label>
 
       {msg && <p className="text-sm text-zinc-700">{msg}</p>}
