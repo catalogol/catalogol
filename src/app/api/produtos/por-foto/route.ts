@@ -4,6 +4,7 @@ import { clienteDoLojista } from "@/lib/supabase-token";
 import { sobeFoto } from "@/lib/r2";
 import { leCamisaPorFoto, produtoDaLeitura } from "@/lib/foto-ia";
 import { descricaoPadrao } from "@/lib/cadastro-foto";
+import { CADASTRO_POR_FOTO } from "@/lib/recursos";
 
 export const maxDuration = 60;
 
@@ -16,6 +17,7 @@ const POR_DIA = 300;
  * e o produto é criado com o nome, o preço, a descrição e os tamanhos padrão da loja.
  */
 export async function POST(request: Request) {
+  if (!CADASTRO_POR_FOTO) return Response.json({ erro: "O cadastro por foto está desativado no momento." }, { status: 503 });
   const db = clienteDoLojista(request);
   if (!db) return Response.json({ erro: "Faça login." }, { status: 401 });
   const { data: sessao } = await db.auth.getUser();

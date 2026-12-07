@@ -1,5 +1,6 @@
 "use client";
 import { useMsg } from "../Aviso";
+import { CADASTRO_POR_FOTO } from "@/lib/recursos";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { brl } from "@/lib/format";
@@ -147,7 +148,7 @@ export default function Produtos() {
             <button type="button" onClick={traduzNomes} className={btn}>Traduzir nomes</button>
             <Link href="/painel/produtos/importar" className={btn}>Importar do Yupoo</Link>
             <Link href="/painel/produtos/importar-csv" className={btn}>Importar de CSV</Link>
-          <Link href="/painel/produtos/por-foto" className={btn}>Cadastrar por foto</Link>
+          {CADASTRO_POR_FOTO && <Link href="/painel/produtos/por-foto" className={btn}>Cadastrar por foto</Link>}
             <Link href="/painel/produtos/novo" className={btnPreto}>Adicionar produto</Link>
           </>
         }
