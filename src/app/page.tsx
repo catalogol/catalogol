@@ -16,7 +16,7 @@ import { ASSINAR_ANUAL_HREF, ASSINAR_HREF, ASSINAR_MENSAL_HREF, DEMO_HREF, PRECO
 
 export const metadata = {
   title: "Catalogol — o catálogo de camisas de time que vende no WhatsApp",
-  description: "Crie sua loja de camisas de time em minutos. Ligas, escudos e catálogo prontos, pedido direto no WhatsApp.",
+  description: "Crie sua loja de camisas de time em minutos. Os produtos do fornecedor já vêm na sua loja, com ligas e escudos prontos, pedido direto no WhatsApp.",
 };
 
 const GRAD = "bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF]";
@@ -48,7 +48,7 @@ export default function Home() {
         <Reveal className="relative mx-auto max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70"><span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF]" /> O catálogo de camisas de time</span>
           <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] md:text-7xl">A loja que já nasce <span className={TXT}>cheia.</span></h1>
-          <p className="mx-auto mt-5 max-w-xl text-base text-white/65 md:text-lg">Ligas, escudos e catálogo prontos. Você coloca a sua marca e os preços, o cliente pede direto no seu WhatsApp.</p>
+          <p className="mx-auto mt-5 max-w-xl text-base text-white/65 md:text-lg">Os produtos do fornecedor já entram na sua loja sozinhos, com ligas e escudos prontos. Você coloca a sua marca e os preços, o cliente pede direto no seu WhatsApp.</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Cta>Quero minha loja</Cta>
             <Link href={DEMO_HREF} className="rounded-full border border-white/15 px-7 py-4 text-sm font-semibold text-white/85 transition hover:bg-white/5">Ver loja demonstração</Link>
