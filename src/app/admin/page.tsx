@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AvisoProvider, useMsg } from "../painel/Aviso";
 import { btn, btnPreto, card, Selo } from "../painel/ui";
+import { PRECO_ANUAL, PRECO_MENSAL } from "../_landing/config";
 
 type Loja = {
   id: string;
@@ -24,6 +25,10 @@ type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendent
 
 type Parceiro = { tipo: "fornecedor" | "indicacao"; id: string; nome: string; codigo: string; total: number; ativas: number; aguardando: number; inativas: number };
 type Aba = "ativas" | "aguardando" | "inativas";
+type Ordem = "nome" | "plano" | "venc" | "criada" | "produtos";
+type Filtro = "todas" | "vencendo" | "atraso";
+const POR_PAGINA = 20;
+const brl0 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hoje = () => new Date().toISOString().slice(0, 10);
 const grupoDe = (l: Loja): Aba => (l.ativa ? "ativas" : l.pago_ate ? "inativas" : "aguardando");
 const motivoInativa = (l: Loja) => (l.pago_ate && l.pago_ate < hoje() ? "Falta de pagamento" : "Cancelada");
@@ -57,6 +62,11 @@ function AdminInterno() {
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [msg, setMsg] = useMsg();
+  const [ordem, setOrdem] = useState<Ordem>("criada");
+  const [asc, setAsc] = useState(false);
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [pagina, setPagina] = useState(0);
+  const [aberta, setAberta] = useState<string | null>(null);
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
@@ -112,27 +122,60 @@ function AdminInterno() {
     return c;
   }, [buscadas]);
 
-  const filtradas = useMemo(() => buscadas.filter((l) => grupoDe(l) === aba), [buscadas, aba]);
+  const kpis = useMemo(() => {
+    const h = hoje();
+    const ativas = lojas.filter((l) => l.ativa);
+    const mrr = ativas.reduce((t, l) => t + (l.plano === "anual" ? PRECO_ANUAL / 12 : PRECO_MENSAL), 0);
+    return {
+      ativas: ativas.length,
+      mrr,
+      vencendo: ativas.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7).length,
+      atraso: ativas.filter((l) => l.pago_ate && l.pago_ate < h).length,
+      novas: lojas.filter((l) => diasEntre(h, l.criado_em) <= 30).length,
+    };
+  }, [lojas]);
 
-  const vencidas = useMemo(() => lojas.filter((l) => l.ativa && l.pago_ate && l.pago_ate < hoje()).length, [lojas]);
+  const filtradas = useMemo(() => {
+    const h = hoje();
+    let r = buscadas.filter((l) => grupoDe(l) === aba);
+    if (aba === "ativas" && filtro === "vencendo") r = r.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7);
+    if (aba === "ativas" && filtro === "atraso") r = r.filter((l) => l.pago_ate && l.pago_ate < h);
+    const chave = (l: Loja): string | number => ordem === "nome" ? l.nome.toLowerCase() : ordem === "plano" ? l.plano : ordem === "venc" ? (l.pago_ate ?? "9999") : ordem === "produtos" ? (l.produtos?.[0]?.count ?? 0) : l.criado_em;
+    return [...r].sort((x, y) => { const a = chave(x), b = chave(y); return (a < b ? -1 : a > b ? 1 : 0) * (asc ? 1 : -1); });
+  }, [buscadas, aba, filtro, ordem, asc]);
+
+  const paginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA));
+  const visiveis = filtradas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+  const ordena = (o: Ordem) => { if (o === ordem) setAsc(!asc); else { setOrdem(o); setAsc(o === "nome" || o === "venc"); } setPagina(0); };
+  const seta = (o: Ordem) => (o === ordem ? (asc ? " ↑" : " ↓") : "");
+
+  function exporta() {
+    const linhas = [["Loja", "Endereço", "E-mail", "WhatsApp", "Plano", "Pago até", "Situação", "Produtos", "Criada em"], ...filtradas.map((l) => [l.nome, l.slug, emails[l.id] ?? "", l.whatsapp ?? "", l.plano, l.pago_ate ?? "", grupoDe(l) === "inativas" ? motivoInativa(l) : grupoDe(l), String(l.produtos?.[0]?.count ?? 0), l.criado_em.slice(0, 10)])];
+    const csv = linhas.map((c) => c.map((v) => `"${v.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `lojas-${aba}-${hoje()}.csv`;
+    a.click();
+  }
 
   const casca = (children: React.ReactNode) => (
     <div className="painel">
       <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-[18px] w-auto" />
           <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
           <nav className="ml-auto flex gap-2 text-sm font-semibold">
+            <Link href="/admin/numeros" className={btn}>Números</Link>
             <Link href="/admin/suporte" className={btn}>Suporte</Link>
             <Link href="/admin/escudos" className={btn}>Escudos</Link>
             <Link href="/painel" className={btn}>Meu painel</Link>
           </nav>
         </div>
       </header>
-      <main className="p-entra mx-auto max-w-4xl p-4 sm:p-8">{children}</main>
+      <main className="p-entra mx-auto max-w-6xl p-4 sm:p-8">{children}</main>
     </div>
   );
 
@@ -154,22 +197,27 @@ function AdminInterno() {
 
   return casca(
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold tracking-tight">Lojas da plataforma</h1>
-        <p className="mt-1 text-sm text-zinc-500">Planos, vencimentos e status de cada cliente.</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Lojas da plataforma</h1>
+          <p className="mt-1 text-sm text-zinc-500">Receita, vencimentos e status de cada cliente.</p>
+        </div>
+        <button onClick={exporta} className={btn}>Exportar lista (CSV)</button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {([
-          ["ativas", "Ativas"],
-          ["aguardando", "Aguardando pagamento"],
-          ["inativas", "Inativas"],
-        ] as [Aba, string][]).map(([k, rotulo]) => (
-          <button key={k} onClick={() => setAba(k)} className={`${card} !p-4 text-left transition ${aba === k ? "ring-2 ring-[#0A5CFF]" : "opacity-80 hover:opacity-100"}`}>
-            <div className="text-xs font-semibold text-zinc-500">{rotulo}</div>
-            <div className="mt-1 text-2xl font-extrabold">{contagem[k]}</div>
-            {k === "ativas" && vencidas > 0 && <div className="mt-0.5 text-xs font-semibold text-red-600">{vencidas} com pagamento vencido</div>}
-          </button>
+          ["Lojas ativas", String(kpis.ativas), "text-zinc-900", null],
+          ["Receita mensal (MRR)", brl0(kpis.mrr), "text-emerald-700", "anual dividido por 12"],
+          ["Vencendo em 7 dias", String(kpis.vencendo), kpis.vencendo ? "text-amber-600" : "text-zinc-900", null],
+          ["Pagamento em atraso", String(kpis.atraso), kpis.atraso ? "text-red-600" : "text-zinc-900", null],
+          ["Novas em 30 dias", String(kpis.novas), "text-zinc-900", null],
+        ] as [string, string, string, string | null][]).map(([t, v, cor, nota]) => (
+          <div key={t} className={`${card} !p-4`}>
+            <div className="text-xs font-semibold text-zinc-500">{t}</div>
+            <div className={`mt-1 text-2xl font-extrabold tracking-tight ${cor}`}>{v}</div>
+            {nota && <div className="mt-0.5 text-[11px] text-zinc-400">{nota}</div>}
+          </div>
         ))}
       </div>
 
@@ -211,85 +259,130 @@ function AdminInterno() {
         </section>
       )}
 
-      <input
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        placeholder="Buscar por nome, endereço, e-mail ou WhatsApp"
-        className="mt-5 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm"
-      />
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="flex rounded-xl bg-zinc-100 p-1 text-sm font-semibold">
+          {([["ativas", "Ativas"], ["aguardando", "Aguardando pagamento"], ["inativas", "Inativas"]] as [Aba, string][]).map(([k, r]) => (
+            <button key={k} onClick={() => { setAba(k); setFiltro("todas"); setPagina(0); }} className={`rounded-lg px-3.5 py-1.5 transition ${aba === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
+              {r} <span className="ml-1 text-xs text-zinc-400">{contagem[k]}</span>
+            </button>
+          ))}
+        </div>
+        {aba === "ativas" && (
+          <div className="flex gap-1.5 text-xs font-semibold">
+            {([["todas", "Todas"], ["vencendo", "Vencendo em 7 dias"], ["atraso", "Em atraso"]] as [Filtro, string][]).map(([k, r]) => (
+              <button key={k} onClick={() => { setFiltro(k); setPagina(0); }} className={`rounded-full border px-3 py-1.5 ${filtro === k ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400"}`}>{r}</button>
+            ))}
+          </div>
+        )}
+        <input
+          value={busca}
+          onChange={(e) => { setBusca(e.target.value); setPagina(0); }}
+          placeholder="Buscar por nome, endereço, e-mail ou WhatsApp"
+          className="min-w-[220px] flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm"
+        />
+      </div>
       {msg && <p className="mt-2 text-sm text-zinc-500">{msg}</p>}
 
-      <ul className="mt-4 space-y-3">
-        {filtradas.map((l) => {
-          const vencida = !!l.pago_ate && l.pago_ate < hoje();
-          return (
-            <li key={l.id} className={card}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-bold">{l.nome}</div>
-                  <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-sm font-semibold text-[#0A5CFF] hover:underline">
-                    /catalogo/{l.slug}
-                  </Link>
-                  <div className="mt-0.5 break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
-                  <div className="mt-0.5 text-xs text-zinc-500">
-                    {l.produtos?.[0]?.count ?? 0} produtos · WhatsApp {l.whatsapp || "—"} · criada em {dataBr(l.criado_em)} ({haDias(l.criado_em)})
-                  </div>
-                </div>
-                <div className="flex gap-1.5">
-                  {(() => { const pz = prazoLoja(l); return pz ? <Selo cor={pz.cor}>{pz.txt}</Selo> : null; })()}
-                  {grupoDe(l) === "ativas" && <Selo cor="verde">Ativa</Selo>}
-                  {grupoDe(l) === "aguardando" && <Selo cor="amarelo">Aguardando pagamento</Selo>}
-                  {grupoDe(l) === "inativas" && <Selo cor="vermelho">{motivoInativa(l)}</Selo>}
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 text-sm">
-                <select value={l.plano} onChange={(e) => atualiza(l.id, { plano: e.target.value as Loja["plano"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
-                  <option value="mensal">Mensal</option>
-                  <option value="anual">Anual</option>
-                </select>
-                <label className="flex items-center gap-2 font-semibold text-zinc-600">
-                  Pago até
-                  <input
-                    type="date"
-                    defaultValue={l.pago_ate ?? ""}
-                    onBlur={(e) => e.target.value !== (l.pago_ate ?? "") && atualiza(l.id, { pago_ate: e.target.value || null })}
-                    className={`rounded-xl border bg-white px-3 py-2 ${vencida ? "!border-red-400" : "border-zinc-300"}`}
-                  />
-                </label>
-                <button onClick={() => renova(l)} className={btnPreto}>
-                  Renovar {l.plano === "anual" ? "+12 meses" : "+1 mês"}
-                </button>
-                <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn}>
-                  {l.ativa ? "Desligar" : grupoDe(l) === "aguardando" ? "Liberar sem pagamento" : "Religar"}
-                </button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-sm">
-                <span className="font-semibold text-zinc-600">Indique e Ganhe:</span>
-                <select value={l.indique_modo} onChange={(e) => atualiza(l.id, { indique_modo: e.target.value as Loja["indique_modo"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
-                  <option value="dias">30 dias grátis</option>
-                  <option value="comissao">% das mensalidades</option>
-                </select>
-                {l.indique_modo === "comissao" && (
-                  <label className="flex items-center gap-1 font-semibold text-zinc-600">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.5"
-                      defaultValue={l.indique_pct}
-                      onBlur={(e) => Number(e.target.value) !== Number(l.indique_pct) && atualiza(l.id, { indique_pct: Number(e.target.value) || 0 })}
-                      className="w-20 rounded-xl border border-zinc-300 bg-white px-3 py-2"
-                    />
-                    %
-                  </label>
-                )}
-              </div>
-            </li>
-          );
-        })}
-        {filtradas.length === 0 && <li className="rounded-2xl bg-white p-6 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</li>}
-      </ul>
+      <div className={`${card} mt-4 overflow-hidden !p-0`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
+              <tr>
+                <th className="cursor-pointer px-4 py-3 font-semibold" onClick={() => ordena("nome")}>Loja{seta("nome")}</th>
+                <th className="px-3 py-3 font-semibold">Contato</th>
+                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("plano")}>Plano{seta("plano")}</th>
+                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("venc")}>Vencimento{seta("venc")}</th>
+                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("produtos")}>Produtos{seta("produtos")}</th>
+                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("criada")}>Criada em{seta("criada")}</th>
+                <th className="px-4 py-3 text-right font-semibold">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {visiveis.map((l) => {
+                const g = grupoDe(l);
+                const pz = prazoLoja(l);
+                const vencida = !!l.pago_ate && l.pago_ate < hoje();
+                const zap = (l.whatsapp ?? "").replace(/\D/g, "");
+                return (
+                  <Fragment key={l.id}>
+                    <tr className="align-top transition hover:bg-zinc-50/70">
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-zinc-900">{l.nome}</div>
+                        <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-xs font-semibold text-[#0A5CFF] hover:underline">/catalogo/{l.slug}</Link>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
+                        {zap ? <a href={`https://wa.me/55${zap.replace(/^55/, "")}`} target="_blank" className="text-xs text-zinc-500 hover:underline">{l.whatsapp}</a> : <span className="text-xs text-zinc-400">—</span>}
+                      </td>
+                      <td className="px-3 py-3 capitalize">{l.plano}</td>
+                      <td className="px-3 py-3">
+                        {g === "inativas" && <div className="mb-1"><Selo cor="vermelho">{motivoInativa(l)}</Selo></div>}
+                        {pz ? <Selo cor={pz.cor}>{pz.txt}</Selo> : <Selo cor="verde">Ativa</Selo>}
+                        {l.pago_ate && <div className="mt-1 text-xs text-zinc-500">até {dataBr(l.pago_ate)}</div>}
+                      </td>
+                      <td className="px-3 py-3 tabular-nums">{l.produtos?.[0]?.count ?? 0}</td>
+                      <td className="px-3 py-3 text-xs text-zinc-600">{dataBr(l.criado_em)}<div className="text-zinc-400">{haDias(l.criado_em)}</div></td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          <button onClick={() => renova(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Renovar {l.plano === "anual" ? "+12m" : "+1m"}</button>
+                          <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn + " !px-3 !py-1.5 !text-xs"}>{l.ativa ? "Desligar" : g === "aguardando" ? "Liberar" : "Religar"}</button>
+                          <button onClick={() => setAberta(aberta === l.id ? null : l.id)} className={btn + " !px-3 !py-1.5 !text-xs"}>{aberta === l.id ? "Fechar" : "Editar"}</button>
+                        </div>
+                      </td>
+                    </tr>
+                    {aberta === l.id && (
+                      <tr className="bg-zinc-50/80">
+                        <td colSpan={7} className="px-4 py-4">
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+                            <label className="flex items-center gap-2 font-semibold text-zinc-600">
+                              Plano
+                              <select value={l.plano} onChange={(e) => atualiza(l.id, { plano: e.target.value as Loja["plano"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
+                                <option value="mensal">Mensal</option>
+                                <option value="anual">Anual</option>
+                              </select>
+                            </label>
+                            <label className="flex items-center gap-2 font-semibold text-zinc-600">
+                              Pago até
+                              <input type="date" defaultValue={l.pago_ate ?? ""} onBlur={(e) => e.target.value !== (l.pago_ate ?? "") && atualiza(l.id, { pago_ate: e.target.value || null })} className={`rounded-xl border bg-white px-3 py-2 ${vencida ? "!border-red-400" : "border-zinc-300"}`} />
+                            </label>
+                            <label className="flex items-center gap-2 font-semibold text-zinc-600">
+                              Indique e Ganhe
+                              <select value={l.indique_modo} onChange={(e) => atualiza(l.id, { indique_modo: e.target.value as Loja["indique_modo"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
+                                <option value="dias">30 dias grátis</option>
+                                <option value="comissao">% das mensalidades</option>
+                              </select>
+                            </label>
+                            {l.indique_modo === "comissao" && (
+                              <label className="flex items-center gap-1 font-semibold text-zinc-600">
+                                <input type="number" min={0} max={100} step="0.5" defaultValue={l.indique_pct} onBlur={(e) => Number(e.target.value) !== Number(l.indique_pct) && atualiza(l.id, { indique_pct: Number(e.target.value) || 0 })} className="w-20 rounded-xl border border-zinc-300 bg-white px-3 py-2" />
+                                %
+                              </label>
+                            )}
+                            {zap && (vencida || (l.pago_ate && diasEntre(l.pago_ate, hoje()) <= 5)) && (
+                              <a target="_blank" href={`https://wa.me/55${zap.replace(/^55/, "")}?text=${encodeURIComponent(`Oi! Aqui é do Catalogol. A mensalidade da loja ${l.nome} ${vencida ? "venceu" : "está para vencer"} em ${dataBr(l.pago_ate)}. Para renovar é só pagar em Minha assinatura no painel (Pix ou cartão). Qualquer dúvida, estou por aqui!`)}`} className={btn}>Cobrar pelo WhatsApp</a>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {visiveis.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500">
+          <span>{filtradas.length} {filtradas.length === 1 ? "loja" : "lojas"}</span>
+          {paginas > 1 && (
+            <span className="flex items-center gap-2">
+              <button disabled={pagina === 0} onClick={() => setPagina(pagina - 1)} className={btn + " !px-3 !py-1 !text-xs"}>Anterior</button>
+              Página {pagina + 1} de {paginas}
+              <button disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)} className={btn + " !px-3 !py-1 !text-xs"}>Próxima</button>
+            </span>
+          )}
+        </div>
+      </div>
     </>,
   );
 }

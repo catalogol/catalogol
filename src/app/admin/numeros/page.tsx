@@ -1,0 +1,247 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { btn, card } from "../../painel/ui";
+import { PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
+
+type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string };
+type Pg = { loja_id: string; valor: number; status: string; aplicado: boolean; pago_em: string | null; plano: string };
+type Cm = { valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
+type Sq = { valor: number; status: "pendente" | "pago" };
+
+const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const dias = (a: string, b: string) => Math.round((new Date(a.slice(0, 10)).getTime() - new Date(b.slice(0, 10)).getTime()) / 864e5);
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl2 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const pct = (n: number) => `${(n * 100).toFixed(n < 0.1 ? 1 : 0).replace(".", ",")}%`;
+const mesKey = (iso: string) => iso.slice(0, 7);
+const mesNome = (k: string) => new Date(`${k}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" }).replace(".", "");
+const somaMes = (k: string, n: number) => { const d = new Date(`${k}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+const mensalDe = (l: L) => (l.plano === "anual" ? PRECO_ANUAL / 12 : PRECO_MENSAL);
+
+function Kpi({ t, v, nota, cor = "text-zinc-900" }: { t: string; v: string; nota?: string; cor?: string }) {
+  return (
+    <div className={`${card} !p-4`}>
+      <div className="text-xs font-semibold text-zinc-500">{t}</div>
+      <div className={`mt-1 text-2xl font-extrabold tracking-tight ${cor}`}>{v}</div>
+      {nota && <div className="mt-0.5 text-[11px] leading-snug text-zinc-400">{nota}</div>}
+    </div>
+  );
+}
+
+function Barras({ dados, cor = "#0A5CFF", fmt = (n: number) => String(n) }: { dados: { k: string; v: number }[]; cor?: string; fmt?: (n: number) => string }) {
+  const max = Math.max(1, ...dados.map((d) => d.v));
+  return (
+    <div className="flex h-40 items-end gap-2">
+      {dados.map((d) => (
+        <div key={d.k} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          <span className="text-[11px] font-bold text-zinc-700">{fmt(d.v)}</span>
+          <div className="w-full rounded-t-md" style={{ height: `${Math.max(3, (d.v / max) * 100)}px`, background: cor }} />
+          <span className="text-[11px] text-zinc-500">{mesNome(d.k)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Numeros() {
+  const router = useRouter();
+  const db = supabaseBrowser();
+  const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
+  const [lojas, setLojas] = useState<L[]>([]);
+  const [pags, setPags] = useState<Pg[]>([]);
+  const [coms, setComs] = useState<Cm[]>([]);
+  const [saques, setSaques] = useState<Sq[]>([]);
+  const [novasMes, setNovasMes] = useState<number | null>(null);
+  const [churn, setChurn] = useState<number | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: sessao } = await db.auth.getSession();
+      if (!sessao.session) return router.replace("/entrar");
+      const { data: admin } = await db.rpc("eh_admin");
+      if (!admin) return setEstado("negado");
+      const [a, b, c, d] = await Promise.all([
+        db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em"),
+        db.from("assinatura_pagamentos").select("loja_id,valor,status,aplicado,pago_em,plano"),
+        db.from("comissoes").select("valor,criado_em,liberado_em,saque_id"),
+        db.from("saques").select("valor,status"),
+      ]);
+      setLojas((a.data as L[] | null) ?? []);
+      setPags((b.data as Pg[] | null) ?? []);
+      setComs((c.data as Cm[] | null) ?? []);
+      setSaques((d.data as Sq[] | null) ?? []);
+      setEstado("ok");
+    })();
+  }, [db, router]);
+
+  const m = useMemo(() => {
+    const h = hoje();
+    const mesAtual = mesKey(h);
+    const ativas = lojas.filter((l) => l.ativa);
+    const mrr = ativas.reduce((t, l) => t + mensalDe(l), 0);
+    const anuais = ativas.filter((l) => l.plano === "anual").length;
+    const pagantes = lojas.filter((l) => l.pago_ate); // já pagaram alguma vez
+    const inativas = lojas.filter((l) => !l.ativa && l.pago_ate);
+    const aguardando = lojas.filter((l) => !l.ativa && !l.pago_ate);
+    const conversao = lojas.length ? pagantes.length / lojas.length : 0;
+    const churnTotal = pagantes.length ? inativas.length / pagantes.length : 0;
+
+    // Cadastros e novas pagantes por mês (últimos 6 meses).
+    const meses = Array.from({ length: 6 }, (_, i) => somaMes(mesAtual, i - 5));
+    const cadastros = meses.map((k) => ({ k, v: lojas.filter((l) => mesKey(l.criado_em) === k).length }));
+    const pagantesMes = meses.map((k) => ({ k, v: lojas.filter((l) => l.pago_ate && mesKey(l.criado_em) === k).length }));
+    const novasPagantes3m = pagantesMes.slice(-3).reduce((t, x) => t + x.v, 0) / 3;
+
+    // Caixa registrado pelo checkout automático (pagamentos aprovados).
+    const aprov = pags.filter((p) => p.aplicado && p.pago_em);
+    const caixaMes = (k: string) => aprov.filter((p) => mesKey(p.pago_em!) === k).reduce((t, p) => t + Number(p.valor), 0);
+    const caixa = meses.map((k) => ({ k, v: caixaMes(k) }));
+    const caixaTotal = aprov.reduce((t, p) => t + Number(p.valor), 0);
+
+    // Renovações previstas: lojas ativas que vencem na janela e quanto entra se renovarem.
+    const janela = (n: number) => {
+      const r = ativas.filter((l) => l.pago_ate && dias(l.pago_ate, h) <= n);
+      return { qtd: r.length, valor: r.reduce((t, l) => t + (l.plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL), 0) };
+    };
+    const atraso = ativas.filter((l) => l.pago_ate && l.pago_ate < h);
+
+    // Indique e Ganhe.
+    const comDevida = coms.filter((c) => !c.saque_id).reduce((t, c) => t + Number(c.valor), 0);
+    const comTotal = coms.reduce((t, c) => t + Number(c.valor), 0);
+    const saquePend = saques.filter((s) => s.status === "pendente").reduce((t, s) => t + Number(s.valor), 0);
+    const saquePago = saques.filter((s) => s.status === "pago").reduce((t, s) => t + Number(s.valor), 0);
+
+    return { mesAtual, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
+  }, [lojas, pags, coms, saques]);
+
+  // Projeção de 12 meses (cenário ajustável): base atual com perda mensal + novas lojas pagantes por mês.
+  const novas = novasMes ?? Math.round(m.novasPagantes3m * 10) / 10;
+  const perda = churn ?? 5;
+  const proj = useMemo(() => {
+    const arpu = m.ativas.length ? m.mrr / m.ativas.length : PRECO_MENSAL;
+    const r: { k: string; lojas: number; receita: number; acum: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const lojasN = (i ? r[i - 1].lojas : m.ativas.length) * (1 - perda / 100) + novas;
+      const receita = lojasN * arpu;
+      r.push({ k: somaMes(m.mesAtual, i + 1), lojas: lojasN, receita, acum: (i ? r[i - 1].acum : 0) + receita });
+    }
+    return r;
+  }, [m, novas, perda]);
+
+  if (estado === "carregando") return <div className="painel grid min-h-screen place-items-center text-sm text-zinc-500">Carregando números…</div>;
+  if (estado === "negado") return <div className="painel p-8"><div className={card}>Acesso restrito ao administrador. <Link href="/painel" className="font-bold underline">Ir ao meu painel</Link></div></div>;
+
+  const arpu = m.ativas.length ? m.mrr / m.ativas.length : 0;
+  const liquido = m.mrr - (m.comTotal && m.pagantes.length ? (m.comTotal / Math.max(1, m.caixaTotal || m.mrr)) * m.mrr : 0);
+
+  return (
+    <div className="painel">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
+          <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
+          <nav className="ml-auto flex gap-2 text-sm font-semibold">
+            <Link href="/admin" className={btn}>Lojas</Link>
+            <Link href="/admin/suporte" className={btn}>Suporte</Link>
+            <Link href="/painel" className={btn}>Meu painel</Link>
+          </nav>
+        </div>
+      </header>
+      <main className="p-entra mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Números da Catalogol</h1>
+          <p className="mt-1 text-sm text-zinc-500">Receita, base de clientes, funil e projeções. Tudo calculado das lojas e pagamentos cadastrados.</p>
+        </div>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Receita recorrente</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Kpi t="MRR (receita mensal)" v={brl(m.mrr)} cor="text-emerald-700" nota="Plano anual entra dividido por 12" />
+            <Kpi t="ARR (anualizado)" v={brl(m.mrr * 12)} nota="MRR × 12" />
+            <Kpi t="Ticket médio por loja" v={brl2(arpu)} nota="MRR ÷ lojas ativas" />
+            <Kpi t="Resultado após comissões" v={brl(liquido)} nota="MRR menos o peso das comissões do Indique e Ganhe (estimado)" />
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Base de clientes</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+            <Kpi t="Lojas ativas" v={String(m.ativas.length)} cor="text-emerald-700" nota={`${m.ativas.length - m.anuais} mensal · ${m.anuais} anual`} />
+            <Kpi t="Aguardando pagamento" v={String(m.aguardando.length)} cor={m.aguardando.length ? "text-amber-600" : undefined} nota="Criaram a conta e não pagaram" />
+            <Kpi t="Inativas" v={String(m.inativas.length)} nota="Já pagaram e saíram ou venceram" />
+            <Kpi t="Conversão cadastro → pago" v={pct(m.conversao)} nota={`${m.pagantes.length} de ${lojas.length} cadastros`} />
+            <Kpi t="Perda de clientes (churn)" v={pct(m.churnTotal)} cor={m.churnTotal > 0.15 ? "text-red-600" : undefined} nota="Inativas ÷ quem já pagou" />
+          </div>
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className={card}>
+            <h2 className="font-bold">Novos cadastros por mês</h2>
+            <p className="mb-3 text-xs text-zinc-500">Contas criadas nos últimos 6 meses</p>
+            <Barras dados={m.cadastros} />
+          </div>
+          <div className={card}>
+            <h2 className="font-bold">Novos clientes pagantes por mês</h2>
+            <p className="mb-3 text-xs text-zinc-500">Dos cadastros de cada mês, quantos chegaram a pagar</p>
+            <Barras dados={m.pagantesMes} cor="#16a34a" />
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Caixa e renovações</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Kpi t="Recebido no mês (checkout)" v={brl2(m.caixa[m.caixa.length - 1].v)} nota="Pagamentos aprovados pelo Mercado Pago" />
+            <Kpi t="Renovações em 7 dias" v={brl(m.j7.valor)} nota={`${m.j7.qtd} ${m.j7.qtd === 1 ? "loja" : "lojas"} (inclui atrasadas)`} cor={m.j7.qtd ? "text-amber-600" : undefined} />
+            <Kpi t="Renovações em 30 dias" v={brl(m.j30.valor)} nota={`${m.j30.qtd} ${m.j30.qtd === 1 ? "loja" : "lojas"}`} />
+            <Kpi t="Renovações em 90 dias" v={brl(m.j90.valor)} nota={`${m.j90.qtd} ${m.j90.qtd === 1 ? "loja" : "lojas"}`} />
+          </div>
+          <div className={`${card} mt-4`}>
+            <h2 className="font-bold">Recebido por mês no checkout automático</h2>
+            <p className="mb-3 text-xs text-zinc-500">Só conta pagamentos feitos pelo Pix/cartão do painel (total até agora: {brl2(m.caixaTotal)}). Pagamentos antigos confirmados na mão não aparecem aqui.</p>
+            <Barras dados={m.caixa} cor="#0A5CFF" fmt={(n) => (n ? brl(n) : "—")} />
+          </div>
+          {m.atraso.length > 0 && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{m.atraso.length} {m.atraso.length === 1 ? "loja ativa está" : "lojas ativas estão"} com pagamento vencido: {m.atraso.slice(0, 6).map((l) => l.nome).join(", ")}{m.atraso.length > 6 ? "…" : ""}. <Link href="/admin" className="underline">Ver na lista</Link></p>}
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Indique e Ganhe</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Kpi t="Comissões geradas" v={brl2(m.comTotal)} />
+            <Kpi t="Comissões ainda não sacadas" v={brl2(m.comDevida)} nota="Dívida com indicadores (inclui o prazo de 7 dias)" />
+            <Kpi t="Saques pendentes" v={brl2(m.saquePend)} cor={m.saquePend ? "text-amber-600" : undefined} nota="Pedidos para pagar por Pix" />
+            <Kpi t="Saques já pagos" v={brl2(m.saquePago)} />
+          </div>
+        </section>
+
+        <section className={card}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-bold">Projeção dos próximos 12 meses</h2>
+              <p className="text-xs text-zinc-500">Simulação a partir do ticket médio atual. Mude os dois números para testar cenários.</p>
+            </div>
+            <div className="flex flex-wrap gap-3 text-sm">
+              <label className="font-semibold text-zinc-600">Novos clientes pagantes por mês
+                <input type="number" min={0} step="0.5" value={novas} onChange={(e) => setNovasMes(Math.max(0, Number(e.target.value) || 0))} className="ml-2 w-20 rounded-xl border border-zinc-300 bg-white px-3 py-1.5" />
+              </label>
+              <label className="font-semibold text-zinc-600">Perda mensal (%)
+                <input type="number" min={0} max={100} step="0.5" value={perda} onChange={(e) => setChurn(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} className="ml-2 w-20 rounded-xl border border-zinc-300 bg-white px-3 py-1.5" />
+              </label>
+            </div>
+          </div>
+          <div className="mt-4"><Barras dados={proj.map((p) => ({ k: p.k, v: Math.round(p.receita) }))} cor="#7c3aed" fmt={(n) => brl(n)} /></div>
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi t="Lojas ativas em 12 meses" v={String(Math.round(proj[11].lojas))} />
+            <Kpi t="MRR em 12 meses" v={brl(proj[11].receita)} cor="text-emerald-700" />
+            <Kpi t="ARR projetado" v={brl(proj[11].receita * 12)} />
+            <Kpi t="Receita acumulada em 12 meses" v={brl(proj[11].acum)} />
+          </div>
+          <p className="mt-3 text-xs text-zinc-400">Valor inicial de “novos por mês”: média dos últimos 3 meses. A perda de 5% ao mês é um ponto de partida; ajuste quando houver histórico de cancelamentos.</p>
+        </section>
+      </main>
+    </div>
+  );
+}
