@@ -12,7 +12,7 @@ import { Reveal, Palavras } from "./_landing/Reveal";
 import { DemoFrame } from "./_landing/DemoFrame";
 import { Flutuantes } from "./_landing/Flutuantes";
 import { Spot } from "./_landing/Spot";
-import { ASSINAR_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
+import { ASSINAR_ANUAL_HREF, ASSINAR_HREF, ASSINAR_MENSAL_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
 
 export const metadata = {
   title: "Catalogol — o catálogo de camisas de time que vende no WhatsApp",
@@ -182,7 +182,7 @@ export default function Home() {
             <p className="mt-2 text-sm font-semibold text-white/70">≈ R$ {brl(porDiaMensal)} por dia</p>
             <p className="mt-1 text-sm text-white/50">Cancele quando quiser.</p>
             <Lista />
-            <Link href={ASSINAR_HREF} className="mt-7 block rounded-full border border-white/20 py-3.5 text-center text-sm font-semibold uppercase tracking-wide transition hover:bg-white/5">Assinar mensal</Link>
+            <Link href={ASSINAR_MENSAL_HREF} className="mt-7 block rounded-full border border-white/20 py-3.5 text-center text-sm font-semibold uppercase tracking-wide transition hover:bg-white/5">Assinar mensal</Link>
           </Spot></Reveal>
           <Reveal from="right" delay={120}><Spot className="h-full !border-[#0A5CFF]/60 p-7">
             <div className="flex items-center justify-between"><p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#00D4FF]">Plano anual</p><span className={`rounded-full ${GRAD} px-3 py-1 text-[10px] font-bold uppercase tracking-wider`}>Mais escolhido</span></div>
@@ -191,7 +191,7 @@ export default function Home() {
             <p className="mt-1 text-sm text-white/60">≈ R$ {brl(mensalNoAnual)} por mês · poupe {pct}%</p>
             <div className="mt-3 rounded-xl border border-[#0A5CFF]/30 bg-[#0A5CFF]/10 px-3 py-2 text-sm">Você economiza <b>R$ {brl(economia)}</b> por ano comparado ao mensal.</div>
             <Lista />
-            <Link href={ASSINAR_HREF} className={`mt-7 block rounded-full ${GRAD} py-3.5 text-center text-sm font-semibold uppercase tracking-wide shadow-[0_0_40px_-8px_#0A5CFF]`}>Assinar anual</Link>
+            <Link href={ASSINAR_ANUAL_HREF} className={`mt-7 block rounded-full ${GRAD} py-3.5 text-center text-sm font-semibold uppercase tracking-wide shadow-[0_0_40px_-8px_#0A5CFF]`}>Assinar anual</Link>
           </Spot></Reveal>
         </div>
         <p className="mx-auto mt-6 max-w-xl text-center text-xs text-white/40">R$ {brl(porDiaAnual)} por dia é o plano anual (R$ {brl(PRECO_ANUAL)} por ano). No mensal, R$ {brl(PRECO_MENSAL)} (cerca de R$ {brl(porDiaMensal)} por dia).</p>

@@ -76,6 +76,12 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }, [carrega]);
 
   useEffect(() => setAberto(false), [caminho]);
+  // Loja nova que ainda não pagou: só vê Minha assinatura e Suporte até o pagamento ser confirmado.
+  const pendente = !!loja && !loja.ativa && !loja.pago_ate;
+  const livrePendente = caminho.startsWith("/painel/assinatura") || caminho.startsWith("/painel/suporte");
+  useEffect(() => {
+    if (pendente && !livrePendente) router.replace("/painel/assinatura");
+  }, [pendente, livrePendente, router]);
   // Com o menu aberto no celular, a página de trás não rola.
   useEffect(() => {
     if (!aberto) return;
@@ -224,7 +230,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
             {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
-            {!loja.ativa && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>}
+            {!loja.ativa && (pendente ? <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span> : <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>)}
             <BarraPremiacao />
             <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
               Ver loja

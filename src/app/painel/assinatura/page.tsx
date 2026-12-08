@@ -15,6 +15,8 @@ export default function Assinatura() {
   const [, setMsg] = useMsg();
   const [plano, setPlano] = useState<"mensal" | "anual">(loja.plano === "anual" ? "anual" : "mensal");
   const h = hoje();
+  const pendente = !loja.ativa && !loja.pago_ate;
+  const novo = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("novo") === "1";
   const venc = loja.pago_ate;
   const emDia = !!venc && venc >= h;
   const dias = venc ? Math.round((new Date(`${venc}T12:00:00Z`).getTime() - new Date(`${h}T12:00:00Z`).getTime()) / 86400000) : null;
@@ -23,7 +25,14 @@ export default function Assinatura() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <Titulo sub="Pague por Pix e a gente renova o seu plano. Simples assim.">Minha assinatura</Titulo>
+      <Titulo sub={pendente ? "Falta só o pagamento para liberar a sua loja." : "Pague por Pix e a gente renova o seu plano. Simples assim."}>{pendente ? "Pagamento pendente" : "Minha assinatura"}</Titulo>
+
+      {pendente && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : "Sua loja ainda não foi liberada."}</p>
+          <p className="mt-1">Faça o Pix abaixo e envie o comprovante pelo Suporte. Assim que confirmarmos, o painel e a sua loja são liberados.</p>
+        </div>
+      )}
 
       <div className={`${card} space-y-2`}>
         <div className="flex flex-wrap items-center gap-2">

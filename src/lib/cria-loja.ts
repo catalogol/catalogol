@@ -1,0 +1,43 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cpfHash, cpfValido } from "@/lib/cpf";
+import { slugify, soDigitos } from "@/lib/format";
+
+export type DadosLoja = { nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown };
+type Resultado = { ok: true; lojaId: string } | { ok: false; status: number; erro: string };
+
+/** Valida os dados da loja (sem tocar no banco). Devolve a mensagem de erro ou os dados limpos. */
+export function validaLoja(c: DadosLoja | null): { erro: string } | { nome: string; slug: string; whatsapp: string; cpf: string; plano: "mensal" | "anual" } {
+  const nome = String(c?.nome ?? "").trim();
+  const slug = slugify(String(c?.slug || nome));
+  const whatsapp = soDigitos(String(c?.whatsapp ?? ""));
+  if (nome.length < 2 || !slug || whatsapp.length < 10) return { erro: "Preencha o nome da loja, o endereço e o WhatsApp com DDD." };
+  if (!cpfValido(String(c?.cpf ?? ""))) return { erro: "CPF inválido. Confira os números." };
+  return { nome, slug, whatsapp, cpf: String(c?.cpf), plano: c?.plano === "anual" ? "anual" : "mensal" };
+}
+
+/**
+ * Cria a loja do lojista (1 conta por CPF) e registra quem o indicou.
+ * A loja nasce DESATIVADA: o acesso é liberado quando a primeira mensalidade é confirmada (admin → Renovar).
+ */
+export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja | null): Promise<Resultado> {
+  const v = validaLoja(c);
+  if ("erro" in v) return { ok: false, status: 400, erro: v.erro };
+  const { data: ja } = await db.from("lojas").select("id").eq("dono_id", donoId).maybeSingle();
+  if (ja) return { ok: false, status: 409, erro: "Você já tem uma loja." };
+  const hash = cpfHash(v.cpf);
+  const { data: indicador } = c?.ref ? await db.from("lojas").select("id,cpf_hash").eq("slug", String(c.ref)).maybeSingle() : { data: null };
+  // Indicação só vale com CPF diferente do de quem indicou (nada de indicar a si mesmo).
+  const valida = indicador && indicador.cpf_hash && indicador.cpf_hash !== hash;
+
+  const { data: loja, error } = await db
+    .from("lojas")
+    .insert({ dono_id: donoId, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
+    .select("id")
+    .single();
+  if (error) {
+    if (error.code === "23505") return { ok: false, status: 409, erro: /cpf/i.test(error.message) ? "Já existe uma conta com este CPF. Cada CPF pode ter apenas uma conta." : "Esse endereço já está em uso, escolha outro." };
+    return { ok: false, status: 500, erro: error.message };
+  }
+  if (valida) await db.from("indicacoes").insert({ indicador_id: indicador.id, indicado_id: loja.id });
+  return { ok: true, lojaId: loja.id };
+}
