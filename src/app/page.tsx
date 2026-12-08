@@ -80,21 +80,33 @@ export default function Home() {
         </Reveal>
       </section>
 
-      {/* BANNERS PRONTOS */}
+      {/* LOJA PRONTA EM 5 MINUTOS */}
       <section className="sec-dark px-5 pb-24">
         <div className="mx-auto max-w-6xl">
           <Reveal className="text-center">
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#38BDF8]">Já vem pronto</p>
-            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Banners prontos pra sua loja nascer bonita</h2>
+            <p className="text-sm font-semibold uppercase tracking-widest text-[#38BDF8]">Sem complicação</p>
+            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Sua loja pronta em <span className="text-[#38BDF8]">5 minutos</span></h2>
+            <p className="mx-auto mt-4 max-w-xl text-base text-white/65 md:text-lg">Sem programar, sem designer e sem esperar. Ligas, escudos e artes já vêm prontos: você só coloca a sua marca e os preços.</p>
           </Reveal>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {["bem-vindo", "checkout-proprio", "estoque"].map((n, i) => (
-              <Reveal key={n} delay={i * 120} from="zoom">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/banners/principais/${n}-mobile.webp`} alt="" loading="lazy" className="w-full rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(10,92,255,.6)]" />
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+            {[
+              ["1", "Crie sua conta", "Só e-mail e senha."],
+              ["2", "Escolha nome e cores", "A loja já ganha a sua cara."],
+              ["3", "Defina seus preços", "Catálogo e artes já prontos."],
+              ["4", "Compartilhe o link", "Pedidos direto no seu WhatsApp."],
+            ].map(([n, t, d], i) => (
+              <Reveal key={n} delay={i * 100} from="zoom">
+                <div className="h-full rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-[0_30px_80px_-40px_rgba(10,92,255,.7)]">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#0A5CFF] text-lg font-extrabold text-white">{n}</span>
+                  <h3 className="mt-4 text-lg font-bold">{t}</h3>
+                  <p className="mt-1 text-sm text-white/60">{d}</p>
+                </div>
               </Reveal>
             ))}
           </div>
+          <Reveal className="mt-10 text-center">
+            <Link href={ASSINAR_HREF} className="inline-block rounded-full bg-[#0A5CFF] px-8 py-4 text-base font-bold text-white shadow-[0_10px_40px_-10px_rgba(10,92,255,.8)] transition hover:bg-[#0848cc]">Criar minha loja agora</Link>
+          </Reveal>
         </div>
       </section>
 
