@@ -35,6 +35,7 @@ function AdminInterno() {
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [busca, setBusca] = useState("");
+  const [emails, setEmails] = useState<Record<string, string>>({});
   const [msg, setMsg] = useMsg();
 
   const carrega = useCallback(async () => {
@@ -48,6 +49,8 @@ function AdminInterno() {
       .order("criado_em", { ascending: false });
     if (error) setMsg(error.message);
     setLojas((data as unknown as Loja[]) ?? []);
+    const { data: em } = await db.rpc("admin_emails");
+    setEmails(Object.fromEntries(((em as { loja_id: string; email: string }[] | null) ?? []).map((x) => [x.loja_id, x.email])));
     setEstado("ok");
   }, [db, router]);
 
@@ -70,8 +73,8 @@ function AdminInterno() {
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q)) : lojas;
-  }, [lojas, busca]);
+    return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000")) : lojas;
+  }, [lojas, busca, emails]);
 
   const resumo = useMemo(() => {
     const ativas = lojas.filter((l) => l.ativa).length;
@@ -138,7 +141,7 @@ function AdminInterno() {
       <input
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
-        placeholder="Buscar por nome ou endereço"
+        placeholder="Buscar por nome, endereço, e-mail ou WhatsApp"
         className="mt-5 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm"
       />
       {msg && <p className="mt-2 text-sm text-zinc-500">{msg}</p>}
@@ -154,6 +157,7 @@ function AdminInterno() {
                   <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-sm font-semibold text-[#0A5CFF] hover:underline">
                     /catalogo/{l.slug}
                   </Link>
+                  <div className="mt-0.5 break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
                   <div className="mt-0.5 text-xs text-zinc-500">
                     {l.produtos?.[0]?.count ?? 0} produtos · WhatsApp {l.whatsapp || "—"} · criada em {dataBr(l.criado_em)}
                   </div>
