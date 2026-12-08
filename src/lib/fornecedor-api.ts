@@ -50,7 +50,7 @@ async function lerGuigolApi(base: string, chaveEnv: string): Promise<ItemFeed[]>
   for (const j of resto) prods.push(...(j.produtos ?? []));
   const info = new Map(prods.map((p) => [String(p.id), p]));
   if (!est.produtos?.length) throw new Error("A API do fornecedor devolveu o estoque vazio.");
-  return est.produtos.map((e) => {
+  return est.produtos.filter((e) => !/caixa\s+misteriosa/i.test(e.nome)).map((e) => {
     const p = info.get(String(e.id)) as { categorias?: unknown; categoria?: unknown; preco?: number | string; preco_promocional?: number | string; imagem?: string } | undefined;
     const cats = p?.categorias;
     const categoria = Array.isArray(cats) ? cats.map((c) => (typeof c === "string" ? c : (c as { nome?: string })?.nome ?? "")).join(" ") : String(p?.categoria ?? cats ?? "");
