@@ -93,7 +93,8 @@ export default function Fornecedor() {
                 </div>
               )}
             </div>
-            <button className={btnPreto} onClick={agora} disabled={ocupado || !loja.ativa}>{ocupado ? "Atualizando…" : "Atualizar agora"}</button>
+            <button className={btnPreto} onClick={agora} disabled={ocupado || !loja.ativa}>{ocupado ? "Atualizando, pode levar até 1 minuto…" : "Forçar atualização agora"}</button>
+            <p className="text-xs text-zinc-500">Puxa na hora o catálogo e o estoque do fornecedor, sem esperar o próximo horário. Depois disso, o intervalo escolhido recomeça a contar.</p>
             <p className="text-xs text-zinc-400">Para trocar de fornecedor, fale com o suporte.</p>
           </div>
         </>
