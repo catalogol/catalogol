@@ -198,8 +198,8 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
 
         <div className={aba === "cartao" ? "mt-5" : "hidden"}>
           <div className="relative mx-auto mb-5 aspect-[1.586/1] w-full max-w-[19rem] overflow-hidden rounded-2xl p-5 text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${cor}, #0b0b12 135%)` }}>
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-            <div className="pointer-events-none absolute -bottom-16 -left-8 h-44 w-44 rounded-full bg-white/5" />
+            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: "rgba(255,255,255,.10)" }} />
+            <div className="pointer-events-none absolute -bottom-16 -left-8 h-44 w-44 rounded-full" style={{ background: "rgba(255,255,255,.05)" }} />
             <div className="relative flex items-start justify-between">
               <span className="h-8 w-11 rounded-md bg-gradient-to-br from-amber-200 to-amber-500/90" />
               <span className="max-w-[55%] truncate text-right text-xs font-bold uppercase tracking-widest opacity-90">{lojaNome}</span>

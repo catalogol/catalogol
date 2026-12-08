@@ -23,8 +23,8 @@ export default function Galeria({ fotos, alt, cor }: { fotos: string[]; alt: str
         <img src={fotos[i]} alt={alt} className="aspect-[4/5] w-full object-cover" />
         {fotos.length > 1 && (
           <>
-            <button aria-label="Foto anterior" onClick={() => vai(i - 1)} className="absolute left-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full bg-white/90 text-lg shadow sm:block">‹</button>
-            <button aria-label="Próxima foto" onClick={() => vai(i + 1)} className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full bg-white/90 text-lg shadow sm:block">›</button>
+            <button style={{ background: "rgba(255,255,255,.9)" }} aria-label="Foto anterior" onClick={() => vai(i - 1)} className="absolute left-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full text-lg text-zinc-900 shadow sm:block">‹</button>
+            <button style={{ background: "rgba(255,255,255,.9)" }} aria-label="Próxima foto" onClick={() => vai(i + 1)} className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full text-lg text-zinc-900 shadow sm:block">›</button>
           </>
         )}
       </div>

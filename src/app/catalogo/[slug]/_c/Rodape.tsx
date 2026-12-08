@@ -51,8 +51,8 @@ export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nom
           <div>
             <p className={colunaTitulo}>Formas de pagamento</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <span className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">PIX</span>
-              <span className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">Cartão de crédito</span>
+              <span className="rounded-lg px-3 py-1.5 text-xs font-bold" style={{ background: "rgba(255,255,255,.10)" }}>PIX</span>
+              <span className="rounded-lg px-3 py-1.5 text-xs font-bold" style={{ background: "rgba(255,255,255,.10)" }}>Cartão de crédito</span>
             </div>
             <ul className="mt-6 space-y-1.5 text-xs text-white/70">
               <li>✓ Loja verificada</li>

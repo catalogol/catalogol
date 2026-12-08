@@ -39,8 +39,8 @@ export default function Carrossel({ banners, padrao = "contido" }: { banners: Ba
       </div>
       {n > 1 && (
         <>
-          <button aria-label="Anterior" onClick={() => vai(-1)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-lg shadow sm:flex">‹</button>
-          <button aria-label="Próximo" onClick={() => vai(1)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-lg shadow sm:flex">›</button>
+          <button style={{ background: "rgba(255,255,255,.9)" }} aria-label="Anterior" onClick={() => vai(-1)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-lg text-zinc-900 shadow sm:flex">‹</button>
+          <button style={{ background: "rgba(255,255,255,.9)" }} aria-label="Próximo" onClick={() => vai(1)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-lg text-zinc-900 shadow sm:flex">›</button>
           <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
             {banners.map((_, k) => (
               <button key={k} aria-label={`Banner ${k + 1}`} onClick={() => setI(k)} className={`h-2 rounded-full bg-white transition-all ${k === i ? "w-6" : "w-2 opacity-60"}`} />
