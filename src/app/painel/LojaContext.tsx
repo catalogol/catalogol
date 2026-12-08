@@ -10,6 +10,7 @@ export type LojaPainel = {
   cor_principal: string;
   whatsapp: string | null;
   ativa: boolean;
+  em_desenvolvimento?: boolean;
   plano: string;
   pago_ate: string | null;
   banners: unknown;

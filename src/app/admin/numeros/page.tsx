@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { btn, card } from "../../painel/ui";
 import { PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
 
-type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string; valor_plano: number | null; conta_teste: boolean };
+type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string; valor_plano: number | null; conta_teste: boolean; em_desenvolvimento: boolean };
 type Pg = { loja_id: string; valor: number; status: string; aplicado: boolean; pago_em: string | null; plano: string };
 type Cm = { valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
 type Sq = { valor: number; status: "pendente" | "pago" };
@@ -65,7 +65,7 @@ export default function Numeros() {
       const { data: admin } = await db.rpc("eh_admin");
       if (!admin) return setEstado("negado");
       const [a, b, c, d] = await Promise.all([
-        db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste"),
+        db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste,em_desenvolvimento"),
         db.from("assinatura_pagamentos").select("loja_id,valor,status,aplicado,pago_em,plano"),
         db.from("comissoes").select("valor,criado_em,liberado_em,saque_id"),
         db.from("saques").select("valor,status"),
@@ -82,7 +82,7 @@ export default function Numeros() {
     const h = hoje();
     const mesAtual = mesKey(h);
     // Contas de teste ficam fora de tudo; lojas gratuitas (parceria) contam como ativas, mas não como receita nem como conversão.
-    const reais = lojas.filter((l) => !l.conta_teste);
+    const reais = lojas.filter((l) => !l.conta_teste && !l.em_desenvolvimento);
     const pagas = reais.filter((l) => valorDe(l) > 0);
     const gratis = reais.filter((l) => l.ativa && valorDe(l) === 0).length;
     const ativas = pagas.filter((l) => l.ativa);

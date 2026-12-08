@@ -67,7 +67,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
     setEmail(sessao.session.user.email ?? "");
-    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,plano,pago_ate,banners,fornecedor_id").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id").eq("dono_id", sessao.session.user.id).maybeSingle();
     db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     db.rpc("forn_integrado").then((r: { data: unknown }) => setFornInteg(!!r.data));
     setLoja((l as LojaPainel) ?? null);
@@ -80,16 +80,28 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   // Sinal de presença: o admin vê se o lojista está online (aba aberta e visível) e quando entrou por último.
   useEffect(() => {
-    const bate = () => { if (document.visibilityState === "visible") db.rpc("registrar_acesso").then(() => {}, () => {}); };
+    const bate = () => { if (document.visibilityState === "visible" && !localStorage.getItem("catalogol:admin-sessao")) db.rpc("registrar_acesso").then(() => {}, () => {}); };
     bate();
     const t = setInterval(bate, 120_000);
     document.addEventListener("visibilitychange", bate);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", bate); };
   }, [db]);
 
+  // Admin trabalhando dentro do painel de um cliente: guarda a sessão dele para o botão "Voltar ao admin".
+  const [modoAdmin, setModoAdmin] = useState(false);
+  useEffect(() => { try { setModoAdmin(!!localStorage.getItem("catalogol:admin-sessao")); } catch {} }, []);
+  async function voltaAdmin() {
+    try {
+      const guardada = JSON.parse(localStorage.getItem("catalogol:admin-sessao") ?? "null");
+      if (guardada?.access_token && guardada?.refresh_token) await db.auth.setSession({ access_token: guardada.access_token, refresh_token: guardada.refresh_token });
+      localStorage.removeItem("catalogol:admin-sessao");
+    } catch {}
+    window.location.assign("/admin");
+  }
+
   useEffect(() => setAberto(false), [caminho]);
   // Loja nova que ainda não pagou: só vê Minha assinatura e Suporte até o pagamento ser confirmado.
-  const pendente = !!loja && !loja.ativa;
+  const pendente = !!loja && !loja.ativa && !loja.em_desenvolvimento;
   const livrePendente = caminho.startsWith("/painel/assinatura") || caminho.startsWith("/painel/suporte");
   // A aba Fornecedor só existe para lojas ligadas a um fornecedor (chegam pelo link de divulgação dele).
   const temForn = !!(loja as (LojaPainel & { fornecedor_id?: string | null }) | null)?.fornecedor_id && fornInteg;
@@ -248,7 +260,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
             {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
+            {loja?.em_desenvolvimento && <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/25">Em desenvolvimento</span>}
             {pendente && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span>}
+            {modoAdmin && <button onClick={voltaAdmin} className="rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">← Voltar ao admin</button>}
             <BarraPremiacao />
             <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
               Ver loja
