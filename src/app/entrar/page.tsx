@@ -75,11 +75,12 @@ export default function Entrar() {
         </div>
 
         <div className="relative flex items-end gap-3">
-          {[["Torcedor", "R$ 149,90"], ["Jogador", "R$ 169,90"], ["Retrô", "R$ 139,90"]].map(([c, p], i) => (
+          {[["Torcedor", "R$ 149,90", "liverpool"], ["Jogador", "R$ 169,90", "argentina"], ["Retrô", "R$ 139,90", "real-madrid"]].map(([c, p, f], i) => (
             <div key={c} className="w-28 rotate-0 rounded-2xl bg-white/95 p-2 text-zinc-900 shadow-xl" style={{ transform: `translateY(${i === 1 ? -14 : 0}px)` }}>
-              <div className="relative aspect-square rounded-xl bg-gradient-to-br from-zinc-200 to-zinc-100">
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/camisas/${f}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-2 py-0.5 text-[9px] font-bold text-white">{c}</span>
-                <span className="absolute inset-0 grid place-items-center text-3xl">👕</span>
               </div>
               <p className="mt-1.5 text-xs font-extrabold text-[#0A5CFF]">{p}</p>
             </div>
