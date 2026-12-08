@@ -175,10 +175,6 @@ export default function Indique() {
         </section>
       )}
 
-      <section className={`${card} space-y-2 text-sm`}>
-        <div className="flex items-center gap-2"><h2 className="font-semibold">Ranking de indicações</h2><Selo cor="azul">EM BREVE</Selo></div>
-        <p className="text-zinc-500">Em breve você vai poder ver quem mais indica e concorrer a premiações. As suas indicações já estão sendo contadas desde agora.</p>
-      </section>
       {msg && <span className="sr-only">{msg}</span>}
     </div>
   );

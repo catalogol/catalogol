@@ -86,7 +86,7 @@ function AdminInterno() {
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000")) : lojas;
+    return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (!/[a-z@]/.test(q) && (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000"))) : lojas;
   }, [lojas, busca, emails]);
 
   const resumo = useMemo(() => {
