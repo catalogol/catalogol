@@ -36,18 +36,18 @@ async function lerGuigolApi(base: string, chaveEnv: string): Promise<ItemFeed[]>
   if (!chave) throw new Error(`Falta configurar a chave do fornecedor no servidor (${chaveEnv}).`);
   const h = { "X-Api-Key": chave, accept: "application/json" };
   const get = async (caminho: string) => {
-    const r = await fetch(`${base}${caminho}`, { headers: h, cache: "no-store" });
+    const r = await fetch(`${base}${caminho}`, { headers: h, cache: "no-store", signal: AbortSignal.timeout(20_000) });
     if (r.status === 401 || r.status === 403) throw new Error("O fornecedor recusou a chave de acesso.");
     if (!r.ok) throw new Error(`A API do fornecedor respondeu ${r.status}.`);
     return r.json();
   };
   const est = (await get("/estoque")) as { produtos?: { id: number; nome: string; ativo?: boolean; tamanhos?: Record<string, number>; esgotado?: boolean }[] };
-  const prods: Record<string, unknown>[] = [];
-  for (let pg = 1, total = 1; pg <= total && pg <= 30; pg++) {
-    const j = (await get(`/produtos?pagina=${pg}&por_pagina=100`)) as { produtos?: Record<string, unknown>[]; total_paginas?: number };
-    prods.push(...(j.produtos ?? []));
-    total = j.total_paginas || 1;
-  }
+  type PagProd = { produtos?: Record<string, unknown>[]; total_paginas?: number };
+  const p1 = (await get("/produtos?pagina=1&por_pagina=100")) as PagProd;
+  const prods: Record<string, unknown>[] = [...(p1.produtos ?? [])];
+  const total = Math.min(p1.total_paginas || 1, 30);
+  const resto = await Promise.all(Array.from({ length: Math.max(0, total - 1) }, (_, i) => get(`/produtos?pagina=${i + 2}&por_pagina=100`) as Promise<PagProd>));
+  for (const j of resto) prods.push(...(j.produtos ?? []));
   const info = new Map(prods.map((p) => [String(p.id), p]));
   if (!est.produtos?.length) throw new Error("A API do fornecedor devolveu o estoque vazio.");
   return est.produtos.map((e) => {
@@ -61,7 +61,7 @@ async function lerGuigolApi(base: string, chaveEnv: string): Promise<ItemFeed[]>
 
 export async function lerFeed(f: Forn): Promise<ItemFeed[]> {
   if (f.tipo === "guigol_api") return lerGuigolApi(f.feed_url, f.chave_env || "GUIGOL_API_KEY");
-  const r = await fetch(f.feed_url, { headers: { accept: "application/json", "user-agent": "Catalogol/1.0 (+https://catalogol.com)" }, cache: "no-store" });
+  const r = await fetch(f.feed_url, { headers: { accept: "application/json", "user-agent": "Catalogol/1.0 (+https://catalogol.com)" }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`O site do fornecedor bloqueou a leitura (${r.status}).`);
   const j = (await r.json()) as { produtos?: ItemFeed[]; manutencao?: boolean };
   if (j.manutencao) throw new Error("Catálogo do fornecedor em manutenção.");
@@ -76,8 +76,9 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
   const { data: atuais } = await admin.from("produtos").select("id,forn_ref,preco_manual").eq("loja_id", loja.id).not("forn_ref", "is", null);
   const mapa = new Map((atuais ?? []).map((p) => [p.forn_ref as string, p]));
   const vistos = new Set<string>();
-  let novos = 0, atualizados = 0;
-
+  const novosRows: Record<string, unknown>[] = [];
+  const fotos = new Map<string, string>();
+  const updates: { id: string; upd: Record<string, unknown> }[] = [];
   for (const it of feed) {
     const ref = String(it.id);
     vistos.add(ref);
@@ -89,20 +90,24 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
     if (ex) {
       const upd: Record<string, unknown> = { estoque, rastrear_estoque: true, forn_custo: custo, ativo: !sem };
       if (!ex.preco_manual) upd.preco = custo + Number(loja.forn_margem);
-      await admin.from("produtos").update(upd).eq("id", ex.id);
-      atualizados++;
+      updates.push({ id: ex.id as string, upd });
     } else {
-      const { data: p, error } = await admin.from("produtos").insert({
+      novosRows.push({
         loja_id: loja.id, forn_ref: ref, nome: it.nome, titulo_original: it.nome, categoria: it.categoria ?? null,
         tamanhos: Object.keys(estoque).join(", ") || null, preco: custo + Number(loja.forn_margem), forn_custo: custo,
         estoque, rastrear_estoque: true, ativo: !sem,
-      }).select("id").single();
-      if (error || !p) continue;
+      });
       const foto = urlAbs(forn.feed_url, it.imagem);
-      if (foto) await admin.from("produto_fotos").insert({ produto_id: p.id, loja_id: loja.id, url: foto, ordem: 0 });
-      novos++;
+      if (foto) fotos.set(ref, foto);
     }
   }
+  const novos = novosRows.length, atualizados = updates.length;
+  for (let i = 0; i < novosRows.length; i += 100) {
+    const { data: criados } = await admin.from("produtos").insert(novosRows.slice(i, i + 100)).select("id,forn_ref");
+    const rows = (criados ?? []).filter((c) => fotos.has(c.forn_ref as string)).map((c) => ({ produto_id: c.id, loja_id: loja.id, url: fotos.get(c.forn_ref as string)!, ordem: 0 }));
+    if (rows.length) await admin.from("produto_fotos").insert(rows);
+  }
+  for (let i = 0; i < updates.length; i += 25) await Promise.all(updates.slice(i, i + 25).map((u) => admin.from("produtos").update(u.upd).eq("id", u.id)));
   // Sumiu do catálogo do fornecedor: tira da vitrine (não apaga).
   const sumiram = [...mapa.entries()].filter(([ref]) => !vistos.has(ref)).map(([, p]) => p.id);
   if (sumiram.length) await admin.from("produtos").update({ ativo: false }).in("id", sumiram);
