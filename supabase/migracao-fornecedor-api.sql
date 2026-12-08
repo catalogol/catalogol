@@ -42,3 +42,15 @@ begin
 end $$;
 drop trigger if exists lojas_trava_fornecedor_t on public.lojas;
 create trigger lojas_trava_fornecedor_t before update on public.lojas for each row execute function public.lojas_trava_fornecedor();
+
+-- Se o lojista mexer no preço de um produto do fornecedor, a atualização automática deixa de sobrescrever esse preço.
+create or replace function public.produtos_preco_manual() returns trigger
+language plpgsql as $$
+begin
+  if new.forn_ref is not null and new.preco is distinct from old.preco and coalesce(auth.role(),'service_role') <> 'service_role' then
+    new.preco_manual := true;
+  end if;
+  return new;
+end $$;
+drop trigger if exists produtos_preco_manual_t on public.produtos;
+create trigger produtos_preco_manual_t before update on public.produtos for each row execute function public.produtos_preco_manual();
