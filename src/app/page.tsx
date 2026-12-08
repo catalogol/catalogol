@@ -67,15 +67,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* VÍDEO (espaço reservado) */}
+      {/* VÍDEO DE APRESENTAÇÃO */}
       <section className="sec-dark px-5 pb-24">
         <Reveal className="mx-auto max-w-4xl">
-          <div id="video" className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#0B1020] to-[#05070D]">
-            <div className="absolute inset-0 opacity-60" style={{ background: "radial-gradient(600px circle at 50% 40%, rgba(10,92,255,.25), transparent 60%)" }} />
-            <div className="relative text-center">
-              <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${GRAD} shadow-[0_0_60px_-5px_#0A5CFF]`}><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg></span>
-              <p className="mt-4 text-sm text-white/60">Vídeo de apresentação em breve</p>
-            </div>
+          <div id="video" className="relative aspect-video overflow-hidden rounded-3xl border border-white/10 bg-[#05070D] shadow-[0_30px_100px_-30px_rgba(10,92,255,.55)]">
+            <video className="h-full w-full" controls playsInline preload="none" poster="/video/catalogol-apresentacao.jpg" aria-label="Vídeo de apresentação do Catalogol">
+              <source src="/video/catalogol-apresentacao.mp4" type="video/mp4" />
+            </video>
           </div>
         </Reveal>
       </section>
