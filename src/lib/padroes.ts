@@ -16,7 +16,7 @@ export type ConfigVitrine = {
 };
 export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
-export const LOJA_DEMO = "teste-catalogol";
+export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
   const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
   const imagens: Record<string, string> = {};

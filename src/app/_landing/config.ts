@@ -2,7 +2,7 @@
 export const ASSINAR_HREF = "/assinar";
 export const ASSINAR_MENSAL_HREF = "/assinar?plano=mensal";
 export const ASSINAR_ANUAL_HREF = "/assinar?plano=anual";
-export const DEMO_HREF = "/catalogo/teste-catalogol";
+export const DEMO_HREF = "/catalogo/demonstracao";
 export const PRECO_MENSAL = 47;
 export const PRECO_ANUAL = 397;
 
