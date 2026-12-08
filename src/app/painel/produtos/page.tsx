@@ -34,8 +34,8 @@ export default function Produtos() {
   }, [db, loja.id]);
   useEffect(() => {
     (async () => {
-      const { data } = await db.from("lojas").select("fornecedor_id").eq("id", loja.id).maybeSingle();
-      setTemForn(!!data?.fornecedor_id);
+      const { data } = await db.rpc("tem_parceiro");
+      setTemForn(!!data);
     })();
   }, [db, loja.id]);
 

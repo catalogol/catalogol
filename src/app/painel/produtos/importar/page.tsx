@@ -58,8 +58,9 @@ export default function Importar() {
       const { data } = await db.auth.getSession();
       if (!data.session) return router.replace("/entrar");
       setToken(data.session.access_token);
-      const { data: l } = await db.from("lojas").select("id,fornecedor_id").eq("dono_id", data.session.user.id).maybeSingle();
-      setTemForn(!!l?.fornecedor_id);
+      const { data: l } = await db.from("lojas").select("id").eq("dono_id", data.session.user.id).maybeSingle();
+      const { data: tp } = await db.rpc("tem_parceiro");
+      setTemForn(!!tp);
       if (!l) return router.replace("/painel");
       setLojaId(l.id);
     })();

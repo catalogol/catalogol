@@ -27,6 +27,15 @@ type Aba = "ativas" | "aguardando" | "inativas";
 const hoje = () => new Date().toISOString().slice(0, 10);
 const grupoDe = (l: Loja): Aba => (l.ativa ? "ativas" : l.pago_ate ? "inativas" : "aguardando");
 const motivoInativa = (l: Loja) => (l.pago_ate && l.pago_ate < hoje() ? "Falta de pagamento" : "Cancelada");
+const diasEntre = (a: string, b: string) => Math.round((new Date(a.slice(0, 10)).getTime() - new Date(b.slice(0, 10)).getTime()) / 864e5);
+const haDias = (iso: string) => { const d = diasEntre(hoje(), iso); return d <= 0 ? "hoje" : d === 1 ? "há 1 dia" : `há ${d} dias`; };
+const prazoLoja = (l: Loja): { txt: string; cor: "vermelho" | "amarelo" | "verde" | "cinza" } | null => {
+  if (!l.pago_ate) return l.ativa ? null : { txt: `Aguardando pagamento ${haDias(l.criado_em)}`, cor: "amarelo" };
+  const d = diasEntre(l.pago_ate, hoje());
+  if (d < 0) return { txt: `Venceu ${d === -1 ? "há 1 dia" : `há ${-d} dias`}`, cor: "vermelho" };
+  if (d === 0) return { txt: "Vence hoje", cor: "amarelo" };
+  return { txt: `Vence em ${d} ${d === 1 ? "dia" : "dias"}`, cor: d <= 5 ? "amarelo" : "verde" };
+};
 const dataBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export default function Admin() {
@@ -223,11 +232,11 @@ function AdminInterno() {
                   </Link>
                   <div className="mt-0.5 break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
                   <div className="mt-0.5 text-xs text-zinc-500">
-                    {l.produtos?.[0]?.count ?? 0} produtos · WhatsApp {l.whatsapp || "—"} · criada em {dataBr(l.criado_em)}
+                    {l.produtos?.[0]?.count ?? 0} produtos · WhatsApp {l.whatsapp || "—"} · criada em {dataBr(l.criado_em)} ({haDias(l.criado_em)})
                   </div>
                 </div>
                 <div className="flex gap-1.5">
-                  {l.ativa && vencida && <Selo cor="vermelho">Vencida</Selo>}
+                  {(() => { const pz = prazoLoja(l); return pz ? <Selo cor={pz.cor}>{pz.txt}</Selo> : null; })()}
                   {grupoDe(l) === "ativas" && <Selo cor="verde">Ativa</Selo>}
                   {grupoDe(l) === "aguardando" && <Selo cor="amarelo">Aguardando pagamento</Selo>}
                   {grupoDe(l) === "inativas" && <Selo cor="vermelho">{motivoInativa(l)}</Selo>}
