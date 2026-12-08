@@ -22,7 +22,10 @@ type Loja = {
 
 type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
+type Aba = "ativas" | "aguardando" | "inativas";
 const hoje = () => new Date().toISOString().slice(0, 10);
+const grupoDe = (l: Loja): Aba => (l.ativa ? "ativas" : l.pago_ate ? "inativas" : "aguardando");
+const motivoInativa = (l: Loja) => (l.pago_ate && l.pago_ate < hoje() ? "Falta de pagamento" : "Cancelada");
 const dataBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export default function Admin() {
@@ -39,6 +42,7 @@ function AdminInterno() {
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [busca, setBusca] = useState("");
+  const [aba, setAba] = useState<Aba>("ativas");
   const [saques, setSaques] = useState<SaqueAdm[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [msg, setMsg] = useMsg();
@@ -84,16 +88,20 @@ function AdminInterno() {
     atualiza(l.id, { pago_ate: base.toISOString().slice(0, 10), ativa: true });
   }
 
-  const filtradas = useMemo(() => {
+  const buscadas = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (!/[a-z@]/.test(q) && (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000"))) : lojas;
   }, [lojas, busca, emails]);
 
-  const resumo = useMemo(() => {
-    const ativas = lojas.filter((l) => l.ativa).length;
-    const vencidas = lojas.filter((l) => l.pago_ate && l.pago_ate < hoje()).length;
-    return { total: lojas.length, ativas, vencidas };
-  }, [lojas]);
+  const contagem = useMemo(() => {
+    const c = { ativas: 0, aguardando: 0, inativas: 0 };
+    for (const l of buscadas) c[grupoDe(l)]++;
+    return c;
+  }, [buscadas]);
+
+  const filtradas = useMemo(() => buscadas.filter((l) => grupoDe(l) === aba), [buscadas, aba]);
+
+  const vencidas = useMemo(() => lojas.filter((l) => l.ativa && l.pago_ate && l.pago_ate < hoje()).length, [lojas]);
 
   const casca = (children: React.ReactNode) => (
     <div className="painel">
@@ -139,15 +147,16 @@ function AdminInterno() {
       </div>
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        {[
-          ["Lojas", resumo.total],
-          ["Ativas", resumo.ativas],
-          ["Vencidas", resumo.vencidas],
-        ].map(([rotulo, valor], i) => (
-          <div key={rotulo} className={`${card} !p-4`}>
+        {([
+          ["ativas", "Ativas"],
+          ["aguardando", "Aguardando pagamento"],
+          ["inativas", "Inativas"],
+        ] as [Aba, string][]).map(([k, rotulo]) => (
+          <button key={k} onClick={() => setAba(k)} className={`${card} !p-4 text-left transition ${aba === k ? "ring-2 ring-[#0A5CFF]" : "opacity-80 hover:opacity-100"}`}>
             <div className="text-xs font-semibold text-zinc-500">{rotulo}</div>
-            <div className={`mt-1 text-2xl font-extrabold ${i === 2 && resumo.vencidas > 0 ? "text-red-600" : ""}`}>{valor}</div>
-          </div>
+            <div className="mt-1 text-2xl font-extrabold">{contagem[k]}</div>
+            {k === "ativas" && vencidas > 0 && <div className="mt-0.5 text-xs font-semibold text-red-600">{vencidas} com pagamento vencido</div>}
+          </button>
         ))}
       </div>
 
@@ -190,8 +199,10 @@ function AdminInterno() {
                   </div>
                 </div>
                 <div className="flex gap-1.5">
-                  {vencida && <Selo cor="vermelho">Vencida</Selo>}
-                  <Selo cor={l.ativa ? "verde" : "cinza"}>{l.ativa ? "Ativa" : "Desligada"}</Selo>
+                  {l.ativa && vencida && <Selo cor="vermelho">Vencida</Selo>}
+                  {grupoDe(l) === "ativas" && <Selo cor="verde">Ativa</Selo>}
+                  {grupoDe(l) === "aguardando" && <Selo cor="amarelo">Aguardando pagamento</Selo>}
+                  {grupoDe(l) === "inativas" && <Selo cor="vermelho">{motivoInativa(l)}</Selo>}
                 </div>
               </div>
 
@@ -213,7 +224,7 @@ function AdminInterno() {
                   Renovar {l.plano === "anual" ? "+12 meses" : "+1 mês"}
                 </button>
                 <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn}>
-                  {l.ativa ? "Desligar" : "Ligar"}
+                  {l.ativa ? "Desligar" : grupoDe(l) === "aguardando" ? "Liberar sem pagamento" : "Religar"}
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-sm">
@@ -240,7 +251,7 @@ function AdminInterno() {
             </li>
           );
         })}
-        {filtradas.length === 0 && <li className="rounded-2xl bg-white p-6 text-center text-sm text-zinc-500">Nenhuma loja encontrada.</li>}
+        {filtradas.length === 0 && <li className="rounded-2xl bg-white p-6 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</li>}
       </ul>
     </>,
   );
