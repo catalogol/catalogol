@@ -55,12 +55,14 @@ export default function Home() {
           </div>
         </Reveal>
         {/* faixa de escudos */}
-        <div className="relative mt-16 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
-          <div className="flex w-max animate-[marq_40s_linear_infinite] gap-6">
+        <div className="relative mt-16 overflow-hidden rounded-2xl bg-white py-4 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.5)]">
+          <div className="overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+          <div className="flex w-max animate-[marq_40s_linear_infinite] gap-8">
             {[...ESCUDOS, ...ESCUDOS].map((e, k) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={k} src={`/escudos/${e}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain opacity-80" />
+              <img key={k} src={`/escudos/${e}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain" />
             ))}
+          </div>
           </div>
         </div>
       </section>
