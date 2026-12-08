@@ -8,7 +8,7 @@ export default function Galeria({ fotos, alt, cor }: { fotos: string[]; alt: str
   if (fotos.length === 0) return <div className="aspect-square rounded-2xl bg-zinc-100" />;
   const vai = (n: number) => setI((n + fotos.length) % fotos.length);
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <div
         className="relative overflow-hidden rounded-2xl bg-zinc-100"
         onTouchStart={(e) => (x0.current = e.touches[0].clientX)}

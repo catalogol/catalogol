@@ -51,12 +51,12 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
       <EventoProduto item={{ id: p.id, nome: p.nome, preco: p.preco, categoria: p.categoria }} />
-      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
-        <div className="md:sticky md:top-20 md:self-start">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
+        <div className="min-w-0 md:sticky md:top-20 md:self-start">
           <Galeria fotos={fotos} alt={p.nome} cor={cor} />
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {p.categoria && (
             <Link href={`/catalogo/${slug}?categoria=${encodeURIComponent(p.categoria)}`} className="inline-block rounded-full px-4 py-1.5 text-sm font-extrabold uppercase" style={{ background: `${cor}1f`, color: cor }}>
               {p.categoria}
