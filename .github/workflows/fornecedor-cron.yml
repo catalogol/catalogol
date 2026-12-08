@@ -1,0 +1,10 @@
+name: Atualiza catálogo dos fornecedores
+on:
+  schedule:
+    - cron: "7 * * * *"   # toda hora; cada loja só roda quando o seu intervalo (2h, 12h ou 24h) vence
+  workflow_dispatch:
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -m 70 -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://catalogol.com/api/fornecedor/cron

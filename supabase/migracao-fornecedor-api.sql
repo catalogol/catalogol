@@ -1,0 +1,44 @@
+-- Fornecedores integrados por API (catálogo + estoque). Invisíveis entre si: sem listagem pública.
+create table if not exists public.fornecedores (
+  id uuid primary key default gen_random_uuid(),
+  codigo text not null unique,            -- código do link de divulgação: /f/<codigo>
+  nome text not null,
+  nome_busca text not null,               -- nome normalizado (sem acento) para a busca exata
+  feed_url text not null,
+  custos jsonb not null default '{}'::jsonb,   -- { principais: 75.9, exclusivas: 89.9, retro: 92.9, jogador: 90.9 }
+  ativo boolean not null default true,
+  ultimo_feed timestamptz,
+  criado_em timestamptz not null default now()
+);
+alter table public.fornecedores enable row level security;  -- sem policies: só o servidor (service role) lê
+
+alter table public.lojas
+  add column if not exists fornecedor_id uuid references public.fornecedores(id) on delete set null,
+  add column if not exists forn_intervalo int not null default 24 check (forn_intervalo in (2,12,24)),
+  add column if not exists forn_margem numeric(10,2) not null default 20,
+  add column if not exists forn_proximo timestamptz,
+  add column if not exists forn_ultimo timestamptz,
+  add column if not exists forn_resumo text;
+
+alter table public.produtos
+  add column if not exists forn_ref text,
+  add column if not exists forn_custo numeric(10,2),
+  add column if not exists preco_manual boolean not null default false;
+create unique index if not exists produtos_forn_ref_uq on public.produtos(loja_id, forn_ref) where forn_ref is not null;
+
+insert into public.fornecedores (codigo, nome, nome_busca, feed_url, custos)
+values ('guigol', 'Guigol Sports', 'guigol sports', 'https://catalogodecamisas.com/api/catalogo',
+        '{"principais":75.9,"exclusivas":89.9,"retro":92.9,"jogador":90.9}')
+on conflict (codigo) do nothing;
+
+-- Um fornecedor por loja: só o servidor (service role) vincula ou troca.
+create or replace function public.lojas_trava_fornecedor() returns trigger
+language plpgsql as $$
+begin
+  if new.fornecedor_id is distinct from old.fornecedor_id and coalesce(auth.role(),'service_role') <> 'service_role' then
+    raise exception 'Para trocar de fornecedor, fale com o suporte.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists lojas_trava_fornecedor_t on public.lojas;
+create trigger lojas_trava_fornecedor_t before update on public.lojas for each row execute function public.lojas_trava_fornecedor();

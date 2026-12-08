@@ -25,6 +25,7 @@ const MENU = [
   { href: "/painel/metricas", rotulo: "Métricas", icone: "M3 3v18h18M7 15l4-4 3 3 5-6" },
   { href: "/painel/pedidos", rotulo: "Pedidos", icone: "M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" },
   { href: "/painel/produtos", rotulo: "Produtos", icone: "M20 7l-8-4-8 4v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" },
+  { href: "/painel/fornecedor", rotulo: "Fornecedor", icone: "M1 3h15v13H1zM16 8h4l3 3v5h-7zM5.500 21a2.500 2.500 0 1 0 0-.01M18.500 21a2.500 2.500 0 1 0 0-.01" },
   { href: "/painel/aparencia", rotulo: "Layout da Loja", icone: "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .2-2.4 1.6-2.4H17a4 4 0 0 0 4-4c0-5-4-10-9-10zM7.5 11h.01M10 7.5h.01M14 7.5h.01" },
   { href: "/painel/frete", rotulo: "Frete", icone: "M1 6h13v10H1zM14 10h4l3 3v3h-7zM6 19a2 2 0 1 0 0-.01M18 19a2 2 0 1 0 0-.01" },
   { href: "/painel/dominio", rotulo: "Domínio próprio", icone: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.500 5.600 12 3z" },

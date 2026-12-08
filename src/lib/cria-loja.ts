@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cpfHash, cpfValido } from "@/lib/cpf";
 import { slugify, soDigitos } from "@/lib/format";
 
-export type DadosLoja = { nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown };
+export type DadosLoja = { nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown; forn?: unknown };
 type Resultado = { ok: true; lojaId: string } | { ok: false; status: number; erro: string };
 
 /** Valida os dados da loja (sem tocar no banco). Devolve a mensagem de erro ou os dados limpos. */
@@ -29,9 +29,13 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
   // Indicação só vale com CPF diferente do de quem indicou (nada de indicar a si mesmo).
   const valida = indicador && indicador.cpf_hash && indicador.cpf_hash !== hash;
 
+  // Veio pelo link de divulgação de um fornecedor: a loja já nasce vinculada a ele.
+  const codForn = String(c?.forn ?? "").trim().toLowerCase();
+  const { data: forn } = codForn ? await db.from("fornecedores").select("id").eq("codigo", codForn).eq("ativo", true).maybeSingle() : { data: null };
+
   const { data: loja, error } = await db
     .from("lojas")
-    .insert({ dono_id: donoId, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
+    .insert({ fornecedor_id: forn?.id ?? null, dono_id: donoId, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
     .select("id")
     .single();
   if (error) {

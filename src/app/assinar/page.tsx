@@ -34,6 +34,8 @@ function Checkout() {
   useEffect(() => {
     const ref = params.get("ref");
     if (ref) try { localStorage.setItem("catalogol:ref", ref); } catch {}
+    const forn = params.get("f");
+    if (forn) try { localStorage.setItem("catalogol:forn", forn); } catch {}
   }, [params]);
 
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v, ...(k === "nome" && !slugMexido ? { slug: slugify(v) } : {}) }));
@@ -44,16 +46,16 @@ function Checkout() {
     setMsg("");
     setEntrarLink(false);
     setEnviando(true);
-    let ref = "";
-    try { ref = localStorage.getItem("catalogol:ref") ?? ""; } catch {}
-    const r = await fetch("/api/assinar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, plano, ref }) });
+    let ref = "", forn = "";
+    try { ref = localStorage.getItem("catalogol:ref") ?? ""; forn = localStorage.getItem("catalogol:forn") ?? ""; } catch {}
+    const r = await fetch("/api/assinar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, plano, ref, forn }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       setMsg(d.erro ?? "Não consegui concluir. Tente de novo.");
       setEntrarLink(!!d.entrar);
       return setEnviando(false);
     }
-    try { localStorage.removeItem("catalogol:ref"); } catch {}
+    try { localStorage.removeItem("catalogol:ref"); localStorage.removeItem("catalogol:forn"); } catch {}
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: f.email.trim().toLowerCase(), password: f.senha });
     if (error) return router.push("/entrar");
     router.push("/painel/assinatura?novo=1");
