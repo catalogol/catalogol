@@ -212,11 +212,13 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
       <AvisoProvider>
       <div className="painel flex">
         {/* menu lateral (desktop) */}
-        <aside className="p-lateral sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
+        <aside className="p-lateral sticky top-0 hidden h-dvh w-64 shrink-0 flex-col md:flex">
           {marca}
-          <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
-          {nav}
-          {rodape}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <p className="px-6 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-sky-200/40">Menu</p>
+            {nav}
+            {rodape}
+          </div>
         </aside>
 
         <div className="min-w-0 max-w-full flex-1 overflow-x-clip">
