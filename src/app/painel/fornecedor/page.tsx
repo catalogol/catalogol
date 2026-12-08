@@ -14,9 +14,12 @@ export default function Fornecedor() {
   const [e, setE] = useState<Estado | null>(null);
   const [margem, setMargem] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [forn, setForn] = useState<{ nome: string; logo_url: string | null } | null>(null);
 
   const carrega = useCallback(async () => {
     const { data } = await db.from("lojas").select("fornecedor_id,forn_intervalo,forn_margem,forn_ultimo,forn_proximo,forn_resumo,forn_preco_modo").eq("id", loja.id).single();
+    const { data: f } = await db.rpc("meu_fornecedor");
+    setForn((f as { nome: string; logo_url: string | null }[] | null)?.[0] ?? null);
     if (data) { setE(data as Estado); setMargem(String(data.forn_margem ?? 20).replace(".", ",")); }
   }, [db, loja.id]);
   useEffect(() => { void carrega(); }, [carrega]);
@@ -47,9 +50,20 @@ export default function Fornecedor() {
       ) : (
         <>
           <div className={`${card} space-y-4`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold text-zinc-900">Fornecedor conectado</p>
-              <Selo cor="verde">Ativo</Selo>
+            <div className="flex items-center gap-3">
+              {forn?.logo_url && (
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={forn.logo_url} alt={forn.nome} className="h-full w-full object-contain" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Fornecedor conectado</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-lg font-bold text-zinc-900">{forn?.nome ?? "Fornecedor"}</p>
+                  <Selo cor="verde">Ativo</Selo>
+                </div>
+              </div>
             </div>
             <p className="text-sm text-zinc-500">Última atualização: {quando(e.forn_ultimo)}. Próxima: {quando(e.forn_proximo)}.{e.forn_resumo ? ` (${e.forn_resumo})` : ""}</p>
             <div>

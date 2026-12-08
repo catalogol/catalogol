@@ -65,3 +65,13 @@ update public.fornecedores set tipo = 'guigol_api', chave_env = 'GUIGOL_API_KEY'
 alter table public.lojas add column if not exists forn_preco_modo text not null default 'margem' check (forn_preco_modo in ('margem','manual'));
 grant select, insert, update, delete on public.fornecedores to service_role;
 grant select, insert, update, delete on public.produtos, public.produto_fotos, public.lojas to service_role;
+
+-- Logo e nome do fornecedor da própria loja (a tabela em si continua fechada).
+alter table public.fornecedores add column if not exists logo_url text;
+update public.fornecedores set logo_url = 'https://guigolsports.com/wp-content/uploads/2021/08/IMG_7895-430x430.png.webp' where codigo = 'guigol';
+create or replace function public.meu_fornecedor() returns table (nome text, logo_url text)
+language sql security definer set search_path = public as $$
+  select f.nome, f.logo_url from lojas l join fornecedores f on f.id = l.fornecedor_id where l.dono_id = auth.uid();
+$$;
+revoke all on function public.meu_fornecedor() from public;
+grant execute on function public.meu_fornecedor() to authenticated;
