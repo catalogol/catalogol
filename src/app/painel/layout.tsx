@@ -78,6 +78,15 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     carrega();
   }, [carrega]);
 
+  // Sinal de presença: o admin vê se o lojista está online (aba aberta e visível) e quando entrou por último.
+  useEffect(() => {
+    const bate = () => { if (document.visibilityState === "visible") db.rpc("registrar_acesso").then(() => {}, () => {}); };
+    bate();
+    const t = setInterval(bate, 120_000);
+    document.addEventListener("visibilitychange", bate);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", bate); };
+  }, [db]);
+
   useEffect(() => setAberto(false), [caminho]);
   // Loja nova que ainda não pagou: só vê Minha assinatura e Suporte até o pagamento ser confirmado.
   const pendente = !!loja && !loja.ativa;

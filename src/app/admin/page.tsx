@@ -19,8 +19,11 @@ type Loja = {
   produtos: { count: number }[];
   indique_modo: "dias" | "comissao";
   indique_pct: number;
+  valor_plano: number | null;
+  conta_teste: boolean;
 };
 
+type Acesso = { ultimo_acesso: string | null; ultimo_login: string | null };
 type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
 type Parceiro = { tipo: "fornecedor" | "indicacao"; id: string; nome: string; codigo: string; total: number; ativas: number; aguardando: number; inativas: number };
@@ -40,6 +43,21 @@ const prazoLoja = (l: Loja): { txt: string; cor: "vermelho" | "amarelo" | "verde
   if (d < 0) return { txt: `Venceu ${d === -1 ? "há 1 dia" : `há ${-d} dias`}`, cor: "vermelho" };
   if (d === 0) return { txt: "Vence hoje", cor: "amarelo" };
   return { txt: `Vence em ${d} ${d === 1 ? "dia" : "dias"}`, cor: d <= 5 ? "amarelo" : "verde" };
+};
+/** Valor que a loja paga pelo plano (período do plano). Null no banco = preço padrão. */
+const valorDe = (l: Loja) => l.valor_plano ?? (l.plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL);
+const mensalDe = (l: Loja) => (l.conta_teste ? 0 : l.plano === "anual" ? valorDe(l) / 12 : valorDe(l));
+const rotuloValor = (l: Loja) => (l.conta_teste ? "Teste" : valorDe(l) === 0 ? "Gratuita" : `${brl2(valorDe(l))} / ${l.plano === "anual" ? "ano" : "mês"}`);
+const brl2 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const ONLINE_MS = 5 * 60_000;
+const visto = (a: Acesso | undefined, agora: number) => {
+  const t = a?.ultimo_acesso ?? a?.ultimo_login ?? null;
+  if (!t) return { online: false, txt: "Nunca entrou" };
+  const ms = agora - new Date(t).getTime();
+  if (a?.ultimo_acesso && ms < ONLINE_MS) return { online: true, txt: "Online agora" };
+  const min = Math.floor(ms / 60_000);
+  const txt = min < 60 ? `há ${Math.max(1, min)} min` : min < 1440 ? `há ${Math.floor(min / 60)} h` : `há ${Math.floor(min / 1440)} d`;
+  return { online: false, txt: `Visto ${txt}` };
 };
 const dataBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
@@ -61,6 +79,9 @@ function AdminInterno() {
   const [saques, setSaques] = useState<SaqueAdm[]>([]);
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});
+  const [acessos, setAcessos] = useState<Record<string, Acesso>>({});
+  const [agora, setAgora] = useState(() => Date.now());
+  const [soOnline, setSoOnline] = useState(false);
   const [msg, setMsg] = useMsg();
   const [ordem, setOrdem] = useState<Ordem>("criada");
   const [asc, setAsc] = useState(false);
@@ -75,7 +96,7 @@ function AdminInterno() {
     if (!admin) return setEstado("negado");
     const { data, error } = await db
       .from("lojas")
-      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,indique_modo,indique_pct,produtos!loja_id(count)")
+      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,indique_modo,indique_pct,valor_plano,conta_teste,produtos!loja_id(count)")
       .order("criado_em", { ascending: false });
     if (error) setMsg(error.message);
     setLojas((data as unknown as Loja[]) ?? []);
@@ -83,6 +104,9 @@ function AdminInterno() {
     setSaques((sq as unknown as SaqueAdm[]) ?? []);
     const { data: em } = await db.rpc("admin_emails");
     setEmails(Object.fromEntries(((em as { loja_id: string; email: string }[] | null) ?? []).map((x) => [x.loja_id, x.email])));
+    const { data: ac } = await db.rpc("admin_acessos");
+    setAcessos(Object.fromEntries(((ac as (Acesso & { loja_id: string })[] | null) ?? []).map((x) => [x.loja_id, x])));
+    setAgora(Date.now());
     const { data: pa } = await db.rpc("admin_parceiros");
     setParceiros((pa as Parceiro[] | null) ?? []);
     setEstado("ok");
@@ -90,6 +114,8 @@ function AdminInterno() {
 
   useEffect(() => {
     carrega();
+    const t = setInterval(carrega, 60_000); // presença (online) atualiza sozinha
+    return () => clearInterval(t);
   }, [carrega]);
 
   async function pagaSaque(id: string) {
@@ -98,7 +124,7 @@ function AdminInterno() {
     carrega();
   }
 
-  async function atualiza(id: string, campos: Partial<Pick<Loja, "ativa" | "plano" | "pago_ate" | "indique_modo" | "indique_pct">>) {
+  async function atualiza(id: string, campos: Partial<Pick<Loja, "ativa" | "plano" | "pago_ate" | "indique_modo" | "indique_pct" | "valor_plano" | "conta_teste">>) {
     const { error } = await db.from("lojas").update(campos).eq("id", id);
     setMsg(error ? error.message : "Salvo.");
     carrega();
@@ -124,25 +150,27 @@ function AdminInterno() {
 
   const kpis = useMemo(() => {
     const h = hoje();
-    const ativas = lojas.filter((l) => l.ativa);
-    const mrr = ativas.reduce((t, l) => t + (l.plano === "anual" ? PRECO_ANUAL / 12 : PRECO_MENSAL), 0);
+    const ativas = lojas.filter((l) => l.ativa && !l.conta_teste);
+    const mrr = ativas.reduce((t, l) => t + mensalDe(l), 0);
     return {
       ativas: ativas.length,
+      gratis: ativas.filter((l) => valorDe(l) === 0).length,
       mrr,
-      vencendo: ativas.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7).length,
-      atraso: ativas.filter((l) => l.pago_ate && l.pago_ate < h).length,
-      novas: lojas.filter((l) => diasEntre(h, l.criado_em) <= 30).length,
+      vencendo: ativas.filter((l) => valorDe(l) > 0 && l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7).length,
+      atraso: ativas.filter((l) => valorDe(l) > 0 && l.pago_ate && l.pago_ate < h).length,
+      novas: lojas.filter((l) => !l.conta_teste && diasEntre(h, l.criado_em) <= 30).length,
     };
   }, [lojas]);
 
   const filtradas = useMemo(() => {
     const h = hoje();
     let r = buscadas.filter((l) => grupoDe(l) === aba);
+    if (soOnline) r = r.filter((l) => visto(acessos[l.id], agora).online);
     if (aba === "ativas" && filtro === "vencendo") r = r.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7);
     if (aba === "ativas" && filtro === "atraso") r = r.filter((l) => l.pago_ate && l.pago_ate < h);
     const chave = (l: Loja): string | number => ordem === "nome" ? l.nome.toLowerCase() : ordem === "plano" ? l.plano : ordem === "venc" ? (l.pago_ate ?? "9999") : ordem === "produtos" ? (l.produtos?.[0]?.count ?? 0) : l.criado_em;
     return [...r].sort((x, y) => { const a = chave(x), b = chave(y); return (a < b ? -1 : a > b ? 1 : 0) * (asc ? 1 : -1); });
-  }, [buscadas, aba, filtro, ordem, asc]);
+  }, [buscadas, aba, filtro, ordem, asc, soOnline, acessos, agora]);
 
   const paginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA));
   const visiveis = filtradas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
@@ -207,8 +235,8 @@ function AdminInterno() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {([
-          ["Lojas ativas", String(kpis.ativas), "text-zinc-900", null],
-          ["Receita mensal (MRR)", brl0(kpis.mrr), "text-emerald-700", "anual dividido por 12"],
+          ["Lojas ativas", String(kpis.ativas), "text-zinc-900", kpis.gratis ? `${kpis.gratis} gratuita${kpis.gratis > 1 ? "s" : ""} · sem contas de teste` : "sem contas de teste"],
+          ["Receita mensal (MRR)", brl0(kpis.mrr), "text-emerald-700", "só lojas que pagam · anual ÷ 12"],
           ["Vencendo em 7 dias", String(kpis.vencendo), kpis.vencendo ? "text-amber-600" : "text-zinc-900", null],
           ["Pagamento em atraso", String(kpis.atraso), kpis.atraso ? "text-red-600" : "text-zinc-900", null],
           ["Novas em 30 dias", String(kpis.novas), "text-zinc-900", null],
@@ -274,6 +302,7 @@ function AdminInterno() {
             ))}
           </div>
         )}
+        <button onClick={() => { setSoOnline(!soOnline); setPagina(0); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${soOnline ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400"}`}>● Online agora ({lojas.filter((l) => visto(acessos[l.id], agora).online).length})</button>
         <input
           value={busca}
           onChange={(e) => { setBusca(e.target.value); setPagina(0); }}
@@ -285,12 +314,13 @@ function AdminInterno() {
 
       <div className={`${card} mt-4 overflow-hidden !p-0`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
               <tr>
                 <th className="cursor-pointer px-4 py-3 font-semibold" onClick={() => ordena("nome")}>Loja{seta("nome")}</th>
                 <th className="px-3 py-3 font-semibold">Contato</th>
-                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("plano")}>Plano{seta("plano")}</th>
+                <th className="px-3 py-3 font-semibold">Último acesso</th>
+                <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("plano")}>Plano e valor{seta("plano")}</th>
                 <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("venc")}>Vencimento{seta("venc")}</th>
                 <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("produtos")}>Produtos{seta("produtos")}</th>
                 <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("criada")}>Criada em{seta("criada")}</th>
@@ -307,14 +337,17 @@ function AdminInterno() {
                   <Fragment key={l.id}>
                     <tr className="align-top transition hover:bg-zinc-50/70">
                       <td className="px-4 py-3">
-                        <div className="font-bold text-zinc-900">{l.nome}</div>
+                        <div className="font-bold text-zinc-900">{l.nome} {l.conta_teste && <span className="ml-1 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-zinc-500">teste</span>}</div>
                         <Link href={`/catalogo/${l.slug}`} target="_blank" className="text-xs font-semibold text-[#0A5CFF] hover:underline">/catalogo/{l.slug}</Link>
                       </td>
                       <td className="px-3 py-3">
                         <div className="break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
                         {zap ? <a href={`https://wa.me/55${zap.replace(/^55/, "")}`} target="_blank" className="text-xs text-zinc-500 hover:underline">{l.whatsapp}</a> : <span className="text-xs text-zinc-400">—</span>}
                       </td>
-                      <td className="px-3 py-3 capitalize">{l.plano}</td>
+                      <td className="px-3 py-3 text-xs">
+                        {(() => { const v = visto(acessos[l.id], agora); return <><div className={`flex items-center gap-1.5 font-semibold ${v.online ? "text-emerald-700" : "text-zinc-600"}`}><span className={`h-2 w-2 rounded-full ${v.online ? "bg-emerald-500" : "bg-zinc-300"}`} />{v.txt}</div>{acessos[l.id]?.ultimo_login && <div className="mt-0.5 text-zinc-400">login {dataBr(acessos[l.id].ultimo_login)}</div>}</>; })()}
+                      </td>
+                      <td className="px-3 py-3"><div className="capitalize">{l.plano}</div><div className={`text-xs font-semibold ${l.conta_teste ? "text-zinc-400" : valorDe(l) === 0 ? "text-violet-600" : "text-zinc-600"}`}>{rotuloValor(l)}</div></td>
                       <td className="px-3 py-3">
                         {g === "inativas" && <div className="mb-1"><Selo cor="vermelho">{motivoInativa(l)}</Selo></div>}
                         {pz ? <Selo cor={pz.cor}>{pz.txt}</Selo> : <Selo cor="verde">Ativa</Selo>}
@@ -332,7 +365,7 @@ function AdminInterno() {
                     </tr>
                     {aberta === l.id && (
                       <tr className="bg-zinc-50/80">
-                        <td colSpan={7} className="px-4 py-4">
+                        <td colSpan={8} className="px-4 py-4">
                           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               Plano
@@ -344,6 +377,16 @@ function AdminInterno() {
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               Pago até
                               <input type="date" defaultValue={l.pago_ate ?? ""} onBlur={(e) => e.target.value !== (l.pago_ate ?? "") && atualiza(l.id, { pago_ate: e.target.value || null })} className={`rounded-xl border bg-white px-3 py-2 ${vencida ? "!border-red-400" : "border-zinc-300"}`} />
+                            </label>
+                            <label className="flex items-center gap-2 font-semibold text-zinc-600">
+                              Valor que paga (R$)
+                              <input type="number" min={0} step="0.01" placeholder={String(valorDe({ ...l, valor_plano: null }))} defaultValue={l.valor_plano ?? ""} onBlur={(e) => { const v = e.target.value === "" ? null : Math.max(0, Number(e.target.value)); if (v !== l.valor_plano) atualiza(l.id, { valor_plano: v }); }} className="w-28 rounded-xl border border-zinc-300 bg-white px-3 py-2" />
+                            </label>
+                            <button onClick={() => atualiza(l.id, { valor_plano: 0 })} className={btn + " !px-3 !py-1.5 !text-xs"}>Gratuita (parceria)</button>
+                            {l.valor_plano !== null && <button onClick={() => atualiza(l.id, { valor_plano: null })} className={btn + " !px-3 !py-1.5 !text-xs"}>Voltar ao preço padrão</button>}
+                            <label className="flex items-center gap-2 font-semibold text-zinc-600">
+                              <input type="checkbox" checked={l.conta_teste} onChange={(e) => atualiza(l.id, { conta_teste: e.target.checked })} className="h-4 w-4" />
+                              Conta de teste (fora dos números)
                             </label>
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               Indique e Ganhe
@@ -368,7 +411,7 @@ function AdminInterno() {
                   </Fragment>
                 );
               })}
-              {visiveis.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</td></tr>}
+              {visiveis.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</td></tr>}
             </tbody>
           </table>
         </div>

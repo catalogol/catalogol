@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { btn, card } from "../../painel/ui";
 import { PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
 
-type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string };
+type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string; valor_plano: number | null; conta_teste: boolean };
 type Pg = { loja_id: string; valor: number; status: string; aplicado: boolean; pago_em: string | null; plano: string };
 type Cm = { valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
 type Sq = { valor: number; status: "pendente" | "pago" };
@@ -19,7 +19,8 @@ const pct = (n: number) => `${(n * 100).toFixed(n < 0.1 ? 1 : 0).replace(".", ",
 const mesKey = (iso: string) => iso.slice(0, 7);
 const mesNome = (k: string) => new Date(`${k}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" }).replace(".", "");
 const somaMes = (k: string, n: number) => { const d = new Date(`${k}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
-const mensalDe = (l: L) => (l.plano === "anual" ? PRECO_ANUAL / 12 : PRECO_MENSAL);
+const valorDe = (l: L) => l.valor_plano ?? (l.plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL);
+const mensalDe = (l: L) => (l.plano === "anual" ? valorDe(l) / 12 : valorDe(l));
 
 function Kpi({ t, v, nota, cor = "text-zinc-900" }: { t: string; v: string; nota?: string; cor?: string }) {
   return (
@@ -64,7 +65,7 @@ export default function Numeros() {
       const { data: admin } = await db.rpc("eh_admin");
       if (!admin) return setEstado("negado");
       const [a, b, c, d] = await Promise.all([
-        db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em"),
+        db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste"),
         db.from("assinatura_pagamentos").select("loja_id,valor,status,aplicado,pago_em,plano"),
         db.from("comissoes").select("valor,criado_em,liberado_em,saque_id"),
         db.from("saques").select("valor,status"),
@@ -80,19 +81,23 @@ export default function Numeros() {
   const m = useMemo(() => {
     const h = hoje();
     const mesAtual = mesKey(h);
-    const ativas = lojas.filter((l) => l.ativa);
+    // Contas de teste ficam fora de tudo; lojas gratuitas (parceria) contam como ativas, mas não como receita nem como conversão.
+    const reais = lojas.filter((l) => !l.conta_teste);
+    const pagas = reais.filter((l) => valorDe(l) > 0);
+    const gratis = reais.filter((l) => l.ativa && valorDe(l) === 0).length;
+    const ativas = pagas.filter((l) => l.ativa);
     const mrr = ativas.reduce((t, l) => t + mensalDe(l), 0);
     const anuais = ativas.filter((l) => l.plano === "anual").length;
-    const pagantes = lojas.filter((l) => l.pago_ate); // já pagaram alguma vez
-    const inativas = lojas.filter((l) => !l.ativa && l.pago_ate);
-    const aguardando = lojas.filter((l) => !l.ativa && !l.pago_ate);
-    const conversao = lojas.length ? pagantes.length / lojas.length : 0;
+    const pagantes = pagas.filter((l) => l.pago_ate); // já pagaram alguma vez
+    const inativas = pagas.filter((l) => !l.ativa && l.pago_ate);
+    const aguardando = pagas.filter((l) => !l.ativa && !l.pago_ate);
+    const conversao = pagas.length ? pagantes.length / pagas.length : 0;
     const churnTotal = pagantes.length ? inativas.length / pagantes.length : 0;
 
     // Cadastros e novas pagantes por mês (últimos 6 meses).
     const meses = Array.from({ length: 6 }, (_, i) => somaMes(mesAtual, i - 5));
-    const cadastros = meses.map((k) => ({ k, v: lojas.filter((l) => mesKey(l.criado_em) === k).length }));
-    const pagantesMes = meses.map((k) => ({ k, v: lojas.filter((l) => l.pago_ate && mesKey(l.criado_em) === k).length }));
+    const cadastros = meses.map((k) => ({ k, v: reais.filter((l) => mesKey(l.criado_em) === k).length }));
+    const pagantesMes = meses.map((k) => ({ k, v: pagas.filter((l) => l.pago_ate && mesKey(l.criado_em) === k).length }));
     const novasPagantes3m = pagantesMes.slice(-3).reduce((t, x) => t + x.v, 0) / 3;
 
     // Caixa registrado pelo checkout automático (pagamentos aprovados).
@@ -104,7 +109,7 @@ export default function Numeros() {
     // Renovações previstas: lojas ativas que vencem na janela e quanto entra se renovarem.
     const janela = (n: number) => {
       const r = ativas.filter((l) => l.pago_ate && dias(l.pago_ate, h) <= n);
-      return { qtd: r.length, valor: r.reduce((t, l) => t + (l.plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL), 0) };
+      return { qtd: r.length, valor: r.reduce((t, l) => t + valorDe(l), 0) };
     };
     const atraso = ativas.filter((l) => l.pago_ate && l.pago_ate < h);
 
@@ -114,7 +119,7 @@ export default function Numeros() {
     const saquePend = saques.filter((s) => s.status === "pendente").reduce((t, s) => t + Number(s.valor), 0);
     const saquePago = saques.filter((s) => s.status === "pago").reduce((t, s) => t + Number(s.valor), 0);
 
-    return { mesAtual, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
+    return { mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
   }, [lojas, pags, coms, saques]);
 
   // Projeção de 12 meses (cenário ajustável): base atual com perda mensal + novas lojas pagantes por mês.
@@ -160,7 +165,7 @@ export default function Numeros() {
         <section>
           <h2 className="mb-2 text-sm font-bold text-zinc-700">Receita recorrente</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Kpi t="MRR (receita mensal)" v={brl(m.mrr)} cor="text-emerald-700" nota="Plano anual entra dividido por 12" />
+            <Kpi t="MRR (receita mensal)" v={brl(m.mrr)} cor="text-emerald-700" nota="Valor real de cada loja · anual ÷ 12 · sem testes e gratuitas" />
             <Kpi t="ARR (anualizado)" v={brl(m.mrr * 12)} nota="MRR × 12" />
             <Kpi t="Ticket médio por loja" v={brl2(arpu)} nota="MRR ÷ lojas ativas" />
             <Kpi t="Resultado após comissões" v={brl(liquido)} nota="MRR menos o peso das comissões do Indique e Ganhe (estimado)" />
@@ -170,10 +175,10 @@ export default function Numeros() {
         <section>
           <h2 className="mb-2 text-sm font-bold text-zinc-700">Base de clientes</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-            <Kpi t="Lojas ativas" v={String(m.ativas.length)} cor="text-emerald-700" nota={`${m.ativas.length - m.anuais} mensal · ${m.anuais} anual`} />
+            <Kpi t="Lojas ativas" v={String(m.ativas.length)} cor="text-emerald-700" nota={`${m.ativas.length - m.anuais} mensal · ${m.anuais} anual${m.gratis ? ` · +${m.gratis} gratuita${m.gratis > 1 ? "s" : ""} (parceria)` : ""}`} />
             <Kpi t="Aguardando pagamento" v={String(m.aguardando.length)} cor={m.aguardando.length ? "text-amber-600" : undefined} nota="Criaram a conta e não pagaram" />
             <Kpi t="Inativas" v={String(m.inativas.length)} nota="Já pagaram e saíram ou venceram" />
-            <Kpi t="Conversão cadastro → pago" v={pct(m.conversao)} nota={`${m.pagantes.length} de ${lojas.length} cadastros`} />
+            <Kpi t="Conversão cadastro → pago" v={pct(m.conversao)} nota={`${m.pagantes.length} de ${m.totalCad} cadastros (sem teste e gratuitas)`} />
             <Kpi t="Perda de clientes (churn)" v={pct(m.churnTotal)} cor={m.churnTotal > 0.15 ? "text-red-600" : undefined} nota="Inativas ÷ quem já pagou" />
           </div>
         </section>
