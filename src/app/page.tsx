@@ -16,7 +16,7 @@ import { ASSINAR_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/c
 
 export const metadata = {
   title: "Catalogol — o catálogo de camisas de time que vende no WhatsApp",
-  description: "Crie sua loja de camisas de time em minutos. Ligas, escudos e artes prontas, pedido direto no WhatsApp.",
+  description: "Crie sua loja de camisas de time em minutos. Ligas, escudos e catálogo prontos, pedido direto no WhatsApp.",
 };
 
 const GRAD = "bg-gradient-to-r from-[#0A5CFF] to-[#00D4FF]";
@@ -48,7 +48,7 @@ export default function Home() {
         <Reveal className="relative mx-auto max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70"><span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF]" /> O catálogo de camisas de time</span>
           <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] md:text-7xl">A loja que já nasce <span className={TXT}>cheia.</span></h1>
-          <p className="mx-auto mt-5 max-w-xl text-base text-white/65 md:text-lg">Ligas, escudos e artes prontas. Você coloca a sua marca e os preços, o cliente pede direto no seu WhatsApp.</p>
+          <p className="mx-auto mt-5 max-w-xl text-base text-white/65 md:text-lg">Ligas, escudos e catálogo prontos. Você coloca a sua marca e os preços, o cliente pede direto no seu WhatsApp.</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Cta>Quero minha loja</Cta>
             <Link href={DEMO_HREF} className="rounded-full border border-white/15 px-7 py-4 text-sm font-semibold text-white/85 transition hover:bg-white/5">Ver loja demonstração</Link>
@@ -86,13 +86,13 @@ export default function Home() {
           <Reveal className="text-center">
             <p className="text-sm font-semibold uppercase tracking-widest text-[#38BDF8]">Sem complicação</p>
             <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Sua loja pronta em <span className="text-[#38BDF8]">5 minutos</span></h2>
-            <p className="mx-auto mt-4 max-w-xl text-base text-white/65 md:text-lg">Sem programar, sem designer e sem esperar. Ligas, escudos e artes já vêm prontos: você só coloca a sua marca e os preços.</p>
+            <p className="mx-auto mt-4 max-w-xl text-base text-white/65 md:text-lg">Sem programar, sem designer e sem esperar. Ligas, escudos e catálogo já vêm prontos: você só coloca a sua marca e os preços.</p>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
             {[
               ["1", "Crie sua conta", "Só e-mail e senha."],
               ["2", "Escolha nome e cores", "A loja já ganha a sua cara."],
-              ["3", "Defina seus preços", "Catálogo e artes já prontos."],
+              ["3", "Defina seus preços", "Ligas, escudos e catálogo já prontos."],
               ["4", "Compartilhe o link", "Pedidos direto no seu WhatsApp."],
             ].map(([n, t, d], i) => (
               <Reveal key={n} delay={i * 100} from="zoom">
@@ -130,7 +130,7 @@ export default function Home() {
           <Reveal from="right" delay={120}><Spot claro className="h-full !border-[#0A5CFF]/50 p-7">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0A5CFF]">Com a Catalogol</p>
             <ul className="mt-4 space-y-3 font-medium">
-              {["Painel simples, sem código", "Ligas, escudos e artes já prontos", "Loja no ar em minutos", "Fornecedor internacional já conectado", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#0A5CFF]">✓</span>{x}</li>)}
+              {["Painel simples, sem código", "Ligas, escudos e catálogo já prontos", "Loja no ar em minutos", "Fornecedor internacional já conectado", "Pedido direto no seu WhatsApp"].map((x) => <li key={x} className="flex gap-3"><span className="text-[#0A5CFF]">✓</span>{x}</li>)}
             </ul>
           </Spot></Reveal>
         </div>
@@ -228,7 +228,7 @@ export default function Home() {
 function Lista() {
   return (
     <ul className="mt-5 space-y-2 text-sm text-white/75">
-      {["Catálogo com ligas, escudos e artes prontas", "Sua marca, cores e banners", "Pedido direto no seu WhatsApp", "Fornecedor internacional com catálogo já conectado", "Painel simples, sem código"].map((x) => <li key={x} className="flex gap-2"><span className="text-[#00D4FF]">✓</span>{x}</li>)}
+      {["Catálogo com ligas e escudos prontos", "Sua marca, cores e banners", "Pedido direto no seu WhatsApp", "Fornecedor internacional com catálogo já conectado", "Painel simples, sem código"].map((x) => <li key={x} className="flex gap-2"><span className="text-[#00D4FF]">✓</span>{x}</li>)}
     </ul>
   );
 }
