@@ -60,3 +60,8 @@ alter table public.fornecedores add column if not exists tipo text not null defa
 alter table public.fornecedores add column if not exists chave_env text;
 update public.fornecedores set tipo = 'guigol_api', chave_env = 'GUIGOL_API_KEY',
   feed_url = 'https://guigolsports.com/wp-json/guigol/v1/parceiro' where codigo = 'guigol';
+
+-- Preço: "margem" (custo + margem automática) ou "manual" (o lojista define todos os preços).
+alter table public.lojas add column if not exists forn_preco_modo text not null default 'margem' check (forn_preco_modo in ('margem','manual'));
+grant select, insert, update, delete on public.fornecedores to service_role;
+grant select, insert, update, delete on public.produtos, public.produto_fotos, public.lojas to service_role;

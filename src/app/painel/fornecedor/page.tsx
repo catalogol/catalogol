@@ -5,36 +5,24 @@ import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
 
-type Estado = { fornecedor_id: string | null; forn_intervalo: number; forn_margem: number; forn_ultimo: string | null; forn_proximo: string | null; forn_resumo: string | null };
+type Estado = { fornecedor_id: string | null; forn_intervalo: number; forn_margem: number; forn_ultimo: string | null; forn_proximo: string | null; forn_resumo: string | null; forn_preco_modo: "margem" | "manual" };
 const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "ainda não rodou");
 
 export default function Fornecedor() {
   const { loja, db } = useLoja();
   const [, setMsg] = useMsg();
   const [e, setE] = useState<Estado | null>(null);
-  const [nomeForn, setNomeForn] = useState("");
-  const [busca, setBusca] = useState("");
   const [margem, setMargem] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("lojas").select("fornecedor_id,forn_intervalo,forn_margem,forn_ultimo,forn_proximo,forn_resumo").eq("id", loja.id).single();
+    const { data } = await db.from("lojas").select("fornecedor_id,forn_intervalo,forn_margem,forn_ultimo,forn_proximo,forn_resumo,forn_preco_modo").eq("id", loja.id).single();
     if (data) { setE(data as Estado); setMargem(String(data.forn_margem ?? 20).replace(".", ",")); }
   }, [db, loja.id]);
   useEffect(() => { void carrega(); }, [carrega]);
 
   async function token() { return (await db.auth.getSession()).data.session?.access_token ?? ""; }
 
-  async function conectar(ev: React.FormEvent) {
-    ev.preventDefault();
-    setOcupado(true);
-    const r = await fetch("/api/fornecedor/vincular", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ nome: busca }) });
-    const j = await r.json().catch(() => ({}));
-    setOcupado(false);
-    if (!r.ok) return setMsg(j.erro ?? "Não consegui conectar.");
-    setNomeForn(j.nome ?? ""); setBusca(""); setMsg(`Conectado a ${j.nome}. Clique em "Atualizar agora" para trazer os produtos.`);
-    await carrega();
-  }
   async function agora() {
     setOcupado(true);
     const r = await fetch("/api/fornecedor/agora", { method: "POST", headers: { Authorization: `Bearer ${await token()}` } });
@@ -43,7 +31,7 @@ export default function Fornecedor() {
     setMsg(r.ok ? `Catálogo atualizado: ${j.resumo}.` : j.erro ?? "Falha ao atualizar.");
     await carrega();
   }
-  async function salva(campoNome: "forn_intervalo" | "forn_margem", valor: number) {
+  async function salva(campoNome: "forn_intervalo" | "forn_margem" | "forn_preco_modo", valor: number | string) {
     const { error } = await db.from("lojas").update({ [campoNome]: valor }).eq("id", loja.id);
     setMsg(error ? "Não consegui salvar." : "Salvo.");
     await carrega();
@@ -55,17 +43,12 @@ export default function Fornecedor() {
       <Titulo sub="Receba o catálogo e o estoque do seu fornecedor direto na loja, e cadastre à mão o que você tem em pronta entrega.">Fornecedor</Titulo>
 
       {!e.fornecedor_id ? (
-        <form onSubmit={conectar} className={`${card} space-y-3`}>
-          <p className="font-semibold text-zinc-900">Conectar meu fornecedor</p>
-          <p className="text-sm text-zinc-500">Se você chegou pelo link de divulgação de um fornecedor, ele já aparece conectado. Senão, digite o nome completo dele.</p>
-          <input className={campo} value={busca} onChange={(x) => setBusca(x.target.value)} placeholder="Nome completo do fornecedor" />
-          <button className={btnPreto} disabled={ocupado || busca.trim().length < 4}>Conectar</button>
-        </form>
+        <div className={`${card} text-sm text-zinc-600`}>Esta área é exclusiva de lojas ligadas a um fornecedor parceiro. Se você veio pelo link de divulgação de um fornecedor e esta tela está vazia, fale com o suporte.</div>
       ) : (
         <>
           <div className={`${card} space-y-4`}>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold text-zinc-900">Fornecedor conectado{nomeForn ? `: ${nomeForn}` : ""}</p>
+              <p className="font-semibold text-zinc-900">Fornecedor conectado</p>
               <Selo cor="verde">Ativo</Selo>
             </div>
             <p className="text-sm text-zinc-500">Última atualização: {quando(e.forn_ultimo)}. Próxima: {quando(e.forn_proximo)}.{e.forn_resumo ? ` (${e.forn_resumo})` : ""}</p>
@@ -78,12 +61,23 @@ export default function Fornecedor() {
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-semibold text-zinc-800">Sua margem sobre o custo (R$ por camisa)</p>
-              <div className="flex gap-2">
-                <input className={`${campo} max-w-[8rem]`} inputMode="decimal" value={margem} onChange={(x) => setMargem(x.target.value)} />
-                <button className={btn} onClick={() => salva("forn_margem", Number(margem.replace(",", ".")) || 0)}>Salvar</button>
+              <p className="mb-1.5 text-sm font-semibold text-zinc-800">Como definir o preço de venda</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => salva("forn_preco_modo", "margem")} className={e.forn_preco_modo !== "manual" ? btnPreto : btn}>Custo + margem automática</button>
+                <button onClick={() => salva("forn_preco_modo", "manual")} className={e.forn_preco_modo === "manual" ? btnPreto : btn}>Definir manualmente</button>
               </div>
-              <p className="mt-1 text-xs text-zinc-500">Vale na próxima atualização. Produto com preço editado por você não é sobrescrito.</p>
+              {e.forn_preco_modo === "manual" ? (
+                <p className="mt-2 text-xs text-zinc-500">Os produtos novos entram sem preço e a atualização nunca mexe nos seus preços. Defina o preço de cada camisa em <Link href="/painel/produtos" className="font-semibold text-[#0A5CFF] underline">Produtos</Link>.</p>
+              ) : (
+                <div className="mt-3">
+                  <p className="mb-1.5 text-sm font-semibold text-zinc-800">Sua margem sobre o custo (R$ por camisa)</p>
+                  <div className="flex gap-2">
+                    <input className={`${campo} max-w-[8rem]`} inputMode="decimal" value={margem} onChange={(x) => setMargem(x.target.value)} />
+                    <button className={btn} onClick={() => salva("forn_margem", Number(margem.replace(",", ".")) || 0)}>Salvar</button>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-500">Vale na próxima atualização. Produto com preço editado por você não é sobrescrito.</p>
+                </div>
+              )}
             </div>
             <button className={btnPreto} onClick={agora} disabled={ocupado || !loja.ativa}>{ocupado ? "Atualizando…" : "Atualizar agora"}</button>
             <p className="text-xs text-zinc-400">Para trocar de fornecedor, fale com o suporte.</p>

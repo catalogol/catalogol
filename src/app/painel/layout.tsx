@@ -66,7 +66,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
     setEmail(sessao.session.user.email ?? "");
-    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,plano,pago_ate,banners").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,plano,pago_ate,banners,fornecedor_id").eq("dono_id", sessao.session.user.id).maybeSingle();
     db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     setLoja((l as LojaPainel) ?? null);
     setEstado(l ? "ok" : "sem-loja");
@@ -80,7 +80,10 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   // Loja nova que ainda não pagou: só vê Minha assinatura e Suporte até o pagamento ser confirmado.
   const pendente = !!loja && !loja.ativa;
   const livrePendente = caminho.startsWith("/painel/assinatura") || caminho.startsWith("/painel/suporte");
-  const menuUso = pendente ? MENU.filter((m) => m.href === "/painel/assinatura" || m.href === "/painel/suporte") : MENU;
+  // A aba Fornecedor só existe para lojas ligadas a um fornecedor (chegam pelo link de divulgação dele).
+  const temForn = !!(loja as (LojaPainel & { fornecedor_id?: string | null }) | null)?.fornecedor_id;
+  const MENU_LOJA = temForn ? MENU : MENU.filter((m) => m.href !== "/painel/fornecedor");
+  const menuUso = pendente ? MENU_LOJA.filter((m) => m.href === "/painel/assinatura" || m.href === "/painel/suporte") : MENU_LOJA;
   useEffect(() => {
     if (pendente && !livrePendente) router.replace("/painel/assinatura");
   }, [pendente, livrePendente, router]);

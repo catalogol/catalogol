@@ -69,12 +69,13 @@ export async function lerFeed(f: Forn): Promise<ItemFeed[]> {
   return j.produtos;
 }
 
-type LojaForn = { id: string; fornecedor_id: string; forn_intervalo: number; forn_margem: number };
+type LojaForn = { id: string; fornecedor_id: string; forn_intervalo: number; forn_margem: number; forn_preco_modo?: string | null };
 
 /** Sincroniza uma loja com o feed já lido: cria/atualiza produtos, estoque por tamanho e preço (sem mexer em preço manual). */
 export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn, feed: ItemFeed[], forn: Forn): Promise<string> {
   const { data: atuais } = await admin.from("produtos").select("id,forn_ref,preco_manual").eq("loja_id", loja.id).not("forn_ref", "is", null);
   const mapa = new Map((atuais ?? []).map((p) => [p.forn_ref as string, p]));
+  const manual = loja.forn_preco_modo === "manual"; // o lojista define todos os preços sozinho
   const vistos = new Set<string>();
   const novosRows: Record<string, unknown>[] = [];
   const fotos = new Map<string, string>();
@@ -89,12 +90,12 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
     const ex = mapa.get(ref);
     if (ex) {
       const upd: Record<string, unknown> = { estoque, rastrear_estoque: true, forn_custo: custo, ativo: !sem };
-      if (!ex.preco_manual) upd.preco = custo + Number(loja.forn_margem);
+      if (!ex.preco_manual && !manual) upd.preco = custo + Number(loja.forn_margem);
       updates.push({ id: ex.id as string, upd });
     } else {
       novosRows.push({
         loja_id: loja.id, forn_ref: ref, nome: it.nome, titulo_original: it.nome, categoria: it.categoria ?? null,
-        tamanhos: Object.keys(estoque).join(", ") || null, preco: custo + Number(loja.forn_margem), forn_custo: custo,
+        tamanhos: Object.keys(estoque).join(", ") || null, preco: manual ? null : custo + Number(loja.forn_margem), forn_custo: custo,
         estoque, rastrear_estoque: true, ativo: !sem,
       });
       const foto = urlAbs(forn.feed_url, it.imagem);
@@ -127,7 +128,7 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
 /** Roda todas as lojas vencidas. O feed de cada fornecedor é lido uma vez só por rodada. */
 export async function sincronizaVencidas(admin: SupabaseClient, orcamentoMs: number): Promise<{ loja: string; resumo: string }[]> {
   const fim = Date.now() + orcamentoMs;
-  const { data: lojas } = await admin.from("lojas").select("id,slug,fornecedor_id,forn_intervalo,forn_margem,forn_proximo,ativa")
+  const { data: lojas } = await admin.from("lojas").select("id,slug,fornecedor_id,forn_intervalo,forn_margem,forn_preco_modo,forn_proximo,ativa")
     .not("fornecedor_id", "is", null).eq("ativa", true).or(`forn_proximo.is.null,forn_proximo.lte.${new Date().toISOString()}`).limit(200);
   const out: { loja: string; resumo: string }[] = [];
   const cache = new Map<string, { forn: Forn; feed: ItemFeed[] } | string>();
