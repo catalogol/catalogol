@@ -31,11 +31,14 @@ const MENU = [
   { href: "/painel/pixel", rotulo: "Pixel", icone: "M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100" },
   { href: "/painel/cupons", rotulo: "Cupons", icone: "M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01" },
   { href: "/painel/premiacoes", rotulo: "Premiações", icone: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" },
+  { href: "/painel/assinatura", rotulo: "Minha assinatura", icone: "M2 6h20v12H2zM2 10h20M6 15h4" },
   { href: "/painel/indique", rotulo: "Indique e Ganhe", icone: "M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" },
   ...(SERVICOS_EXTRAS ? [{ href: "/painel/servicos-extras", rotulo: "Serviços Extras", icone: "M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8z" }] : []),
   { href: "/painel/suporte", rotulo: "Suporte", icone: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 11h.01M12 11h.01M15.500 11h.01" },
   { href: "/painel/configuracoes", rotulo: "Configurações", icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" },
 ];
+
+const hojeBr = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 const PRINCIPAIS = ["/painel", "/painel/metricas", "/painel/pedidos", "/painel/produtos"];
 
@@ -220,6 +223,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <p className="truncate text-sm font-bold text-zinc-900">{loja.nome}</p>
               <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
+            {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
             {!loja.ativa && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>}
             <BarraPremiacao />
             <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
