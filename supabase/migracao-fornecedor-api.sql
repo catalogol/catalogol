@@ -54,3 +54,9 @@ begin
 end $$;
 drop trigger if exists produtos_preco_manual_t on public.produtos;
 create trigger produtos_preco_manual_t before update on public.produtos for each row execute function public.produtos_preco_manual();
+
+-- API oficial de parceiro: a chave fica só no ambiente do servidor (variável indicada em chave_env).
+alter table public.fornecedores add column if not exists tipo text not null default 'catalogo';
+alter table public.fornecedores add column if not exists chave_env text;
+update public.fornecedores set tipo = 'guigol_api', chave_env = 'GUIGOL_API_KEY',
+  feed_url = 'https://guigolsports.com/wp-json/guigol/v1/parceiro' where codigo = 'guigol';

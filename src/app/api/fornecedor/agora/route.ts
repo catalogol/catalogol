@@ -14,9 +14,9 @@ export async function POST(request: Request) {
   const { data: loja } = await admin.from("lojas").select("id,fornecedor_id,forn_intervalo,forn_margem,ativa").eq("dono_id", s.user.id).maybeSingle();
   if (!loja?.fornecedor_id) return Response.json({ erro: "Conecte um fornecedor primeiro." }, { status: 400 });
   if (!loja.ativa) return Response.json({ erro: "Libere sua loja pagando a assinatura." }, { status: 402 });
-  const { data: f } = await admin.from("fornecedores").select("feed_url,custos").eq("id", loja.fornecedor_id).single();
+  const { data: f } = await admin.from("fornecedores").select("feed_url,custos,tipo,chave_env").eq("id", loja.fornecedor_id).single();
   try {
-    const resumo = await sincronizaFornecedor(admin, loja, await lerFeed(f!.feed_url), f!);
+    const resumo = await sincronizaFornecedor(admin, loja, await lerFeed(f!), f!);
     return Response.json({ ok: true, resumo });
   } catch (e) {
     return Response.json({ erro: e instanceof Error ? e.message : "Falha ao ler o catálogo." }, { status: 502 });
