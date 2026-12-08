@@ -3,7 +3,7 @@ import { useMsg } from "../Aviso";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { soDigitos } from "@/lib/format";
+import { slugify, soDigitos } from "@/lib/format";
 import { useLoja } from "../LojaContext";
 import { btnPreto, campo, card, Selo, Titulo } from "../ui";
 
@@ -13,6 +13,7 @@ export default function Configuracoes() {
   const router = useRouter();
   const [msg, setMsg] = useMsg();
   const [nome, setNome] = useState(loja.nome);
+  const [slug, setSlug] = useState(loja.slug);
   const [whats, setWhats] = useState(loja.whatsapp ?? "");
   const [mp, setMp] = useState<boolean | null>(null);
   const [mpOcupado, setMpOcupado] = useState(false);
@@ -44,8 +45,11 @@ export default function Configuracoes() {
     e.preventDefault();
     const d = soDigitos(whats);
     if (d.length < 10) return setMsg("Informe o WhatsApp com DDD, por exemplo 21999999999.");
-    const { error } = await db.from("lojas").update({ nome: nome.trim(), whatsapp: d }).eq("id", loja.id);
-    setMsg(error ? error.message : "Salvo.");
+    const novoSlug = slugify(slug);
+    if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(novoSlug) || ["www", "app", "admin", "api", "painel", "mail", "dominios"].includes(novoSlug)) return setMsg("Endereço inválido. Use de 3 a 40 letras, números ou hífen.");
+    const { error } = await db.from("lojas").update({ nome: nome.trim(), whatsapp: d, slug: novoSlug }).eq("id", loja.id);
+    setSlug(novoSlug);
+    setMsg(error ? (error.code === "23505" ? "Esse endereço já está em uso. Escolha outro." : error.message) : "Salvo.");
     recarrega();
   }
 
@@ -68,7 +72,11 @@ export default function Configuracoes() {
         </label>
         <label className="block text-sm">
           Endereço do catálogo
-          <input className={`${campo} mt-1 bg-zinc-100 text-zinc-500`} value={`${loja.slug}.catalogol.com`} readOnly />
+          <div className="mt-1 flex items-center rounded-xl border border-zinc-300 bg-white">
+            <input className="min-w-0 flex-1 rounded-xl bg-transparent px-3 py-2 outline-none" value={slug} onChange={(e) => setSlug(slugify(e.target.value))} required />
+            <span className="pr-3 text-zinc-400">.catalogol.com</span>
+          </div>
+          <span className="mt-1 block text-xs text-zinc-500">Se mudar, o link antigo da loja deixa de funcionar. Atualize onde você já divulgou.</span>
         </label>
         <div className="flex items-center gap-3">
           <button className={btnPreto}>Salvar</button>

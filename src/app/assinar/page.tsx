@@ -98,6 +98,7 @@ function Checkout() {
 
             <fieldset className="space-y-4">
               <legend className="text-xs font-bold uppercase tracking-widest text-zinc-400">Sua loja</legend>
+              <p className="-mt-1 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-500">Pode ficar tranquilo: o nome e o endereço da loja podem ser alterados depois, no painel.</p>
               <label className="block text-sm font-medium">Nome da loja
                 <input className={`${campo} mt-1.5`} required placeholder="Ex.: Mantos do Zé" value={f.nome} onChange={(e) => set("nome", e.target.value)} />
               </label>
