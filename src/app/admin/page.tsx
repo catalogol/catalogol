@@ -16,7 +16,11 @@ type Loja = {
   pago_ate: string | null;
   criado_em: string;
   produtos: { count: number }[];
+  indique_modo: "dias" | "comissao";
+  indique_pct: number;
 };
+
+type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const dataBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -35,6 +39,7 @@ function AdminInterno() {
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [busca, setBusca] = useState("");
+  const [saques, setSaques] = useState<SaqueAdm[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [msg, setMsg] = useMsg();
 
@@ -45,10 +50,12 @@ function AdminInterno() {
     if (!admin) return setEstado("negado");
     const { data, error } = await db
       .from("lojas")
-      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,produtos!loja_id(count)")
+      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,indique_modo,indique_pct,produtos!loja_id(count)")
       .order("criado_em", { ascending: false });
     if (error) setMsg(error.message);
     setLojas((data as unknown as Loja[]) ?? []);
+    const { data: sq } = await db.from("saques").select("id,valor,chave_pix,status,criado_em,pago_em,lojas(nome,slug)").order("criado_em", { ascending: false }).limit(50);
+    setSaques((sq as unknown as SaqueAdm[]) ?? []);
     const { data: em } = await db.rpc("admin_emails");
     setEmails(Object.fromEntries(((em as { loja_id: string; email: string }[] | null) ?? []).map((x) => [x.loja_id, x.email])));
     setEstado("ok");
@@ -58,7 +65,13 @@ function AdminInterno() {
     carrega();
   }, [carrega]);
 
-  async function atualiza(id: string, campos: Partial<Pick<Loja, "ativa" | "plano" | "pago_ate">>) {
+  async function pagaSaque(id: string) {
+    const { error } = await db.from("saques").update({ status: "pago", pago_em: new Date().toISOString() }).eq("id", id);
+    setMsg(error ? error.message : "Saque marcado como pago.");
+    carrega();
+  }
+
+  async function atualiza(id: string, campos: Partial<Pick<Loja, "ativa" | "plano" | "pago_ate" | "indique_modo" | "indique_pct">>) {
     const { error } = await db.from("lojas").update(campos).eq("id", id);
     setMsg(error ? error.message : "Salvo.");
     carrega();
@@ -138,6 +151,20 @@ function AdminInterno() {
         ))}
       </div>
 
+      {saques.some((q) => q.status === "pendente") && (
+        <section className={`${card} mt-5 border-amber-300 bg-amber-50/60`}>
+          <h2 className="font-bold">Saques pedidos (pagar por Pix)</h2>
+          <ul className="mt-2 divide-y divide-amber-200/60 text-sm">
+            {saques.filter((q) => q.status === "pendente").map((q) => (
+              <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0"><b>{q.lojas?.nome ?? "—"}</b> · {dataBr(q.criado_em)}<br /><span className="break-all text-zinc-600">Pix: <b>{q.chave_pix}</b></span></span>
+                <span className="flex items-center gap-2"><b>R$ {Number(q.valor).toFixed(2).replace(".", ",")}</b><button onClick={() => pagaSaque(q.id)} className={btnPreto}>Marcar como pago</button></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <input
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
@@ -188,6 +215,27 @@ function AdminInterno() {
                 <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn}>
                   {l.ativa ? "Desligar" : "Ligar"}
                 </button>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-sm">
+                <span className="font-semibold text-zinc-600">Indique e Ganhe:</span>
+                <select value={l.indique_modo} onChange={(e) => atualiza(l.id, { indique_modo: e.target.value as Loja["indique_modo"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
+                  <option value="dias">30 dias grátis</option>
+                  <option value="comissao">% das mensalidades</option>
+                </select>
+                {l.indique_modo === "comissao" && (
+                  <label className="flex items-center gap-1 font-semibold text-zinc-600">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      defaultValue={l.indique_pct}
+                      onBlur={(e) => Number(e.target.value) !== Number(l.indique_pct) && atualiza(l.id, { indique_pct: Number(e.target.value) || 0 })}
+                      className="w-20 rounded-xl border border-zinc-300 bg-white px-3 py-2"
+                    />
+                    %
+                  </label>
+                )}
               </div>
             </li>
           );
