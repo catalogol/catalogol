@@ -15,6 +15,7 @@ export async function POST(request: Request) {
   if (!loja?.fornecedor_id) return Response.json({ erro: "Conecte um fornecedor primeiro." }, { status: 400 });
   if (!loja.ativa) return Response.json({ erro: "Libere sua loja pagando a assinatura." }, { status: 402 });
   const { data: f } = await admin.from("fornecedores").select("feed_url,custos,tipo,chave_env").eq("id", loja.fornecedor_id).single();
+  if (f?.tipo === "parceiro") return Response.json({ erro: "Seu fornecedor não tem integração de catálogo. Importe pelo Yupoo ou CSV." }, { status: 400 });
   try {
     const resumo = await sincronizaFornecedor(admin, loja, await lerFeed(f!), f!);
     return Response.json({ ok: true, resumo });

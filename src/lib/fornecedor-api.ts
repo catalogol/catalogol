@@ -137,10 +137,12 @@ export async function sincronizaVencidas(admin: SupabaseClient, orcamentoMs: num
     const fid = l.fornecedor_id as string;
     if (!cache.has(fid)) {
       const { data: f } = await admin.from("fornecedores").select("feed_url,custos,ativo,tipo,chave_env").eq("id", fid).maybeSingle();
-      if (!f || !f.ativo) cache.set(fid, "Fornecedor inativo.");
+      if (f?.tipo === "parceiro") cache.set(fid, "parceiro");
+      else if (!f || !f.ativo) cache.set(fid, "Fornecedor inativo.");
       else try { cache.set(fid, { forn: f, feed: await lerFeed(f) }); } catch (e) { cache.set(fid, e instanceof Error ? e.message : "Falha no feed."); }
     }
     const c = cache.get(fid)!;
+    if (c === "parceiro") { await admin.from("lojas").update({ forn_proximo: new Date(Date.now() + 7 * 864e5).toISOString() }).eq("id", l.id); continue; }
     if (typeof c === "string") { await admin.from("lojas").update({ forn_resumo: c }).eq("id", l.id); out.push({ loja: l.slug, resumo: c }); continue; }
     out.push({ loja: l.slug, resumo: await sincronizaFornecedor(admin, l as LojaForn, c.feed, c.forn) });
   }
