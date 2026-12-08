@@ -17,6 +17,7 @@ export default function Produtos() {
   const { loja, db } = useLoja();
   const [lista, setLista] = useState<Prod[]>([]);
   const [carregou, setCarregou] = useState(false);
+  const [temForn, setTemForn] = useState(true); // só mostra "use o nosso" quando a loja ainda não tem fornecedor
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"todos" | "ativo" | "oculto" | "sem-preco">("todos");
   const [cat, setCat] = useState("");
@@ -30,6 +31,12 @@ export default function Produtos() {
     const { data } = await db.from("produtos").select("id,nome,categoria,time_nome,preco,ativo,produto_fotos(url,ordem)").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(2000);
     setLista((data as Prod[]) ?? []);
     setCarregou(true);
+  }, [db, loja.id]);
+  useEffect(() => {
+    (async () => {
+      const { data } = await db.from("lojas").select("fornecedor_id").eq("id", loja.id).maybeSingle();
+      setTemForn(!!data?.fornecedor_id);
+    })();
   }, [db, loja.id]);
 
   useEffect(() => {
@@ -156,14 +163,14 @@ export default function Produtos() {
         Produtos
       </Titulo>
 
-      <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-3 border-[#0a5cff]/30 bg-blue-50/50`}>
+      {!temForn && <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-3 border-[#0a5cff]/30 bg-blue-50/50`}>
         <div className="min-w-0">
           <p className="font-bold">Não tem fornecedor? Use o nosso.</p>
           <p className="text-sm text-zinc-600">Importe as camisas de time dos principais clubes direto do fornecedor parceiro da Catalogol.</p>
           <a href={FORNECEDOR_URL} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-semibold text-[#0a5cff] underline">{FORNECEDOR_URL}</a>
         </div>
         <Link href="/painel/produtos/importar?fornecedor=1" className={btnPreto}>Usar o nosso fornecedor</Link>
-      </div>
+      </div>}
 
       <div className={`${card} !p-0 overflow-hidden`}>
         <div className="flex flex-wrap gap-2 border-b border-zinc-100 p-3">

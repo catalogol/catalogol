@@ -39,6 +39,7 @@ export default function Importar() {
   const [escopo, setEscopo] = useState<"esportivo" | "tudo">("esportivo");
   // "Usar o nosso fornecedor": link já preenchido, só os principais clubes e no máximo 1500 produtos
   const [usaForn, setUsaForn] = useState(false);
+  const [temForn, setTemForn] = useState(true);
   const [principais, setPrincipais] = useState(false);
   const [limite, setLimite] = useState(FORNECEDOR_LIMITE);
   const entra = (a: Album) => (escopo === "tudo" || a.esportivo) && (!principais || ehClubePrincipal(a.previa.time ?? a.previa.nome));
@@ -57,7 +58,8 @@ export default function Importar() {
       const { data } = await db.auth.getSession();
       if (!data.session) return router.replace("/entrar");
       setToken(data.session.access_token);
-      const { data: l } = await db.from("lojas").select("id").eq("dono_id", data.session.user.id).maybeSingle();
+      const { data: l } = await db.from("lojas").select("id,fornecedor_id").eq("dono_id", data.session.user.id).maybeSingle();
+      setTemForn(!!l?.fornecedor_id);
       if (!l) return router.replace("/painel");
       setLojaId(l.id);
     })();
@@ -188,7 +190,7 @@ export default function Importar() {
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Importar do Yupoo</h1>
 
-      <section className="rounded-2xl border border-[#0a5cff]/30 bg-blue-50/50 p-4 text-sm">
+      {(!temForn || usaForn) && <section className="rounded-2xl border border-[#0a5cff]/30 bg-blue-50/50 p-4 text-sm">
         <p className="font-bold">Não tem fornecedor? Use o nosso.</p>
         <p className="mt-1 text-zinc-600">Importa as camisas de time dos principais clubes do fornecedor parceiro da Catalogol.</p>
         <a href={FORNECEDOR_URL} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all font-semibold text-[#0a5cff] underline">{FORNECEDOR_URL}</a>
@@ -196,7 +198,7 @@ export default function Importar() {
           {usaForn ? "Fornecedor selecionado ✓" : "Usar o nosso fornecedor"}
         </button>
         {usaForn && <p className="mt-2 text-zinc-600">Link preenchido abaixo. Clique em <b>Puxar todos os produtos</b>: só entram clubes de Brasileirão, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Liga Portugal (até {limite} produtos na primeira importação; depois você atualiza com os lançamentos).</p>}
-      </section>
+      </section>}
 
       <div className="flex gap-2">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link do Yupoo (https://...yupoo.com/albums)" className="flex-1 rounded border p-3" />
