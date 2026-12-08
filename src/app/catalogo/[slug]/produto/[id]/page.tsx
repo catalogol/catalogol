@@ -7,6 +7,7 @@ import { getLoja, textoSobre } from "@/lib/loja";
 import { lerMedidas } from "@/lib/medidas";
 import AdicionaAoPedido from "./AdicionaAoPedido";
 import Galeria from "./Galeria";
+import EventoProduto from "./EventoProduto";
 import CartaoProduto from "../../_c/CartaoProduto";
 import Vitrine from "../../_c/Vitrine";
 
@@ -49,6 +50,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
+      <EventoProduto item={{ id: p.id, nome: p.nome, preco: p.preco, categoria: p.categoria }} />
       <div className="grid gap-6 md:grid-cols-2 md:gap-10">
         <div className="md:sticky md:top-20 md:self-start">
           <Galeria fotos={fotos} alt={p.nome} cor={cor} />

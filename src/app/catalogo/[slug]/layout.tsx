@@ -9,6 +9,8 @@ import AvisoRotativo from "./_c/AvisoRotativo";
 import Cabecalho from "./_c/Cabecalho";
 import CarrinhoLateral from "./_c/CarrinhoLateral";
 import Rastreio from "./_c/Rastreio";
+import Pixels from "./_c/Pixels";
+import { lerPixels } from "@/lib/pixel";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
@@ -40,6 +42,9 @@ export default async function LojaLayout({ children, params }: { children: React
   const selecoes = (ligasDe.get("Seleções") ?? []).map((n) => ({ nome: resolveTime(n, extras).nome, href: lnk("time", n) })).sort((a, b) => a.nome.localeCompare(b.nome));
   const categorias = [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([nome]) => ({ nome, href: lnk("categoria", nome) }));
   const ligasRodape = ordenaLigas([...ligasDe.keys()]).filter((l) => LIGAS_PRINCIPAIS.includes(l) && l !== "Seleções").map((l) => ({ nome: l, href: lnk("liga", l) }));
+  // Pixels do lojista (se a coluna ainda não existir, a consulta falha e a loja segue sem pixel).
+  const { data: px } = await supabasePublico().from("lojas").select("pixels").eq("id", loja.id).maybeSingle();
+  const pixels = lerPixels((px as { pixels?: unknown } | null)?.pixels);
   const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
@@ -49,6 +54,7 @@ export default async function LojaLayout({ children, params }: { children: React
       {children}
       <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
       <Rastreio lojaId={loja.id} slug={slug} />
+      <Pixels cfg={pixels} />
       <CarrinhoLateral slug={slug} cor={loja.cor_principal} />
       {whats && (
         <a

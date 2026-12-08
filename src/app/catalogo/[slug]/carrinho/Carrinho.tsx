@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { rastreia } from "@/lib/pixel";
 import { useEffect, useRef, useState } from "react";
 import { brl, whatsappInternacional } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -45,7 +46,9 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
 
   useEffect(() => {
     try {
-      setItens(JSON.parse(localStorage.getItem(chave) ?? "[]"));
+      const lidos: ItemPedido[] = JSON.parse(localStorage.getItem(chave) ?? "[]");
+      setItens(lidos);
+      if (lidos.length) setTimeout(() => rastreia("InitiateCheckout", { itens: lidos.map((x) => ({ id: x.id, nome: x.nome, preco: x.preco, qtd: x.qtd })) }), 900);
       const salvo = JSON.parse(localStorage.getItem(chaveDados) ?? "null");
       if (salvo) setD({ ...VAZIO, ...salvo, obs: "" });
     } catch {}
@@ -201,6 +204,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
     } catch (err) {
       return setErro(err instanceof Error ? err.message : "Não consegui registrar o pedido.");
     }
+    rastreia("Lead", { itens: itens.map((x) => ({ id: x.id, nome: x.nome, preco: x.preco, qtd: x.qtd })), valor: subtotalFinal });
     window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
   }
 

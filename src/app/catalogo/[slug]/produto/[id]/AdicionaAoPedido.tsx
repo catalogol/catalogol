@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { rastreia } from "@/lib/pixel";
 import { brl } from "@/lib/format";
 import { sugereTamanho } from "@/lib/tamanhos";
 
@@ -94,6 +95,7 @@ export default function AdicionaAoPedido({
     try {
       localStorage.setItem(chave, JSON.stringify(itens));
       window.dispatchEvent(new CustomEvent("catalogol:pedido", { detail: { abrir: true } }));
+      rastreia("AddToCart", { itens: [{ id: produto.id, nome: produto.nome, preco: produto.preco != null && personalizacao ? produto.preco + (valorPers ?? 0) : produto.preco, qtd }] });
     } catch {}
   }
 

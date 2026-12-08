@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { rastreia, compraJaContada } from "@/lib/pixel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { brl } from "@/lib/format";
 import ErroWhats from "../_c/ErroWhats";
@@ -28,6 +29,14 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
   const [aba, setAba] = useState<Aba>("pix");
   const [status, setStatus] = useState<string | null>(statusInicial === "approved" || statusInicial === "in_process" ? statusInicial : null);
   const [email, setEmail] = useState(emailInicial);
+  // Compra aprovada = conversão nos pixels (uma vez só por pedido).
+  useEffect(() => {
+    if (status !== "approved") return;
+    const t = setTimeout(() => {
+      if (!compraJaContada(pedidoId)) rastreia("Purchase", { valor, pedido: pedidoId });
+    }, 600);
+    return () => clearTimeout(t);
+  }, [status, pedidoId, valor]);
   const [pix, setPix] = useState<PixDados | null>(null);
   const [pixOcupado, setPixOcupado] = useState(false);
   const [erro, setErro] = useState("");
