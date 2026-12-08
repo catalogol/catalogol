@@ -77,8 +77,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   useEffect(() => setAberto(false), [caminho]);
   // Loja nova que ainda não pagou: só vê Minha assinatura e Suporte até o pagamento ser confirmado.
-  const pendente = !!loja && !loja.ativa && !loja.pago_ate;
+  const pendente = !!loja && !loja.ativa;
   const livrePendente = caminho.startsWith("/painel/assinatura") || caminho.startsWith("/painel/suporte");
+  const menuUso = pendente ? MENU.filter((m) => m.href === "/painel/assinatura" || m.href === "/painel/suporte") : MENU;
   useEffect(() => {
     if (pendente && !livrePendente) router.replace("/painel/assinatura");
   }, [pendente, livrePendente, router]);
@@ -149,7 +150,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   const inicial = (loja.nome || "?").trim().charAt(0).toUpperCase();
   const nav = (
     <nav className="flex flex-col gap-1 px-3 py-2">
-      {MENU.map((m) => {
+      {menuUso.map((m) => {
         const ehProdutos = m.href.endsWith("/produtos");
         const on = ativo(m.href);
         return (
@@ -232,7 +233,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
             {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
-            {!loja.ativa && (pendente ? <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span> : <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">Loja desativada</span>)}
+            {pendente && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span>}
             <BarraPremiacao />
             <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
               Ver loja
@@ -260,7 +261,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           {/* barra de abas (celular), estilo iOS com ícones de contorno */}
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/80 bg-white/85 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <ul className="mx-auto flex max-w-lg items-stretch justify-around px-2 pt-1.5 pb-1.5">
-              {MENU.filter((m) => PRINCIPAIS.includes(m.href)).map((m) => {
+              {(pendente ? menuUso : MENU.filter((m) => PRINCIPAIS.includes(m.href))).map((m) => {
                 const on = ativo(m.href);
                 return (
                   <li key={m.href} className="flex-1">

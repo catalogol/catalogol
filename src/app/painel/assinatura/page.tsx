@@ -15,7 +15,7 @@ export default function Assinatura() {
   const [, setMsg] = useMsg();
   const [plano, setPlano] = useState<"mensal" | "anual">(loja.plano === "anual" ? "anual" : "mensal");
   const h = hoje();
-  const pendente = !loja.ativa && !loja.pago_ate;
+  const pendente = !loja.ativa;
   const novo = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("novo") === "1";
   const venc = loja.pago_ate;
   const emDia = !!venc && venc >= h;
@@ -29,7 +29,7 @@ export default function Assinatura() {
 
       {pendente && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : "Sua loja ainda não foi liberada."}</p>
+          <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : loja.pago_ate ? "Sua loja está desativada. Pague para reativar." : "Sua loja ainda não foi liberada."}</p>
           <p className="mt-1">Faça o Pix abaixo e envie o comprovante pelo Suporte. Assim que confirmarmos, o painel e a sua loja são liberados.</p>
         </div>
       )}
