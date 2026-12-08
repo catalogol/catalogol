@@ -101,9 +101,12 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
       if (foto) fotos.set(ref, foto);
     }
   }
-  const novos = novosRows.length, atualizados = updates.length;
+  let novos = 0, erroBanco = "";
+  const atualizados = updates.length;
   for (let i = 0; i < novosRows.length; i += 100) {
-    const { data: criados } = await admin.from("produtos").insert(novosRows.slice(i, i + 100)).select("id,forn_ref");
+    const { data: criados, error } = await admin.from("produtos").insert(novosRows.slice(i, i + 100)).select("id,forn_ref");
+    if (error) { erroBanco = error.message; continue; }
+    novos += criados?.length ?? 0;
     const rows = (criados ?? []).filter((c) => fotos.has(c.forn_ref as string)).map((c) => ({ produto_id: c.id, loja_id: loja.id, url: fotos.get(c.forn_ref as string)!, ordem: 0 }));
     if (rows.length) await admin.from("produto_fotos").insert(rows);
   }
@@ -116,9 +119,9 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
   await admin.from("lojas").update({
     forn_ultimo: agora.toISOString(),
     forn_proximo: new Date(agora.getTime() + loja.forn_intervalo * 3600_000).toISOString(),
-    forn_resumo: `${novos} novos, ${atualizados} atualizados, ${sumiram.length} fora do catálogo`,
+    forn_resumo: erroBanco ? `Erro ao gravar produtos: ${erroBanco}` : `${novos} novos, ${atualizados} atualizados, ${sumiram.length} fora do catálogo`,
   }).eq("id", loja.id);
-  return `${novos} novos, ${atualizados} atualizados, ${sumiram.length} fora`;
+  return erroBanco ? `Erro ao gravar produtos: ${erroBanco}` : `${novos} novos, ${atualizados} atualizados, ${sumiram.length} fora`;
 }
 
 /** Roda todas as lojas vencidas. O feed de cada fornecedor é lido uma vez só por rodada. */
