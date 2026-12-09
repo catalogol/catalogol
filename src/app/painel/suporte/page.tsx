@@ -26,7 +26,7 @@ export default function Suporte() {
     carrega();
   }, [carrega]);
 
-  async function anexa(files: FileList | null) {
+  async function anexa(files: File[]) {
     if (!files?.length) return;
     try {
       const { data: s } = await db.auth.getSession();
@@ -113,7 +113,7 @@ export default function Suporte() {
             <label className="block cursor-pointer rounded-2xl border border-dashed border-zinc-300 p-5 text-center text-sm">
               <span className="font-semibold text-[#0a5cff]">Inserir imagens</span>
               <span className="mt-1 block text-xs text-zinc-500">PNG, JPEG ou WebP, até 4 imagens.</span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { anexa(e.target.files); e.target.value = ""; }} />
+              <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { const escolhidas = Array.from(e.target.files ?? []); e.target.value = ""; anexa(escolhidas); }} />
             </label>
             {anexos.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">

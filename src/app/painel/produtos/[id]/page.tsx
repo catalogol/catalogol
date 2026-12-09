@@ -63,14 +63,14 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
     setMsg(error ? error.message : "Salvo.");
   }
 
-  async function sobe(arquivos: FileList | null) {
-    if (!arquivos?.length) return;
+  async function sobe(lista: File[]) {
+    if (!lista.length) return;
     setOcupado(true);
     setMsg("Enviando fotos...");
     try {
       const { data: s } = await db.auth.getSession();
       let ordem = fotos.reduce((m, x) => Math.max(m, x.ordem), -1) + 1;
-      for (const arq of Array.from(arquivos)) {
+      for (const arq of lista) {
         const url = await enviaImagem("produto", arq, s.session!.access_token, 1600);
         const { error } = await db.from("produto_fotos").insert({ produto_id: id, loja_id: loja.id, url, ordem: ordem++ });
         if (error) throw new Error(error.message);
@@ -185,7 +185,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
                 </div>
                 <label className={`${btn} mt-3 inline-block cursor-pointer`}>
                   Adicionar fotos
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" disabled={ocupado} onChange={(e) => { sobe(e.target.files); e.target.value = ""; }} />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" disabled={ocupado} onChange={(e) => { const escolhidas = Array.from(e.target.files ?? []); e.target.value = ""; sobe(escolhidas); }} />
                 </label>
               </>
             )}

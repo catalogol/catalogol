@@ -40,7 +40,7 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
     fim.current?.scrollIntoView({ block: "nearest" });
   }, [msgs.length]);
 
-  async function anexa(files: FileList | null) {
+  async function anexa(files: File[]) {
     if (!files?.length) return;
     try {
       const { data: s } = await db.auth.getSession();
@@ -114,7 +114,7 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
         <div className="flex items-center justify-between gap-2">
           <label className="cursor-pointer text-sm font-semibold text-[#0a5cff]">
             + Anexar imagem
-            <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { anexa(e.target.files); e.target.value = ""; }} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { const escolhidas = Array.from(e.target.files ?? []); e.target.value = ""; anexa(escolhidas); }} />
           </label>
           <button disabled={enviando || (!texto.trim() && anexos.length === 0)} className={btnPreto}>{enviando ? "Enviando..." : "Enviar"}</button>
         </div>
