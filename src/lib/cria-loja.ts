@@ -25,13 +25,18 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
   const { data: ja } = await db.from("lojas").select("id").eq("dono_id", donoId).maybeSingle();
   if (ja) return { ok: false, status: 409, erro: "Você já tem uma loja." };
   const hash = cpfHash(v.cpf);
-  const { data: indicador } = c?.ref ? await db.from("lojas").select("id,cpf_hash").eq("slug", String(c.ref)).maybeSingle() : { data: null };
+  const { data: indicador } = c?.ref ? await db.from("lojas").select("id,cpf_hash,fornecedor_id,indique_modo").eq("slug", String(c.ref)).maybeSingle() : { data: null };
   // Indicação só vale com CPF diferente do de quem indicou (nada de indicar a si mesmo).
   const valida = indicador && indicador.cpf_hash && indicador.cpf_hash !== hash;
 
   // Veio pelo link de divulgação de um fornecedor: a loja já nasce vinculada a ele.
   const codForn = String(c?.forn ?? "").trim().toLowerCase();
-  const { data: forn } = codForn ? await db.from("fornecedores").select("id").eq("codigo", codForn).eq("ativo", true).maybeSingle() : { data: null };
+  let { data: forn } = codForn ? await db.from("fornecedores").select("id").eq("codigo", codForn).eq("ativo", true).maybeSingle() : { data: null };
+  // Link de indicação de um parceiro (lojista em modo comissão, definido só pelo admin) que já tem fornecedor: quem entra por ele nasce ligado ao mesmo fornecedor.
+  if (!forn && valida && indicador.indique_modo === "comissao" && indicador.fornecedor_id) {
+    const r = await db.from("fornecedores").select("id").eq("id", indicador.fornecedor_id).eq("ativo", true).maybeSingle();
+    forn = r.data;
+  }
 
   const { data: loja, error } = await db
     .from("lojas")
