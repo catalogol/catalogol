@@ -148,6 +148,21 @@ function AdminInterno() {
     return d;
   }, [db]);
 
+  async function excluiLoja(l: Loja) {
+    const prods = l.produtos?.[0]?.count ?? 0;
+    const digitado = prompt(`EXCLUIR "${l.nome}" para sempre?\n\nIsso apaga a loja, os ${prods} produtos, os pedidos, a conta de acesso e tudo mais. Não tem como desfazer.\n\nPara confirmar, digite o endereço da loja:\n${l.slug}`);
+    if (digitado === null) return;
+    if (digitado.trim().toLowerCase() !== l.slug.toLowerCase()) return setMsg("O endereço digitado não confere. Nada foi excluído.");
+    setOcupado(true);
+    try {
+      await chama({ acao: "excluir", loja_id: l.id, confirmacao: digitado });
+      setAberta(null);
+      setMsg(`Loja "${l.nome}" excluída.`);
+      await carrega();
+    } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao excluir."); }
+    setOcupado(false);
+  }
+
   async function ligaGuigol(l: Loja) {
     if (!confirm(`Ligar "${l.nome}" à Guigol? O catálogo e o estoque dela serão importados agora e atualizados automaticamente.`)) return;
     setOcupado(true);
@@ -553,6 +568,7 @@ function AdminInterno() {
                             </label>
                             <button onClick={() => atualiza(l.id, { valor_plano: 0 })} className={btn + " !px-3 !py-1.5 !text-xs"}>Gratuita (parceria)</button>
                             {l.valor_plano !== null && <button onClick={() => atualiza(l.id, { valor_plano: null })} className={btn + " !px-3 !py-1.5 !text-xs"}>Voltar ao preço padrão</button>}
+                            <button disabled={ocupado} onClick={() => excluiLoja(l)} className="ml-auto rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 disabled:opacity-50">Excluir loja…</button>
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               <input type="checkbox" checked={l.conta_teste} onChange={(e) => atualiza(l.id, { conta_teste: e.target.checked })} className="h-4 w-4" />
                               Conta de teste (fora dos números)

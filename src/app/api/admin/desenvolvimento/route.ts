@@ -68,8 +68,19 @@ export async function POST(request: Request) {
   }
 
   const lojaId = String(c?.loja_id ?? "");
-  const { data: loja } = await db.from("lojas").select("id,dono_id,em_desenvolvimento").eq("id", lojaId).maybeSingle();
+  const { data: loja } = await db.from("lojas").select("id,slug,nome,dono_id,em_desenvolvimento").eq("id", lojaId).maybeSingle();
   if (!loja?.dono_id) return Response.json({ erro: "Loja não encontrada." }, { status: 404 });
+  // Excluir loja: só com o endereço da loja digitado como confirmação. Apagar a conta do dono leva junto a loja, produtos, pedidos e o resto (cascata).
+  if (c?.acao === "excluir") {
+    if (String(c.confirmacao ?? "").trim().toLowerCase() !== String(loja.slug).toLowerCase()) return Response.json({ erro: "O endereço digitado não confere. Nada foi excluído." }, { status: 400 });
+    if ((await idDoUsuario(request)) === loja.dono_id) return Response.json({ erro: "Essa é a sua própria conta de administrador. Não dá para excluir por aqui." }, { status: 400 });
+    const { error } = await db.auth.admin.deleteUser(loja.dono_id);
+    if (error) {
+      const { error: e2 } = await db.from("lojas").delete().eq("id", loja.id);
+      if (e2) return Response.json({ erro: "Não consegui excluir a loja." }, { status: 500 });
+    }
+    return Response.json({ ok: true, nome: loja.nome });
+  }
   const { data: dono } = await db.auth.admin.getUserById(loja.dono_id);
   const email = dono.user?.email;
   if (!email) return Response.json({ erro: "A loja não tem e-mail de acesso." }, { status: 404 });
