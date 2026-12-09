@@ -17,6 +17,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: loja ? `${loja.nome} | Catálogo` : "Catálogo", ...(loja?.vitrine.favicon ? { icons: { icon: loja.vitrine.favicon, apple: loja.vitrine.favicon } } : {}) };
 }
 
+/** Cabeçalho preto (ou quase) usa o mesmo tom do rodapé, para os dois ficarem iguais. */
+function pretoDoRodape(cor: string) {
+  const m = /^#([0-9a-f]{6})$/i.exec(cor.trim());
+  if (!m) return cor;
+  const n = parseInt(m[1], 16);
+  return Math.max(n >> 16, (n >> 8) & 255, n & 255) <= 0x20 ? "#0d0d0f" : cor;
+}
+
 export default async function LojaLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const loja = await getLoja(slug);
@@ -50,7 +58,7 @@ export default async function LojaLayout({ children, params }: { children: React
   return (
     <div className={`loja overflow-x-clip ${loja.vitrine.tema === "escuro" ? "tema-escuro" : ""}`} style={{ ["--cor" as string]: loja.cor_principal }}>
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
-      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} clubes={clubes} selecoes={selecoes} />
+      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={pretoDoRodape(loja.header_cor)} categorias={categorias} clubes={clubes} selecoes={selecoes} />
       {children}
       <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
       <Rastreio lojaId={loja.id} slug={slug} />
