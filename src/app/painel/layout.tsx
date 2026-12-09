@@ -11,6 +11,7 @@ import { CADASTRO_POR_FOTO, SERVICOS_EXTRAS } from "@/lib/recursos";
 
 const SUB_PRODUTOS = [
   { href: "/painel/produtos", rotulo: "Todos os produtos" },
+  { href: "/painel/produtos/categorias", rotulo: "Categorias" },
   { href: "/painel/produtos/importar", rotulo: "Importar do Yupoo" },
   { href: "/painel/produtos/importar-csv", rotulo: "Importar de CSV" },
   ...(CADASTRO_POR_FOTO ? [{ href: "/painel/produtos/por-foto", rotulo: "Cadastrar por foto" }] : []),
