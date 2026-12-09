@@ -27,7 +27,7 @@ type Loja = {
 type Acesso = { ultimo_acesso: string | null; ultimo_login: string | null };
 type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
-type Parceiro = { tipo: "fornecedor" | "indicacao"; id: string; nome: string; codigo: string; total: number; ativas: number; aguardando: number; inativas: number };
+type Parceiro = { tipo: "fornecedor" | "vendedor"; id: string; nome: string; codigo: string; link_ativas: number; link_total: number; forn_ativas: number; forn_total: number };
 type Aba = "ativas" | "aguardando" | "inativas" | "desenvolvimento";
 type Ordem = "nome" | "plano" | "venc" | "criada" | "produtos";
 type Filtro = "todas" | "vencendo" | "atraso";
@@ -328,20 +328,18 @@ function AdminInterno() {
 
       {parceiros.length > 0 && (
         <section className={`${card} mt-5`}>
-          <h2 className="font-bold">Lojas por parceiro (link de divulgação)</h2>
+          <h2 className="font-bold">Lojas por parceiro</h2>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-zinc-500">
-                <tr><th className="py-1 pr-3 font-semibold">Parceiro</th><th className="px-2 font-semibold">Ativas</th><th className="px-2 font-semibold">Aguardando</th><th className="px-2 font-semibold">Inativas</th><th className="px-2 font-semibold">Total</th></tr>
+                <tr><th className="py-1 pr-3 font-semibold">Parceiro</th><th className="px-2 font-semibold">Pelo link de indicação (ativas)</th><th className="px-2 font-semibold">Usam como fornecedor (ativas)</th></tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {parceiros.map((p) => (
                   <tr key={p.tipo + p.id}>
-                    <td className="py-2 pr-3"><b>{p.nome}</b> <span className="text-xs text-zinc-500">{p.tipo === "fornecedor" ? `fornecedor · /f/${p.codigo}` : "indicação de lojista"}</span></td>
-                    <td className="px-2 font-extrabold text-emerald-700">{p.ativas}</td>
-                    <td className="px-2">{p.aguardando}</td>
-                    <td className="px-2">{p.inativas}</td>
-                    <td className="px-2 text-zinc-500">{p.total}</td>
+                    <td className="py-2 pr-3"><b>{p.nome}</b> <span className="text-xs text-zinc-500">{p.tipo === "fornecedor" ? "fornecedor" : "vendedor"} · /f/{p.codigo}</span></td>
+                    <td className="px-2"><b className="font-extrabold text-emerald-700">{p.link_ativas}</b> <span className="text-xs text-zinc-500">de {p.link_total}</span></td>
+                    <td className="px-2">{p.tipo === "fornecedor" ? <><b className="font-extrabold text-emerald-700">{p.forn_ativas}</b> <span className="text-xs text-zinc-500">de {p.forn_total}</span></> : <span className="text-zinc-400">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
