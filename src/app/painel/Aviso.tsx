@@ -9,6 +9,8 @@ export const useAviso = () => useContext(AvisoCtx);
 
 function tipoDe(texto: string): Tipo {
   if (/(\.\.\.|…)\s*$|^(salvando|enviando|excluindo|lendo|importando|checando)/i.test(texto)) return "carregando";
+  // Começou como sucesso = verde, mesmo que a frase tenha palavras como "já está".
+  if (/^(salvo|salva|pronto|feito|conclu[ií]d|(?:\p{L}+ )?(?:enviad|criad|atualizad|copiad|renomead|exclu[ií]d|removid|publicad|importad|ativad|liberad|confirmad))/iu.test(texto.trim()) && !/n[aã]o |falha|erro/i.test(texto)) return "ok";
   // Sem cara de erro = mensagem positiva (verde). Só vira vermelho quando algo deu errado.
   if (!/n[aã]o |falha|erro|inv[aá]lid|tente|preencha|confira|obrigat|precisa|expirad|negad|incorret|ainda n[aã]o|j[aá] (est[aá]|existe|foi)|indispon|sem permiss/i.test(texto)) return "ok";
   return "erro";
