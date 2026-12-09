@@ -28,7 +28,7 @@ type Acesso = { ultimo_acesso: string | null; ultimo_login: string | null };
 type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
 type Parceiro = { tipo: "fornecedor" | "vendedor"; id: string; nome: string; codigo: string; link_ativas: number; link_total: number; forn_ativas: number; forn_total: number };
-type Aba = "ativas" | "aguardando" | "inativas" | "desenvolvimento";
+type Aba = "pagantes" | "ativas" | "aguardando" | "inativas" | "desenvolvimento";
 type Ordem = "nome" | "plano" | "venc" | "criada" | "produtos";
 type Filtro = "todas" | "vencendo" | "atraso";
 const POR_PAGINA = 20;
@@ -36,7 +36,7 @@ const slugAuto = (nome: string, atual: { nome: string; slug: string }) => (atual
 const slugSimples = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const brl0 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hoje = () => new Date().toISOString().slice(0, 10);
-const grupoDe = (l: Loja): Aba => (l.em_desenvolvimento ? "desenvolvimento" : l.ativa ? "ativas" : l.pago_ate ? "inativas" : "aguardando");
+const grupoDe = (l: Loja): Aba => (l.em_desenvolvimento ? "desenvolvimento" : l.ativa ? (!l.conta_teste && valorDe(l) > 0 ? "pagantes" : "ativas") : l.pago_ate ? "inativas" : "aguardando");
 const motivoInativa = (l: Loja) => (l.pago_ate && l.pago_ate < hoje() ? "Falta de pagamento" : "Cancelada");
 const diasEntre = (a: string, b: string) => Math.round((new Date(a.slice(0, 10)).getTime() - new Date(b.slice(0, 10)).getTime()) / 864e5);
 const haDias = (iso: string) => { const d = diasEntre(hoje(), iso); return d <= 0 ? "hoje" : d === 1 ? "há 1 dia" : `há ${d} dias`; };
@@ -78,7 +78,7 @@ function AdminInterno() {
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
   const [lojas, setLojas] = useState<Loja[]>([]);
   const [busca, setBusca] = useState("");
-  const [aba, setAba] = useState<Aba>("ativas");
+  const [aba, setAba] = useState<Aba>("pagantes");
   const [saques, setSaques] = useState<SaqueAdm[]>([]);
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const [emails, setEmails] = useState<Record<string, string>>({});
@@ -220,7 +220,7 @@ function AdminInterno() {
   }, [lojas, busca, emails]);
 
   const contagem = useMemo(() => {
-    const c = { ativas: 0, aguardando: 0, inativas: 0, desenvolvimento: 0 };
+    const c = { pagantes: 0, ativas: 0, aguardando: 0, inativas: 0, desenvolvimento: 0 };
     for (const l of buscadas) c[grupoDe(l)]++;
     return c;
   }, [buscadas]);
@@ -243,8 +243,8 @@ function AdminInterno() {
     const h = hoje();
     let r = buscadas.filter((l) => grupoDe(l) === aba);
     if (soOnline) r = r.filter((l) => visto(acessos[l.id], agora).online);
-    if (aba === "ativas" && filtro === "vencendo") r = r.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7);
-    if (aba === "ativas" && filtro === "atraso") r = r.filter((l) => l.pago_ate && l.pago_ate < h);
+    if (aba === "pagantes" && filtro === "vencendo") r = r.filter((l) => l.pago_ate && l.pago_ate >= h && diasEntre(l.pago_ate, h) <= 7);
+    if (aba === "pagantes" && filtro === "atraso") r = r.filter((l) => l.pago_ate && l.pago_ate < h);
     const chave = (l: Loja): string | number => ordem === "nome" ? l.nome.toLowerCase() : ordem === "plano" ? l.plano : ordem === "venc" ? (l.pago_ate ?? "9999") : ordem === "produtos" ? (l.produtos?.[0]?.count ?? 0) : l.criado_em;
     return [...r].sort((x, y) => { const a = chave(x), b = chave(y); return (a < b ? -1 : a > b ? 1 : 0) * (asc ? 1 : -1); });
   }, [buscadas, aba, filtro, ordem, asc, soOnline, acessos, agora]);
@@ -364,13 +364,13 @@ function AdminInterno() {
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl bg-zinc-100 p-1 text-sm font-semibold">
-          {([["ativas", "Ativas"], ["aguardando", "Aguardando pagamento"], ["inativas", "Inativas"], ["desenvolvimento", "Em desenvolvimento"]] as [Aba, string][]).map(([k, r]) => (
+          {([["pagantes", "Pagantes"], ["ativas", "Ativas (teste e gratuitas)"], ["aguardando", "Aguardando pagamento"], ["inativas", "Inativas"], ["desenvolvimento", "Em desenvolvimento"]] as [Aba, string][]).map(([k, r]) => (
             <button key={k} onClick={() => { setAba(k); setFiltro("todas"); setPagina(0); }} className={`rounded-lg px-3.5 py-1.5 transition ${aba === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
               {r} <span className="ml-1 text-xs text-zinc-400">{contagem[k]}</span>
             </button>
           ))}
         </div>
-        {aba === "ativas" && (
+        {aba === "pagantes" && (
           <div className="flex gap-1.5 text-xs font-semibold">
             {([["todas", "Todas"], ["vencendo", "Vencendo em 7 dias"], ["atraso", "Em atraso"]] as [Filtro, string][]).map(([k, r]) => (
               <button key={k} onClick={() => { setFiltro(k); setPagina(0); }} className={`rounded-full border px-3 py-1.5 ${filtro === k ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400"}`}>{r}</button>
