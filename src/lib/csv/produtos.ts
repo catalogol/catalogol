@@ -30,14 +30,20 @@ export function precoDe(v: string | undefined): number | null {
 
 const TAM_ORDEM = ["PP", "XS", "P", "S", "M", "G", "L", "GG", "XL", "XXL", "2GG", "3G", "3XL", "XXXL", "4G", "4XL", "5G", "5XL"];
 function tamanhosLista(vals: string[]): string | null {
-  const u = [...new Set(vals.map((v) => v.trim().toUpperCase()).filter(Boolean))];
+  const u = [...new Set(vals.map((v) => v.trim().toUpperCase()).filter((v) => v && !ehValorPersonalizacao(v)))];
   if (!u.length) return null;
   const idx = (t: string) => { const i = TAM_ORDEM.indexOf(t); return i < 0 ? 999 : i; };
   return u.sort((a, b) => idx(a) - idx(b) || a.localeCompare(b, undefined, { numeric: true })).join(",");
 }
 
 function ehNomeTamanho(nome: string) {
-  return /tamanho|size|talla|numero|tam\b/.test(norm(nome));
+  const n = norm(nome);
+  return !/personaliz/.test(n) && /tamanho|size|talla|numero|tam\b/.test(n);
+}
+
+/** Valores de personalização que às vezes vêm misturados na própria opção de tamanho. */
+function ehValorPersonalizacao(valor: string) {
+  return /personaliz|^(nao|sim)$|^(com |sem )?(nome|numero)\b/.test(norm(valor));
 }
 
 /** Categoria a partir do nome em português (o parser do Yupoo só entende inglês). */
@@ -64,6 +70,8 @@ export function leCsvProdutos(texto: string): LeituraCsv {
 
   const mapa = new Map<string, ProdutoCsv & { _tam: string[]; _fotos: [number, string][] }>();
   let ignorados = 0;
+  // o nome da opção só vem na primeira linha de cada produto: guarda para as linhas seguintes
+  const nomesOpcao = new Map<string, string[]>();
   const get = (l: string[], i: number) => (i >= 0 ? (l[i] ?? "").trim() : "");
 
   if (shopify) {
@@ -89,8 +97,13 @@ export function leCsvProdutos(texto: string): LeituraCsv {
       }
       const pr = precoDe(get(l, cPr));
       if (pr && (p.preco == null || pr < p.preco)) { p.preco = pr; p.precoAntigo = precoDe(get(l, cCmp)); }
-      for (const o of opts) if (o.nome >= 0 && ehNomeTamanho(get(l, o.nome) || "tamanho") && get(l, o.valor)) p._tam.push(get(l, o.valor));
-      // linha só de opção (sem nome de opção repetido) também conta
+      const nomes = nomesOpcao.get(handle) ?? [];
+      opts.forEach((o, i) => {
+        const nome = get(l, o.nome) || nomes[i] || "";
+        nomes[i] = nome;
+        if (nome && ehNomeTamanho(nome) && get(l, o.valor)) p._tam.push(get(l, o.valor));
+      });
+      nomesOpcao.set(handle, nomes);
       const img = get(l, cImg);
       if (img && /^https?:\/\//i.test(img)) p._fotos.push([Number(get(l, cPos)) || p._fotos.length + 1, img]);
     }
@@ -119,7 +132,13 @@ export function leCsvProdutos(texto: string): LeituraCsv {
       const promo = precoDe(get(l, cPromo));
       const efetivo = promo && base && promo < base ? promo : base;
       if (efetivo && (p.preco == null || efetivo < p.preco)) { p.preco = efetivo; p.precoAntigo = promo && base && promo < base ? base : null; }
-      for (const o of opts) if (o.nome >= 0 && ehNomeTamanho(get(l, o.nome)) && get(l, o.valor)) p._tam.push(get(l, o.valor));
+      const nomes = nomesOpcao.get(id) ?? [];
+      opts.forEach((o, i) => {
+        const nomeOpcao = get(l, o.nome) || nomes[i] || "";
+        nomes[i] = nomeOpcao;
+        if (nomeOpcao && ehNomeTamanho(nomeOpcao) && get(l, o.valor)) p._tam.push(get(l, o.valor));
+      });
+      nomesOpcao.set(id, nomes);
       const img = get(l, cImg);
       if (img) for (const u of img.split(/[\s,|]+/)) if (/^https?:\/\//i.test(u)) p._fotos.push([p._fotos.length + 1, u]);
     }
