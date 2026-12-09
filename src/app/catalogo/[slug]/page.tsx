@@ -106,13 +106,16 @@ export default async function Catalogo({ params, searchParams }: Props) {
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
   let lancamentos: ProdutoCard[] = [];
   if (!filtrando) {
-    const { data } = await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12);
+    // "Lançamentos" é uma categoria: o lojista escolhe quais produtos entram. Sem nenhum marcado, mostra os 12 mais novos.
+    const base = () => db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12);
+    let { data } = await base().eq("categoria", "Lançamentos");
+    if (!data?.length) ({ data } = await base());
     lancamentos = (data ?? []).map((p) => paraCard(p as unknown as Linha));
   }
   // Home: uma fileira em carrossel por categoria (as maiores primeiro).
   let fileiras: { categoria: string; itens: ProdutoCard[] }[] = [];
   if (!filtrando) {
-    const top = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
+    const top = [...porCategoria.entries()].filter(([c]) => !vt.categorias.ocultas.includes(c) && c !== "Lançamentos").sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
     const respostas = await Promise.all(
       top.map((c) => db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).eq("categoria", c).order("criado_em", { ascending: false }).limit(14)),
     );
