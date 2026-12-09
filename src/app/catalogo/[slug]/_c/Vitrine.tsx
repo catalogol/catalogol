@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRolagemAuto } from "./useRolagemAuto";
 
 /**
@@ -25,7 +25,24 @@ export default function Vitrine({
   const ref = useRef<HTMLDivElement>(null);
   const rola = (d: number) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: "smooth" });
 
-  useRolagemAuto(ref, auto);
+  // A cópia só existe para o loop. Se os produtos cabem na tela, não repete (senão 1 produto aparecia 2 vezes).
+  const [cabe, setCabe] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mede = () => {
+      const originais = Array.from(el.children).filter((c) => !c.hasAttribute("data-copia")) as HTMLElement[];
+      if (originais.length === 0) return;
+      const ultimo = originais[originais.length - 1];
+      setCabe(ultimo.offsetLeft + ultimo.offsetWidth - originais[0].offsetLeft <= el.clientWidth);
+    };
+    mede();
+    const ro = new ResizeObserver(mede);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useRolagemAuto(ref, auto && !cabe);
 
   return (
     <section id={id} className="scroll-mt-24">
@@ -41,7 +58,7 @@ export default function Vitrine({
       {subtitulo && <p className="mt-1 text-sm text-zinc-500">{subtitulo}</p>}
       <div ref={ref} className="sem-barra -mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:gap-4">
         {children}
-        {auto && (
+        {auto && !cabe && (
           <div data-copia aria-hidden="true" className="contents">
             {children}
           </div>
