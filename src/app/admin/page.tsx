@@ -150,9 +150,9 @@ function AdminInterno() {
 
   async function excluiLoja(l: Loja) {
     const prods = l.produtos?.[0]?.count ?? 0;
-    const digitado = prompt(`EXCLUIR "${l.nome}" para sempre?\n\nIsso apaga a loja, os ${prods} produtos, os pedidos, a conta de acesso e tudo mais. Não tem como desfazer.\n\nPara confirmar, digite o endereço da loja:\n${l.slug}`);
+    const digitado = prompt(`EXCLUIR "${l.nome}" para sempre?\n\nIsso apaga a loja, os ${prods} produtos, os pedidos, a conta de acesso e tudo mais. Não tem como desfazer.\n\nPara confirmar, digite: excluir`);
     if (digitado === null) return;
-    if (digitado.trim().toLowerCase() !== l.slug.toLowerCase()) return setMsg("O endereço digitado não confere. Nada foi excluído.");
+    if (digitado.trim().toLowerCase() !== "excluir") return setMsg("Você não digitou \"excluir\". Nada foi excluído.");
     setOcupado(true);
     try {
       await chama({ acao: "excluir", loja_id: l.id, confirmacao: digitado });
