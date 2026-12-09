@@ -11,7 +11,7 @@ import { btn, btnPreto, campo, card, Titulo } from "../../ui";
 type Foto = { id: string; url: string; ordem: number };
 type Form = { nome: string; time_nome: string; temporada: string; modelo: string; categoria: string; tamanhos: string; preco: string; preco_antigo: string; descricao: string; ativo: boolean; sem_valor: boolean };
 const VAZIO: Form = { nome: "", time_nome: "", temporada: "", modelo: "", categoria: "", tamanhos: "", preco: "", preco_antigo: "", descricao: "", ativo: true, sem_valor: false };
-const CATEGORIAS = ["Torcedor", "Jogador", "Feminino", "Infantil", "Retrô", "Treino", "Agasalho", "Seleções", "Lançamentos"];
+const CATEGORIAS = ["Torcedor", "Jogador", "Feminino", "Infantil", "Retrô", "Treino", "Agasalho", "Seleções"];
 
 export default function EditaProduto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

@@ -106,10 +106,15 @@ export default async function Catalogo({ params, searchParams }: Props) {
   const totalPaginas = Math.ceil((count ?? 0) / POR_PAGINA);
   let lancamentos: ProdutoCard[] = [];
   if (!filtrando) {
-    // "Lançamentos" é uma categoria: o lojista escolhe quais produtos entram. Sem nenhum marcado, mostra os 12 mais novos.
-    const base = () => db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12);
-    let { data } = await base().eq("categoria", "Lançamentos");
-    if (!data?.length) ({ data } = await base());
+    // Fileira "Lançamentos": o lojista escolhe os produtos em Produtos > Categorias; sem escolha, mostra os 12 mais novos.
+    const ids = loja.vitrine.lancamentos;
+    let data: unknown[] | null = null;
+    if (ids.length) {
+      const r = await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).in("id", ids.slice(0, 60));
+      const ordem = new Map(ids.map((id, i) => [id, i]));
+      data = ((r.data ?? []) as unknown as { id: string }[]).sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0)).slice(0, 12);
+    }
+    if (!data?.length) data = (await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12)).data;
     lancamentos = (data ?? []).map((p) => paraCard(p as unknown as Linha));
   }
   // Home: uma fileira em carrossel por categoria (as maiores primeiro).
