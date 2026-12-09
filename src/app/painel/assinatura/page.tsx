@@ -5,8 +5,10 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { useMsg } from "../Aviso";
 import { useLoja } from "../LojaContext";
 import { btn, card, Selo, Titulo } from "../ui";
-import { PIX_CHAVE, PIX_CHAVE_FORMATADA, PIX_FAVORECIDO, PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
+import { PIX_CHAVE, PIX_CHAVE_FORMATADA, PIX_CIDADE, PIX_FAVORECIDO, PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
 import { brl } from "@/lib/format";
+import QRCode from "qrcode";
+import { pixCopiaECola } from "@/lib/pix-br";
 
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_MP_PLATAFORMA_PUBLIC_KEY ?? "";
@@ -137,6 +139,25 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
 
 const fmt = (d: string) => d.split("-").reverse().join("/");
 
+function PixEstatico({ valor, lojaId, onCopia }: { valor: number; lojaId: string; onCopia: (t: string, m: string) => void }) {
+  const codigo = pixCopiaECola({ chave: PIX_CHAVE, valor, nome: PIX_FAVORECIDO, cidade: PIX_CIDADE, txid: "CAT" + lojaId.replace(/-/g, "").slice(0, 20) });
+  const [qr, setQr] = useState("");
+  useEffect(() => { QRCode.toDataURL(codigo, { margin: 1, width: 300 }).then(setQr).catch(() => setQr("")); }, [codigo]);
+  return (
+    <div className="rounded-xl bg-zinc-50 p-4 text-sm">
+      <p className="font-bold text-zinc-900">Pague {brl(valor)} por Pix</p>
+      {qr && <img src={qr} alt="QR Code Pix" className="mx-auto mt-3 h-52 w-52 rounded-xl border border-zinc-200 bg-white p-2" />}
+      <p className="mt-3 text-center text-xs text-zinc-500">Abra o app do seu banco, escolha Pix e leia o QR Code, ou use o Pix copia e cola abaixo. O valor já vem preenchido.</p>
+      <div className="mt-2 break-all rounded-lg bg-white p-2.5 text-[11px] text-zinc-500 select-all">{codigo}</div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={() => onCopia(codigo, "Pix copia e cola copiado!")} className={btn}>Copiar Pix copia e cola</button>
+        <button onClick={() => onCopia(PIX_CHAVE, "Chave Pix copiada!")} className={btn}>Copiar só a chave</button>
+      </div>
+      <p className="mt-3 text-xs text-zinc-500">Favorecido: <b className="text-zinc-800">{PIX_FAVORECIDO}</b> · Chave aleatória: <span className="font-mono">{PIX_CHAVE_FORMATADA}</span></p>
+    </div>
+  );
+}
+
 export default function Assinatura() {
   const { loja } = useLoja();
   const [email, setEmail] = useState("");
@@ -184,17 +205,9 @@ export default function Assinatura() {
 
         {CHAVE_PUBLICA ? <PagarAuto plano={plano} valor={valor} email={email} onPago={() => window.location.assign("/painel")} /> : (
           <>
-            <div className="rounded-xl bg-zinc-50 p-4 text-sm">
-              <p className="font-bold text-zinc-900">Pague {brl(valor)} por Pix</p>
-              <p className="mt-2 text-zinc-600">Chave Pix (CNPJ): <b className="font-mono text-zinc-900">{PIX_CHAVE_FORMATADA}</b></p>
-              <p className="text-zinc-600">Favorecido: <b className="text-zinc-900">{PIX_FAVORECIDO}</b></p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => copia(PIX_CHAVE, "Chave Pix copiada!")} className={btn}>Copiar chave Pix</button>
-                <button onClick={() => copia(String(valor.toFixed(2)), "Valor copiado!")} className={btn}>Copiar valor</button>
-              </div>
-            </div>
+            <PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} />
             <ol className="list-decimal space-y-1.5 pl-5 text-sm text-zinc-700">
-              <li>Faça o Pix com a chave acima, no valor do plano escolhido.</li>
+              <li>Faça o Pix pelo QR Code ou pelo copia e cola acima (o valor do plano já vem preenchido).</li>
               <li>Abra um chamado em <Link href="/painel/suporte" className="font-bold underline">Suporte</Link> com o motivo “Pagamento e plano” e anexe o comprovante. Informe o nome da sua loja (<b>{loja.nome}</b>).</li>
               <li>Assim que o pagamento for conferido, o seu vencimento é atualizado aqui no painel.</li>
             </ol>

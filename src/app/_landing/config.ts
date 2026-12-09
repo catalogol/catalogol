@@ -7,6 +7,7 @@ export const PRECO_MENSAL = 47;
 export const PRECO_ANUAL = 397;
 
 // Pix que recebe as mensalidades (CNPJ da Nimbus Mídias).
-export const PIX_CHAVE = "65870787000198";
-export const PIX_CHAVE_FORMATADA = "65.870.787/0001-98";
-export const PIX_FAVORECIDO = "Nimbus Mídias";
+export const PIX_CHAVE = "11e735dc-c03e-493d-b0cd-cced8e28ce0c"; // chave aleatória (BTG) da Nimbus Midias LTDA
+export const PIX_CHAVE_FORMATADA = "11e735dc-c03e-493d-b0cd-cced8e28ce0c";
+export const PIX_FAVORECIDO = "Nimbus Midias LTDA";
+export const PIX_CIDADE = "Rio de Janeiro";
