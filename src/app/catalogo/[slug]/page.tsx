@@ -175,7 +175,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
             </Link>
           </div>
           {bannersFim.map((b, k) => (
-            <BannerFaixa key={b.url + k} b={b} padrao={loja.banner_modo} />
+            <BannerFaixa key={(b.url || b.titulo || "") + k} b={b} padrao={loja.banner_modo} />
           ))}
           <ComoRecebe itens={loja.recebe} />
           {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? DEPOIMENTOS_PADRAO} />}

@@ -4,7 +4,22 @@ import { achaTime, type Time } from "@/lib/times";
 import { slugify } from "@/lib/format";
 import { LOJA_DEMO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 
-export type Banner = { url: string; mobile?: string; link?: string; posicao?: "topo" | "meio" | "fim"; modo?: "contido" | "tela_cheia" };
+export type BannerBotao = { texto: string; link?: string };
+export type Banner = {
+  url: string;
+  mobile?: string;
+  link?: string;
+  posicao?: "topo" | "meio" | "fim";
+  modo?: "contido" | "tela_cheia";
+  /** "texto" = cartão de texto (etiqueta, título, descrição e até 2 botões) no lugar de uma imagem. */
+  tipo?: "imagem" | "texto";
+  etiqueta?: string;
+  titulo?: string;
+  descricao?: string;
+  botoes?: BannerBotao[];
+  fundo?: string;
+  corTexto?: string;
+};
 export type Loja = {
   id: string;
   slug: string;

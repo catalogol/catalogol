@@ -7,6 +7,7 @@ import { enviaImagem } from "@/lib/imagem";
 import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 import { Acao } from "../ui";
+import { BannerTexto } from "@/app/catalogo/[slug]/_c/BannerImg";
 import { FAQ_PADRAO, TIPOS_RECEBE, DEPOIMENTOS_PADRAO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 import { LIGAS_PRINCIPAIS } from "@/lib/times";
 
@@ -193,7 +194,7 @@ export default function Aparencia() {
           vitrine: e.vitrine,
           depoimentos: e.depoimentos.map((d) => ({ nome: d.nome.trim(), cidade: d.cidade.trim(), texto: d.texto.trim(), foto: d.foto })).filter((d) => d.nome && d.texto),
         }),
-        banners: e.banners.map((b) => ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo", modo: b.modo ?? e.banner_modo })),
+        banners: e.banners.map((b) => b.tipo === "texto" ? { url: "", tipo: "texto", etiqueta: (b.etiqueta ?? "").trim(), titulo: (b.titulo ?? "").trim(), descricao: (b.descricao ?? "").trim(), botoes: (b.botoes ?? []).map((x) => ({ texto: x.texto.trim(), ...(x.link?.trim() ? { link: x.link.trim() } : {}) })).filter((x) => x.texto).slice(0, 2), fundo: b.fundo ?? "#0d0d0f", corTexto: b.corTexto ?? "#ffffff", posicao: b.posicao ?? "topo" } : ({ url: b.url, ...(b.mobile ? { mobile: b.mobile } : {}), ...(b.link?.trim() ? { link: b.link.trim() } : {}), posicao: b.posicao ?? "topo", modo: b.modo ?? e.banner_modo })),
       })
       .eq("id", e.id);
     if (!error) await publicaAgora();
@@ -525,6 +526,45 @@ export default function Aparencia() {
         <p className="text-xs text-zinc-500">Escolha o tamanho de cada banner abaixo: pequeno (dentro da largura do site) ou tela inteira (de ponta a ponta). Tamanho ideal no computador: 1920 × 720 px. Para o celular, o ideal é uma imagem mais alta (ex.: 1080 × 1080 px). Sem a versão mobile, o banner aparece inteiro no celular, sem cortar.</p>
         {e.banners.map((b, i) => {
           const pos = b.posicao ?? "topo";
+          if (b.tipo === "texto") {
+            const up = (campoB: Partial<Banner>) => setE({ ...e, banners: e.banners.map((x, k) => (k === i ? { ...x, ...campoB } : x)) });
+            const botoes = b.botoes ?? [];
+            const upBotao = (n: number, v: { texto?: string; link?: string }) => up({ botoes: Array.from({ length: Math.max(botoes.length, n + 1) }, (_, k) => (k === n ? { ...(botoes[k] ?? { texto: "" }), ...v } : botoes[k] ?? { texto: "" })) });
+            return (
+              <div key={"t" + i} className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold">Texto {i + 1}</span>
+                  <div className="flex gap-1.5">
+                    <Acao tipo="subir" disabled={i === 0} onClick={() => move(i, -1)} />
+                    <Acao tipo="descer" disabled={i === e.banners.length - 1} onClick={() => move(i, 1)} />
+                    <Acao tipo="remover" onClick={() => setE({ ...e, banners: e.banners.filter((_, k) => k !== i) })} />
+                  </div>
+                </div>
+                <BannerTexto b={b} />
+                <input value={b.etiqueta ?? ""} onChange={(ev) => up({ etiqueta: ev.target.value })} placeholder="Etiqueta pequena (ex.: nome da loja)" className={`${campo} !p-2.5 text-sm`} />
+                <input value={b.titulo ?? ""} onChange={(ev) => up({ titulo: ev.target.value })} placeholder="Título grande (ex.: Seu manto sagrado está aqui!)" className={`${campo} !p-2.5 text-sm`} />
+                <textarea value={b.descricao ?? ""} onChange={(ev) => up({ descricao: ev.target.value })} rows={2} placeholder="Descrição" className={`${campo} !p-2.5 text-sm`} />
+                {[0, 1].map((n) => (
+                  <div key={n} className="grid gap-2 sm:grid-cols-2">
+                    <input value={botoes[n]?.texto ?? ""} onChange={(ev) => upBotao(n, { texto: ev.target.value })} placeholder={`Botão ${n + 1} (texto)${n === 1 ? ", opcional" : ""}`} className={`${campo} !p-2.5 text-sm`} />
+                    <input value={botoes[n]?.link ?? ""} onChange={(ev) => upBotao(n, { link: ev.target.value })} placeholder="Link, ex.: /catalogo/sua-loja?todas=1" className={`${campo} !p-2.5 text-sm`} />
+                  </div>
+                ))}
+                <div className="grid grid-cols-2 gap-3 text-xs font-semibold text-zinc-500">
+                  <label className="flex items-center gap-2">Fundo <input type="color" value={b.fundo ?? "#0d0d0f"} onChange={(ev) => up({ fundo: ev.target.value })} className="h-9 w-14 cursor-pointer rounded border border-zinc-300" /></label>
+                  <label className="flex items-center gap-2">Escrita <input type="color" value={b.corTexto ?? "#ffffff"} onChange={(ev) => up({ corTexto: ev.target.value })} className="h-9 w-14 cursor-pointer rounded border border-zinc-300" /></label>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-zinc-500">Onde aparece</p>
+                  <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
+                    {([["topo", "Topo (carrossel)"], ["meio", "Meio da página"], ["fim", "Final da página"]] as const).map(([v, t]) => (
+                      <button key={v} type="button" onClick={() => up({ posicao: v })} className={`rounded-lg px-2 py-2 transition ${pos === v ? "bg-white text-[#0A5CFF] shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={b.url + i} className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3">
               <div className="flex items-center justify-between">
@@ -594,10 +634,15 @@ export default function Aparencia() {
             </div>
           );
         })}
-        <label className="p-btn-primario inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
-          + Adicionar banner
-          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("banner", ev.target.files?.[0]); ev.target.value = ""; }} />
-        </label>
+        <div className="flex flex-wrap gap-2">
+          <label className="p-btn-primario inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+            + Adicionar banner (imagem)
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={ocupado} className="hidden" onChange={(ev) => { sobe("banner", ev.target.files?.[0]); ev.target.value = ""; }} />
+          </label>
+          <button type="button" onClick={() => setE({ ...e, banners: [...e.banners, { url: "", tipo: "texto", posicao: "topo", etiqueta: "", titulo: "Seu título aqui", descricao: "", botoes: [{ texto: "Ver camisas", link: `/catalogo/${e.slug}?todas=1` }], fundo: "#0d0d0f", corTexto: "#ffffff" }] })} className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 shadow-sm hover:border-zinc-400">
+            + Adicionar texto
+          </button>
+        </div>
         <p className="text-xs text-zinc-500">Topo: todos os banners marcados aqui viram um carrossel. Meio: cada banner é espalhado entre as fileiras da home. Final: aparecem antes das perguntas frequentes.</p>
       </Secao>
 

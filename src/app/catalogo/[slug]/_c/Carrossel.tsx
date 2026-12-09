@@ -14,7 +14,7 @@ export default function Carrossel({ banners, padrao = "contido" }: { banners: Ba
   }, [n]);
   if (n === 0) return null;
   // Cada banner escolhe o próprio tamanho. Se algum for tela inteira, a faixa ocupa a largura toda e os pequenos ficam centralizados dentro dela.
-  const cheio = (b: Banner) => (b.modo ?? padrao) === "tela_cheia";
+  const cheio = (b: Banner) => b.tipo !== "texto" && (b.modo ?? padrao) === "tela_cheia";
   const algumCheio = banners.some(cheio);
   const vai = (d: number) => setI((v) => (v + d + n) % n);
 
@@ -29,9 +29,9 @@ export default function Carrossel({ banners, padrao = "contido" }: { banners: Ba
       <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {banners.map((b, k) => {
           const img = <BannerImg b={b} eager={k === 0} />;
-          const conteudo = b.link ? <Link href={b.link}>{img}</Link> : img;
+          const conteudo = b.link && b.tipo !== "texto" ? <Link href={b.link}>{img}</Link> : img;
           return (
-            <div key={b.url + k} className="w-full shrink-0">
+            <div key={(b.url || b.titulo || "") + k} className="w-full shrink-0">
               {algumCheio && !cheio(b) ? <div className="mx-auto max-w-6xl px-4"><div className="overflow-hidden rounded-3xl bg-zinc-100">{conteudo}</div></div> : conteudo}
             </div>
           );
