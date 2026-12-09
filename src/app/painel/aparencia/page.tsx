@@ -203,6 +203,7 @@ export default function Aparencia() {
 
   if (!e) return <main className="p-6">Carregando...</main>;
   const frases = e.aviso === "" ? [] : e.aviso.split("\n");
+  const corAuto = (() => { const m = /^#([0-9a-f]{6})$/i.exec(e?.cor_secundaria ?? ""); if (!m) return "#ffffff"; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? "#111111" : "#ffffff"; })();
   const move = (i: number, d: number) => {
     const b = [...e.banners];
     const j = i + d;
@@ -347,10 +348,23 @@ export default function Aparencia() {
               <input type="color" value={e.cor_secundaria} onChange={(ev) => setE({ ...e, cor_secundaria: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
             </label>
           </div>
-          <div className="overflow-hidden rounded-xl text-center text-xs font-bold" style={{ background: e.cor_secundaria, color: (() => { const m = /^#([0-9a-f]{6})$/i.exec(e.cor_secundaria); if (!m) return "#fff"; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? "#111" : "#fff"; })() }}>
+          <p className="pt-1 font-semibold">Cor da escrita</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {([[null, "Automática"], ["#ffffff", "Branco"], ["#111111", "Preto"]] as const).map(([cor, nome]) => (
+              <button key={nome} type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, avisoTexto: cor } })} className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.vitrine.avisoTexto === cor ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-300"}`}>
+                {cor && <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />}
+                {nome}
+              </button>
+            ))}
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 font-semibold">
+              Outra cor
+              <input type="color" value={e.vitrine.avisoTexto ?? corAuto} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, avisoTexto: ev.target.value } })} className="h-6 w-8 cursor-pointer rounded" />
+            </label>
+          </div>
+          <div className="overflow-hidden rounded-xl text-center text-xs font-bold" style={{ background: e.cor_secundaria, color: e.vitrine.avisoTexto ?? corAuto }}>
             <div className="px-3 py-2">{frases.find((f) => f.trim()) || "Prévia da barra"}</div>
           </div>
-          <p className="text-xs text-zinc-500">A cor do texto fica clara ou escura sozinha. Clique em Salvar para publicar.</p>
+          <p className="text-xs text-zinc-500">Em Automática, a escrita fica clara ou escura sozinha conforme o fundo. Clique em Salvar para publicar.</p>
         </div>
       </Secao>
 
