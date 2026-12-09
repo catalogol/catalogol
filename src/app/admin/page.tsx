@@ -92,7 +92,7 @@ function AdminInterno() {
   const [pagina, setPagina] = useState(0);
   const [aberta, setAberta] = useState<string | null>(null);
   const [novoForm, setNovoForm] = useState(false);
-  const [novo, setNovo] = useState({ nome: "", slug: "", email: "", whatsapp: "" });
+  const [novo, setNovo] = useState({ nome: "", slug: "", email: "", whatsapp: "", fornecedor: "" });
   const [acesso, setAcesso] = useState<{ nome: string; slug: string; email: string; senha: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -145,13 +145,24 @@ function AdminInterno() {
     return d;
   }, [db]);
 
+  async function ligaGuigol(l: Loja) {
+    if (!confirm(`Ligar "${l.nome}" à Guigol? O catálogo e o estoque dela serão importados agora e atualizados automaticamente.`)) return;
+    setOcupado(true);
+    try {
+      const d = await chama({ acao: "fornecedor", loja_id: l.id, codigo: "guigol" });
+      setMsg(`Guigol ligada em ${l.nome}. ${d.resumo ?? ""}`);
+      await carrega();
+    } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao ligar o fornecedor."); }
+    setOcupado(false);
+  }
+
   async function criaSite(e: React.FormEvent) {
     e.preventDefault();
     setOcupado(true);
     try {
       const d = await chama({ acao: "criar", ...novo });
       setAcesso({ nome: novo.nome, slug: d.slug, email: d.email, senha: d.senha });
-      setNovo({ nome: "", slug: "", email: "", whatsapp: "" });
+      setNovo({ nome: "", slug: "", email: "", whatsapp: "", fornecedor: "" });
       setNovoForm(false);
       await carrega();
     } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao criar."); }
@@ -396,6 +407,12 @@ function AdminInterno() {
               <label className="text-sm font-semibold text-zinc-600">WhatsApp do cliente (opcional)
                 <input value={novo.whatsapp} onChange={(e) => setNovo({ ...novo, whatsapp: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-normal" placeholder="(21) 99999-9999" />
               </label>
+              <label className="text-sm font-semibold text-zinc-600 sm:col-span-2">Fornecedor
+                <select value={novo.fornecedor} onChange={(e) => setNovo({ ...novo, fornecedor: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-normal">
+                  <option value="">Nenhum (o cliente importa sozinho)</option>
+                  <option value="guigol">Guigol Sports (catálogo e estoque automáticos)</option>
+                </select>
+              </label>
               <div className="sm:col-span-2"><button disabled={ocupado} className={btnPreto}>{ocupado ? "Criando…" : "Criar site"}</button></div>
             </form>
           )}
@@ -468,6 +485,7 @@ function AdminInterno() {
                               <button disabled={ocupado} onClick={() => abrePainel(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Abrir painel dele</button>
                               <button onClick={() => entrega(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Entregar ao cliente</button>
                               <button onClick={() => novaSenha(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Nova senha</button>
+                              <button disabled={ocupado} onClick={() => ligaGuigol(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Ligar à Guigol</button>
                               <button onClick={() => copiaMensagem(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar mensagem</button>
                             </>
                           ) : (
