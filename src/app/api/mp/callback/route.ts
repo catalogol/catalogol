@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       atualizado_em: new Date().toISOString(),
     });
     if (error) return volta("erro", `banco: ${error.message}`);
-    const { error: e2 } = await db.from("lojas").update({ pagamentos_ativo: true }).eq("id", lojaId);
+    const { error: e2 } = await db.from("lojas").update({ pagamentos_ativo: true, pagamento_provedor: "mercadopago" }).eq("id", lojaId);
     if (e2) return volta("erro", `ativar: ${e2.message}`);
     return volta("ok");
   } catch (e) {

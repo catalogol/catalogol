@@ -23,10 +23,24 @@ const carregaSdk = () =>
     document.head.appendChild(s);
   });
 
-export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero, valor, email: emailInicial, chavePublica, statusInicial, expirado }: {
-  slug: string; lojaNome: string; cor: string; whats: string | null; pedidoId: string; numero: number | null; valor: number; email: string; chavePublica: string | null; statusInicial: string | null; expirado: boolean;
+export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero, valor, email: emailInicial, chavePublica, statusInicial, expirado, infinitePay = false }: {
+  slug: string; lojaNome: string; cor: string; whats: string | null; pedidoId: string; numero: number | null; valor: number; email: string; chavePublica: string | null; statusInicial: string | null; expirado: boolean; infinitePay?: boolean;
 }) {
   const [aba, setAba] = useState<Aba>("pix");
+  const [indo, setIndo] = useState(false);
+  async function vaiInfinitePay() {
+    setErro("");
+    setIndo(true);
+    try {
+      const r = await fetch("/api/infinitepay/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedido_id: pedidoId }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.erro ?? "Não consegui abrir o pagamento.");
+      window.location.href = d.url;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao abrir o pagamento.");
+      setIndo(false);
+    }
+  }
   const [status, setStatus] = useState<string | null>(statusInicial === "approved" || statusInicial === "in_process" ? statusInicial : null);
   const [email, setEmail] = useState(emailInicial);
   // Compra aprovada = conversão nos pixels (uma vez só por pedido).
@@ -62,10 +76,10 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
 
   // Pix gerado sozinho quando já sabemos o e-mail do cliente.
   useEffect(() => {
-    if (expirado || status || iniciou.current || !chavePublica || !/^\S+@\S+\.\S+$/.test(emailInicial)) return;
+    if (infinitePay || expirado || status || iniciou.current || !chavePublica || !/^\S+@\S+\.\S+$/.test(emailInicial)) return;
     iniciou.current = true;
     gerarPix(emailInicial);
-  }, [expirado, status, chavePublica, emailInicial, gerarPix]);
+  }, [infinitePay, expirado, status, chavePublica, emailInicial, gerarPix]);
 
   // Confere o pagamento a cada poucos segundos enquanto o Pix está aberto.
   useEffect(() => {
@@ -154,6 +168,22 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
         <p className="text-zinc-600">{expirado ? "Volte ao catálogo e faça o pedido de novo." : "Fale com a loja para combinar o pagamento."}</p>
         {whats && <a href={`https://wa.me/${whats}`} className="block rounded-xl bg-[#25d366] py-3.5 text-sm font-extrabold uppercase tracking-widest text-white">Falar com a loja</a>}
         <Link href={`/catalogo/${slug}`} className="block rounded-xl border border-zinc-300 py-3 text-sm font-semibold">Voltar ao catálogo</Link>
+      </main>
+    );
+  }
+
+  if (infinitePay) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-8">
+        <div className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <p className="text-xs uppercase tracking-widest text-zinc-400">Pedido #{numero} · {lojaNome}</p>
+          <p className="mt-1 text-3xl font-extrabold">{brl(valor)}</p>
+          <p className="mt-3 text-sm text-zinc-600">Você paga por <b>Pix</b> ou <b>cartão de crédito em até 12x</b> numa página segura da InfinitePay e volta para cá em seguida.</p>
+          <ErroWhats mensagem={erro} whatsapp={whats} nomeLoja={lojaNome} className="mt-4" />
+          <button onClick={vaiInfinitePay} disabled={indo} className="mt-5 w-full rounded-xl py-3.5 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: cor }}>{indo ? "Abrindo..." : "Pagar agora"}</button>
+        </div>
+        <p className="mt-4 text-center text-xs text-zinc-400">Pagamento processado pela InfinitePay. O valor cai direto na conta da loja.</p>
+        <Link href={`/catalogo/${slug}/carrinho`} className="mt-2 block text-center text-xs text-zinc-400 underline">Voltar ao carrinho</Link>
       </main>
     );
   }

@@ -2,6 +2,7 @@ import { clienteAdmin } from "@/lib/supabase/admin";
 import { clienteDoLojista } from "@/lib/supabase-token";
 import { criaCobranca, tokenDaLoja, type PedidoCobranca } from "@/lib/mercadopago";
 import { calculaValores } from "@/lib/valores";
+import { criaLinkInfinitePay, type ClienteLink } from "@/lib/infinitepay";
 
 export const maxDuration = 20;
 const JANELA_CLIENTE_MS = 60 * 60 * 1000;
@@ -33,9 +34,10 @@ export async function POST(request: Request) {
     return Response.json({ erro: "Este pedido expirou. Faça o pedido de novo." }, { status: 410 });
   }
 
-  const { data: loja } = await db.from("lojas").select("id,slug,nome,ativa").eq("id", p.loja_id).maybeSingle();
+  const { data: loja } = await db.from("lojas").select("id,slug,nome,ativa,infinitepay_handle,pagamento_provedor").eq("id", p.loja_id).maybeSingle();
   if (!loja?.ativa) return Response.json({ erro: "Loja indisponível." }, { status: 404 });
-  const token = await tokenDaLoja(loja.id);
+  const usaInfinite = loja.pagamento_provedor === "infinitepay" && !!loja.infinitepay_handle;
+  const token = usaInfinite ? "infinitepay" : await tokenDaLoja(loja.id);
   if (!token) return Response.json({ erro: "Esta loja ainda não recebe pagamentos online." }, { status: 409 });
 
   if (!usuario) {
@@ -49,6 +51,10 @@ export async function POST(request: Request) {
     }
   }
   try {
+    if (usaInfinite) {
+      const url = await criaLinkInfinitePay({ handle: loja.infinitepay_handle!, pedidoId: p.id, numero: p.numero, nomeLoja: loja.nome, valor: valor ?? Number(p.total ?? 0), origem: new URL(request.url).origin, slug: loja.slug, cliente: p.cliente as ClienteLink });
+      return Response.json({ url });
+    }
     const c = p.cliente as { nome?: string; email?: string | null } | null;
     const link = await criaCobranca(token, p as PedidoCobranca, { origem: new URL(request.url).origin, slug: loja.slug, lojaId: loja.id, nomeLoja: loja.nome, valor, cliente: c ?? undefined });
     return Response.json({ url: link });

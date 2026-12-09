@@ -17,9 +17,17 @@ export default function Configuracoes() {
   const [whats, setWhats] = useState(loja.whatsapp ?? "");
   const [mp, setMp] = useState<boolean | null>(null);
   const [mpOcupado, setMpOcupado] = useState(false);
+  const [ip, setIp] = useState<string | null>(null); // InfiniteTag conectada (provedor ativo)
+  const [ipTag, setIpTag] = useState("");
+  const [ipOcupado, setIpOcupado] = useState(false);
 
   useEffect(() => {
-    db.from("lojas").select("pagamentos_ativo").eq("id", loja.id).maybeSingle().then(({ data }: { data: { pagamentos_ativo?: boolean } | null }) => setMp(Boolean(data?.pagamentos_ativo)));
+    db.from("lojas").select("pagamentos_ativo,pagamento_provedor,infinitepay_handle").eq("id", loja.id).maybeSingle().then(({ data }: { data: { pagamentos_ativo?: boolean; pagamento_provedor?: string; infinitepay_handle?: string | null } | null }) => {
+      const infinite = data?.pagamento_provedor === "infinitepay" && !!data?.infinitepay_handle;
+      setMp(Boolean(data?.pagamentos_ativo) && !infinite);
+      setIp(infinite ? data!.infinitepay_handle! : null);
+      if (data?.infinitepay_handle) setIpTag(data.infinitepay_handle);
+    });
     const r = new URLSearchParams(window.location.search).get("mp");
     if (r === "ok") setMsg("Mercado Pago conectado! Seus clientes já podem pagar por Pix ou cartão.");
     if (r === "erro") setMsg(`Não consegui conectar o Mercado Pago${new URLSearchParams(window.location.search).get("motivo") ? ` (${new URLSearchParams(window.location.search).get("motivo")})` : ""}. Tente de novo.`);
@@ -39,6 +47,21 @@ export default function Configuracoes() {
       setMsg(err instanceof Error ? err.message : "Falha.");
     }
     setMpOcupado(false);
+  }
+
+  async function chamaIp(rota: "conectar" | "desconectar") {
+    setIpOcupado(true);
+    try {
+      const { data: sessao } = await db.auth.getSession();
+      const r = await fetch(`/api/infinitepay/${rota}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessao.session!.access_token}` }, body: JSON.stringify({ handle: ipTag }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.erro ?? "Falha ao falar com a InfinitePay.");
+      if (rota === "conectar") { setIp(d.handle); setMp(false); setMsg("InfinitePay conectada! Seus clientes já podem pagar por Pix ou cartão."); }
+      else { setIp(null); setIpTag(""); setMsg("InfinitePay desconectada."); }
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Falha.");
+    }
+    setIpOcupado(false);
   }
 
   async function salva(e: React.FormEvent) {
@@ -96,6 +119,23 @@ export default function Configuracoes() {
         ) : (
           <button type="button" disabled={mpOcupado || mp === null} onClick={() => chamaMp("conectar")} className={btnPreto}>{mpOcupado ? "Abrindo..." : "Conectar Mercado Pago"}</button>
         )}
+      </section>
+
+      <section className={`${card} space-y-3 text-sm`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Receber pela InfinitePay</h2>
+          <Selo cor={ip ? "verde" : "cinza"}>{ip ? `Conectado · $${ip}` : "Desconectado"}</Selo>
+        </div>
+        <p className="text-zinc-500">Já usa a InfinitePay? Informe a sua <b>InfiniteTag</b> e o cliente paga por <b>Pix</b> ou <b>cartão em até 12x</b> numa página segura da InfinitePay. O dinheiro cai direto na sua conta deles e o pedido é marcado como <b>Pago</b> automaticamente. A loja usa <b>um provedor por vez</b>: ao conectar a InfinitePay, ela passa a ser a usada no lugar do Mercado Pago.</p>
+        <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-500">
+          <li>No app da InfinitePay, abra <b>Checkout</b> e ligue <b>Habilitar checkout integrado</b> (sem isso não funciona).</li>
+          <li>Copie a sua InfiniteTag (sem o $) e cole abaixo.</li>
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <input value={ipTag} onChange={(e) => setIpTag(e.target.value)} placeholder="sualoja" className={`${campo} max-w-xs`} />
+          <button type="button" disabled={ipOcupado || !ipTag.trim()} onClick={() => chamaIp("conectar")} className={btnPreto}>{ipOcupado ? "Conferindo..." : ip ? "Atualizar" : "Conectar InfinitePay"}</button>
+          {ip && <button type="button" disabled={ipOcupado} onClick={() => confirm("Desconectar a InfinitePay? Os clientes deixam de ver o botão de pagar agora.") && chamaIp("desconectar")} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50">Desconectar</button>}
+        </div>
       </section>
 
       <section className={`${card} space-y-2 text-sm`}>
