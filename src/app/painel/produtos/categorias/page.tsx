@@ -16,6 +16,7 @@ export default function Categorias() {
   const [lista, setLista] = useState<Prod[]>([]);
   const [extras, setExtras] = useState<string[]>([]);
   const [lancIds, setLancIds] = useState<string[]>([]);
+  const [lancManual, setLancManual] = useState(false);
   const [carregou, setCarregou] = useState(false);
   const [nova, setNova] = useState("");
   const [aberta, setAberta] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export default function Categorias() {
     const v = lerVitrine((l as { vitrine?: unknown } | null)?.vitrine, false);
     setExtras(v.categorias.extras);
     setLancIds(v.lancamentos);
+    setLancManual(v.lancamentosManual);
     setCarregou(true);
   }, [db, loja.id]);
   useEffect(() => {
@@ -41,8 +43,8 @@ export default function Categorias() {
   const noLanc = useMemo(() => {
     const m = new Map(lista.map((p) => [p.id, p]));
     const esc = lancIds.map((id) => m.get(id)).filter((p): p is Prod => !!p && p.ativo);
-    return esc.length ? esc.slice(0, 12) : lista.filter((p) => p.ativo).slice(0, 12);
-  }, [lista, lancIds]);
+    return lancManual ? esc.slice(0, 12) : lista.filter((p) => p.ativo).slice(0, 12);
+  }, [lista, lancIds, lancManual]);
   const categorias = useMemo(() => {
     const m = new Map<string, number>();
     for (const x of extras) m.set(x, 0);
@@ -100,8 +102,9 @@ export default function Categorias() {
     const atual = noLanc.map((p) => p.id);
     const nova = entra ? [...ids.filter((i) => !atual.includes(i)), ...atual] : atual.filter((i) => !ids.includes(i));
     try {
-      await salvaVitrine((v) => ({ ...v, lancamentos: nova }));
+      await salvaVitrine((v) => ({ ...v, lancamentos: nova, lancamentosManual: true }));
       setLancIds(nova);
+      setLancManual(true);
       setSel(new Set());
       setMsg(entra ? `${ids.length} produto(s) adicionado(s) em Lançamentos.` : `${ids.length} produto(s) removido(s) de Lançamentos.`);
     } catch (e) {

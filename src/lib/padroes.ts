@@ -15,8 +15,10 @@ export type ConfigVitrine = {
   tema: "claro" | "escuro";
   /** Produtos da fileira "Lançamentos" da home, escolhidos pelo lojista (vazio = os 12 mais novos). */
   lancamentos: string[];
+  /** true = o lojista escolheu a fileira (mesmo vazia); false = automática (12 mais novos). */
+  lancamentosManual: boolean;
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [] };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -32,6 +34,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     favicon: typeof o.favicon === "string" && o.favicon ? o.favicon : null,
     tema: o.tema === "escuro" ? "escuro" : "claro",
     lancamentos: lista((o as { lancamentos?: unknown }).lancamentos),
+    lancamentosManual: (o as { lancamentosManual?: unknown }).lancamentosManual === true || lista((o as { lancamentos?: unknown }).lancamentos).length > 0,
   };
 }
 

@@ -114,7 +114,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
       const ordem = new Map(ids.map((id, i) => [id, i]));
       data = ((r.data ?? []) as unknown as { id: string }[]).sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0)).slice(0, 12);
     }
-    if (!data?.length) data = (await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12)).data;
+    if (!data?.length && !loja.vitrine.lancamentosManual) data = (await db.from("produtos").select(CAMPOS).eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false }).limit(12)).data;
     lancamentos = (data ?? []).map((p) => paraCard(p as unknown as Linha));
   }
   // Home: uma fileira em carrossel por categoria (as maiores primeiro).
