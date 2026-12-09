@@ -83,8 +83,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
     if (!lista.has(t.chave)) lista.set(t.chave, { nome: t.nome, img: t.img, href: href({ time: nome }) });
     porLiga.set(t.liga, lista);
   }
-  // Ligas principais mostram TODOS os clubes (mesmo sem produtos); as demais, só os que a loja tem.
-  for (const t of TODOS_TIMES) {
+  // "Compre por Time" mostra só os times que têm produto cadastrado (a loja de demonstração mostra todos).
+  for (const t of slug === LOJA_DEMO ? TODOS_TIMES : []) {
     if (!LIGAS_PRINCIPAIS.includes(t.liga)) continue;
     const lista = porLiga.get(t.liga) ?? new Map();
     if (!lista.has(t.slug)) lista.set(t.slug, { nome: t.nome, img: extras[t.slug] ?? t.escudo, href: href({ time: t.nome }) });
