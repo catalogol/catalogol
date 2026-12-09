@@ -66,7 +66,7 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
   const icone = `flex h-10 w-10 items-center justify-center rounded-full ${txt} ${hover}`;
   return (
     <header className={`sticky top-0 z-30 ${claro ? "border-b border-zinc-200" : ""}`} style={{ background: fundo }}>
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-[2200px] items-center gap-4 px-4 py-3 lg:px-10 xl:px-14">
         <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className={`${icone} md:hidden`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
@@ -115,7 +115,7 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
         </nav>
       )}
       {busca && (
-        <form onSubmit={envia} className="mx-auto max-w-6xl px-4 pb-3">
+        <form onSubmit={envia} className="mx-auto w-full max-w-[2200px] px-4 pb-3 lg:px-10 xl:px-14">
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar camisa ou time..." className="w-full rounded-full border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 outline-none focus:border-zinc-900" />
         </form>
       )}

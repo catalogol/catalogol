@@ -32,7 +32,7 @@ export default function Carrossel({ banners, padrao = "contido" }: { banners: Ba
           const conteudo = b.link && b.tipo !== "texto" ? <Link href={b.link}>{img}</Link> : img;
           return (
             <div key={(b.url || b.titulo || "") + k} className="w-full shrink-0">
-              {algumCheio && !cheio(b) ? <div className="mx-auto max-w-6xl px-4"><div className="overflow-hidden rounded-3xl bg-zinc-100">{conteudo}</div></div> : conteudo}
+              {algumCheio && !cheio(b) ? <div className="mx-auto w-full max-w-[2200px] px-4 lg:px-10 xl:px-14"><div className="overflow-hidden rounded-3xl bg-zinc-100">{conteudo}</div></div> : conteudo}
             </div>
           );
         })}

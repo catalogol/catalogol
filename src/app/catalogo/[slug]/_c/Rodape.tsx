@@ -11,7 +11,7 @@ export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nom
   const zap = whats ? `https://wa.me/${whats}` : null;
   return (
     <footer className="mt-12 bg-[#0d0d0f] text-white">
-      <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="mx-auto w-full max-w-[2200px] px-4 py-10 lg:px-10 xl:px-14">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">
             <p className="text-lg font-extrabold">{nome}</p>

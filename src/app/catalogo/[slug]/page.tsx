@@ -143,7 +143,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
   const tituloGrade = q ? `Resultados para “${q}”` : liga ? liga : time ? time : categoria ? categoria : "Todas as camisas";
 
   return (
-    <main className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:py-8">
+    <main className="mx-auto w-full max-w-[2200px] space-y-10 px-4 py-5 sm:py-8 lg:px-10 xl:px-14">
       {!filtrando && (
         <>
           <Carrossel banners={bannersTopo} padrao={loja.banner_modo} />
