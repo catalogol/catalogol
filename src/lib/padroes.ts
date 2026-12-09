@@ -6,7 +6,7 @@ export type PerguntaFaq = { p: string; r: string };
 /** Configuração das seções da home que o lojista liga/desliga em Aparência. Ligas e categorias vêm DESLIGADAS por padrão e sem arte: o lojista liga e envia as imagens. */
 export type ConfigVitrine = {
   ligas: { visivel: boolean; ocultas: string[] };
-  categorias: { visivel: boolean; ocultas: string[] };
+  categorias: { visivel: boolean; ocultas: string[]; /** Categorias criadas pelo lojista, mesmo sem produtos. */ extras: string[] };
   depoimentos: { visivel: boolean };
   /** Imagens dos cartões enviadas pelo lojista: chave "liga:Nome" ou "cat:Nome". */
   imagens: Record<string, string>;
@@ -14,17 +14,17 @@ export type ConfigVitrine = {
   /** Fundo do catálogo: claro (padrão) ou escuro. */
   tema: "claro" | "escuro";
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro" };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
-  const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
+  const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown; extras?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
   const imagens: Record<string, string> = {};
   if (o.imagens && typeof o.imagens === "object") for (const [k, u] of Object.entries(o.imagens)) if (typeof u === "string" && u) imagens[k] = u;
   const lista = (x: unknown) => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string") : []);
   return {
     ligas: { visivel: typeof o.ligas?.visivel === "boolean" ? o.ligas.visivel : secoesLigadas, ocultas: lista(o.ligas?.ocultas) },
-    categorias: { visivel: typeof o.categorias?.visivel === "boolean" ? o.categorias.visivel : secoesLigadas, ocultas: lista(o.categorias?.ocultas) },
+    categorias: { visivel: typeof o.categorias?.visivel === "boolean" ? o.categorias.visivel : secoesLigadas, ocultas: lista(o.categorias?.ocultas), extras: lista(o.categorias?.extras) },
     depoimentos: { visivel: o.depoimentos?.visivel !== false },
     imagens,
     favicon: typeof o.favicon === "string" && o.favicon ? o.favicon : null,

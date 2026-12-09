@@ -118,6 +118,47 @@ export default function Aparencia() {
     setE({ ...e, vitrine: { ...e.vitrine, imagens: resto } });
   };
 
+  const [novaCat, setNovaCat] = useState("");
+  const listaCats = (): [string, number][] => {
+    if (!e) return categorias;
+    const m = new Map<string, number>(categorias);
+    for (const x of e.vitrine.categorias.extras) if (!m.has(x)) m.set(x, 0);
+    return [...m.entries()];
+  };
+  function criaCategoria() {
+    const nome = novaCat.trim();
+    if (!e || !nome) return;
+    if (listaCats().some(([c]) => c.toLowerCase() === nome.toLowerCase())) return setMsg("Essa categoria já existe.");
+    setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, extras: [...e.vitrine.categorias.extras, nome] } } });
+    setNovaCat("");
+    setMsg("Categoria criada. Envie a imagem e clique em Salvar para publicar.");
+  }
+  async function renomeiaCategoria(antigo: string) {
+    if (!e) return;
+    const nome = (window.prompt("Novo nome da categoria:", antigo) ?? "").trim();
+    if (!nome || nome === antigo) return;
+    if (listaCats().some(([c]) => c.toLowerCase() === nome.toLowerCase() && c !== antigo)) return setMsg("Já existe uma categoria com esse nome.");
+    setOcupado(true);
+    const { error } = await db.from("produtos").update({ categoria: nome }).eq("loja_id", e.id).eq("categoria", antigo);
+    setOcupado(false);
+    if (error) return setMsg("Não consegui renomear: " + error.message);
+    const v = e.vitrine;
+    const imagens = { ...v.imagens };
+    if (imagens[`cat:${antigo}`]) {
+      imagens[`cat:${nome}`] = imagens[`cat:${antigo}`];
+      delete imagens[`cat:${antigo}`];
+    }
+    setCategorias(categorias.map(([c, n]) => [c === antigo ? nome : c, n] as [string, number]));
+    setE({ ...e, vitrine: { ...v, imagens, categorias: { ...v.categorias, ocultas: v.categorias.ocultas.map((x) => (x === antigo ? nome : x)), extras: v.categorias.extras.map((x) => (x === antigo ? nome : x)) } } });
+    setMsg("Categoria renomeada nos produtos. Clique em Salvar para publicar o resto.");
+  }
+  function removeCategoria(nome: string) {
+    if (!e) return;
+    const { [`cat:${nome}`]: _x, ...imagens } = e.vitrine.imagens;
+    void _x;
+    setE({ ...e, vitrine: { ...e.vitrine, imagens, categorias: { ...e.vitrine.categorias, extras: e.vitrine.categorias.extras.filter((x) => x !== nome), ocultas: e.vitrine.categorias.ocultas.filter((x) => x !== nome) } } });
+  }
+
   async function subeFotoFeedback(i: number, arquivo: File | undefined) {
     if (!arquivo || !e) return;
     setOcupado(true);
@@ -307,16 +348,20 @@ export default function Aparencia() {
       <Secao titulo="Categorias">
         <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da categoria. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>800 × 500 px</b> (proporção 8:5, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
-        {categorias.length === 0 ? (
-          <p className="text-sm text-zinc-500">Sua loja ainda não tem produtos com categoria.</p>
+        <div className="flex flex-wrap gap-2">
+          <input value={novaCat} onChange={(ev) => setNovaCat(ev.target.value)} onKeyDown={(ev) => ev.key === "Enter" && criaCategoria()} placeholder="Nome da nova categoria" className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+          <button type="button" onClick={criaCategoria} className="rounded-xl bg-[#0A5CFF] px-4 py-2 text-sm font-semibold text-white">+ Nova categoria</button>
+        </div>
+        {listaCats().length === 0 ? (
+          <p className="text-sm text-zinc-500">Sua loja ainda não tem categorias. Crie a primeira acima.</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: [] } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Marcar todas</button>
-              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: categorias.map(([c]) => c) } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Desmarcar todas</button>
+              <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, ocultas: listaCats().map(([c]) => c) } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Desmarcar todas</button>
             </div>
             <div className={`grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 ${e.vitrine.categorias.visivel ? "" : "pointer-events-none opacity-40"}`}>
-              {categorias.map(([c, n]) => {
+              {listaCats().map(([c, n]) => {
                 const on = !e.vitrine.categorias.ocultas.includes(c);
                 return (
                   <div key={c} className={`space-y-2 rounded-lg border p-2.5 font-semibold ${on ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 text-zinc-400"}`}>
@@ -325,6 +370,10 @@ export default function Aparencia() {
                       <span className="flex-1">{c}</span>
                       <span className="text-xs font-normal text-zinc-400">{n}</span>
                     </label>
+                    <div className="flex gap-3 text-xs">
+                      <button type="button" disabled={ocupado} onClick={() => renomeiaCategoria(c)} className="font-semibold text-[#0A5CFF] underline">Renomear</button>
+                      {n === 0 ? <button type="button" onClick={() => removeCategoria(c)} className="text-red-700 underline">Excluir</button> : <span className="font-normal text-zinc-400">Para excluir, mude os produtos de categoria</span>}
+                    </div>
                     <div className="flex items-center gap-2">
                     <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
                     <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `cat:${c}`, f)} />
