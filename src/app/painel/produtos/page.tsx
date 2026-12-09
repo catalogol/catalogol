@@ -87,16 +87,31 @@ export default function Produtos() {
     await carrega();
   }
 
+  /** Categoria pelo nome (para produtos sem título original, como os de importação por planilha). */
+  const categoriaPeloNome = (nome: string) => {
+    const t = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (/calc|short|bermuda/.test(t)) return "Calção";
+    if (/retro/.test(t)) return "Retrô";
+    if (/infantil|kids|crian/.test(t)) return "Infantil";
+    if (/feminin|women/.test(t)) return "Feminino";
+    if (/jogador|player/.test(t)) return "Jogador";
+    if (/goleiro/.test(t)) return "Goleiro";
+    if (/agasalho|jaqueta|corta ?vento/.test(t)) return "Agasalho";
+    if (/treino|training/.test(t)) return "Treino";
+    if (/^conjunto/.test(t)) return "Conjunto";
+    return "Torcedor";
+  };
+
   /** Devolve a categoria automática (Torcedor, Retrô, Jogador, Feminino, Infantil, Treino...) de todos os produtos do Yupoo, lida do título original. */
   async function refazCategorias() {
-    if (!confirm("Refazer as categorias de todos os produtos do Yupoo pelo título original (Torcedor, Retrô, Jogador, Feminino, Infantil, Treino...)? Categorias que você trocou à mão nesses produtos voltam ao automático.")) return;
+    if (!confirm("Refazer as categorias de todos os produtos pelo título/nome (Torcedor, Retrô, Jogador, Feminino, Infantil, Treino...)? Categorias que você trocou à mão voltam ao automático. Produtos de fornecedor não são alterados.")) return;
     setMsg("Refazendo categorias...");
     const porCat = new Map<string, string[]>();
     for (let ini = 0; ini < 100000; ini += 1000) {
-      const { data, error } = await db.from("produtos").select("id,categoria,titulo_original").eq("loja_id", loja.id).not("titulo_original", "is", null).order("id").range(ini, ini + 999);
+      const { data, error } = await db.from("produtos").select("id,nome,categoria,titulo_original,forn_ref").eq("loja_id", loja.id).is("forn_ref", null).order("id").range(ini, ini + 999);
       if (error) return setMsg(error.message);
       for (const l of data ?? []) {
-        const c = parseTitulo(l.titulo_original ?? "").categoria;
+        const c = l.titulo_original ? parseTitulo(l.titulo_original).categoria : categoriaPeloNome(l.nome ?? "");
         if (c && c !== l.categoria) porCat.set(c, [...(porCat.get(c) ?? []), l.id]);
       }
       if (!data || data.length < 1000) break;
