@@ -104,7 +104,7 @@ function Checkout() {
               <label className="block text-sm font-medium">Nome da loja
                 <input className={`${campo} mt-1.5`} required placeholder="Ex.: Mantos do Zé" value={f.nome} onChange={(e) => set("nome", e.target.value)} />
               </label>
-              <label className="block text-sm font-medium">Endereço da loja
+              <label className="block text-sm font-medium">Domínio da loja
                 <div className="mt-1.5 flex items-center rounded-xl border border-zinc-300 bg-white focus-within:border-[#0A5CFF] focus-within:ring-4 focus-within:ring-[#0A5CFF]/15">
                   <input className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-[15px] outline-none" required placeholder="mantosdoze" value={f.slug} onChange={(e) => { setSlugMexido(true); setF((o) => ({ ...o, slug: slugify(e.target.value) })); }} />
                   <span className="pr-4 text-sm text-zinc-400">.catalogol.com</span>
