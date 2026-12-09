@@ -6,11 +6,11 @@ type Item = { nome: string; href: string };
 const colunaTitulo = "text-xs font-extrabold uppercase tracking-[0.18em] text-white/50";
 const linkCls = "block py-1 text-sm text-white/80 hover:text-white";
 
-export default function Rodape({ slug, nome, whats, ligas, fundo }: { fundo?: string; slug: string; nome: string; whats: string | null; ligas: Item[] }) {
+export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nome: string; whats: string | null; ligas: Item[] }) {
   const base = `/catalogo/${slug}`;
   const zap = whats ? `https://wa.me/${whats}` : null;
   return (
-    <footer className="mt-12 bg-[#0d0d0f] text-white" style={fundo ? { background: fundo } : undefined}>
+    <footer className="mt-12 bg-[#0d0d0f] text-white">
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">

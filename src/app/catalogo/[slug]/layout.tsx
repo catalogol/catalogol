@@ -52,7 +52,7 @@ export default async function LojaLayout({ children, params }: { children: React
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={textoSobre(loja.cor_secundaria)} />
       <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={loja.header_cor} categorias={categorias} clubes={clubes} selecoes={selecoes} />
       {children}
-      <Rodape fundo={textoSobre(loja.header_cor) === "#111" ? undefined : loja.header_cor} slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
+      <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} />
       <Rastreio lojaId={loja.id} slug={slug} />
       <Pixels cfg={pixels} />
       <CarrinhoLateral slug={slug} cor={loja.cor_principal} />
