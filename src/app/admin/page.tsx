@@ -521,7 +521,9 @@ function AdminInterno() {
                             </>
                           ) : (
                             <>
-                              <button onClick={() => renova(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Renovar {l.plano === "anual" ? "+12m" : "+1m"}</button>
+                              <button disabled={ocupado} onClick={() => abrePainel(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Abrir painel</button>
+                              {l.fornecedor_id && (l.produtos?.[0]?.count ?? 0) === 0 && <button disabled={ocupado} onClick={() => ligaGuigol(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Puxar catálogo</button>}
+                              <button onClick={() => renova(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Renovar {l.plano === "anual" ? "+12m" : "+1m"}</button>
                               <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn + " !px-3 !py-1.5 !text-xs"}>{l.ativa ? "Desligar" : g === "aguardando" ? "Liberar" : "Religar"}</button>
                               {g === "aguardando" && <button onClick={() => copiaMensagem(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar mensagem</button>}
                             </>
