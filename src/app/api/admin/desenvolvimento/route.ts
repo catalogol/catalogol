@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     if (nome.length < 2 || !slug) return Response.json({ erro: "Informe o nome da loja." }, { status: 400 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return Response.json({ erro: "Informe o e-mail do cliente (é com ele que ele vai entrar)." }, { status: 400 });
     const senha = senhaNova();
-    const { data: criado, error } = await db.auth.admin.createUser({ email, password: senha, email_confirm: true });
+    const { data: criado, error } = await db.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { trocar_senha: true } });
     if (error || !criado.user) return Response.json({ erro: /already|registered|exists/i.test(error?.message ?? "") ? "Já existe uma conta com este e-mail." : "Não consegui criar a conta do cliente." }, { status: 409 });
     const { data: loja, error: e2 } = await db.from("lojas").insert({ dono_id: criado.user.id, nome, slug, whatsapp: whatsapp || null, plano: "mensal", ativa: false, em_desenvolvimento: true }).select("id").single();
     if (e2) {
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   }
   if (c?.acao === "senha") {
     const senha = senhaNova();
-    const { error } = await db.auth.admin.updateUserById(loja.dono_id, { password: senha });
+    const { error } = await db.auth.admin.updateUserById(loja.dono_id, { password: senha, user_metadata: { ...(dono.user?.user_metadata ?? {}), trocar_senha: true } });
     if (error) return Response.json({ erro: "Não consegui gerar a senha." }, { status: 500 });
     return Response.json({ ok: true, email, senha });
   }

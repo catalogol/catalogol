@@ -63,11 +63,15 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   const [fornInteg, setFornInteg] = useState(false);
   const [aberto, setAberto] = useState(false);
   const [msg, setMsg] = useState("");
+  const [trocarSenha, setTrocarSenha] = useState(false);
+  const [senhaMsg, setSenhaMsg] = useState("");
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
     setEmail(sessao.session.user.email ?? "");
+    // Senha provisória (conta criada pelo admin): no primeiro acesso o cliente cria a própria senha. O admin dentro do painel dele não é barrado.
+    try { setTrocarSenha(sessao.session.user.user_metadata?.trocar_senha === true && !localStorage.getItem("catalogol:admin-sessao")); } catch {}
     const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id").eq("dono_id", sessao.session.user.id).maybeSingle();
     db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     db.rpc("forn_integrado").then((r: { data: unknown }) => setFornInteg(!!r.data));
@@ -143,6 +147,19 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     router.replace("/entrar");
   }
 
+  async function criaSenha(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const nova = String(f.get("senha"));
+    if (nova.length < 8) return setSenhaMsg("A senha precisa ter pelo menos 8 caracteres.");
+    if (nova !== String(f.get("repete"))) return setSenhaMsg("As duas senhas não são iguais.");
+    setSenhaMsg("Salvando...");
+    const { error } = await db.auth.updateUser({ password: nova, data: { trocar_senha: false } });
+    if (error) return setSenhaMsg(/same|diferente|different/i.test(error.message) ? "Escolha uma senha diferente da provisória." : error.message);
+    setSenhaMsg("");
+    setTrocarSenha(false);
+  }
+
   if (estado === "carregando")
     return (
       <div className="painel grid place-items-center">
@@ -150,6 +167,26 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         <img src="/logo/cubo.svg" alt="" className="h-14 w-auto animate-pulse" />
       </div>
     );
+
+  if (trocarSenha) {
+    const f = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px]";
+    return (
+      <div className="painel grid place-items-center p-4">
+        <form onSubmit={criaSenha} className="p-entra w-full max-w-md space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-8 shadow-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo/cubo.svg" alt="" className="h-12 w-auto" />
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Crie sua senha</h1>
+            <p className="mt-1 text-sm text-zinc-500">Esse é o seu primeiro acesso. Escolha uma senha só sua para as próximas vezes.</p>
+          </div>
+          <input name="senha" type="password" required minLength={8} autoComplete="new-password" placeholder="Nova senha (mín. 8 caracteres)" className={f} />
+          <input name="repete" type="password" required minLength={8} autoComplete="new-password" placeholder="Repita a nova senha" className={f} />
+          <button className="p-btn-primario w-full rounded-xl p-3.5 font-semibold">Salvar e entrar</button>
+          {senhaMsg && <p className={`text-sm ${senhaMsg === "Salvando..." ? "text-zinc-500" : "text-red-600"}`}>{senhaMsg}</p>}
+        </form>
+      </div>
+    );
+  }
 
   if (estado === "sem-loja" || !loja) {
     const f = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px]";
