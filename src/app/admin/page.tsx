@@ -22,12 +22,14 @@ type Loja = {
   valor_plano: number | null;
   conta_teste: boolean;
   em_desenvolvimento: boolean;
+  fornecedor_id: string | null;
+  indicado_por: string | null;
 };
 
 type Acesso = { ultimo_acesso: string | null; ultimo_login: string | null };
 type SaqueAdm = { id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null; lojas: { nome: string; slug: string } | null };
 
-type Parceiro = { tipo: "fornecedor" | "vendedor"; id: string; nome: string; codigo: string; link_ativas: number; link_total: number; forn_ativas: number; forn_total: number };
+type Parceiro = { tipo: "fornecedor" | "vendedor"; id: string; nome: string; codigo: string; loja_id: string | null; link_ativas: number; link_total: number; forn_ativas: number; forn_total: number };
 type Aba = "pagantes" | "ativas" | "aguardando" | "inativas" | "desenvolvimento";
 type Ordem = "nome" | "plano" | "venc" | "criada" | "produtos";
 type Filtro = "todas" | "vencendo" | "atraso";
@@ -91,6 +93,7 @@ function AdminInterno() {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [pagina, setPagina] = useState(0);
   const [aberta, setAberta] = useState<string | null>(null);
+  const [parceiroAberto, setParceiroAberto] = useState<string | null>(null);
   const [novoForm, setNovoForm] = useState(false);
   const [novo, setNovo] = useState({ nome: "", slug: "", email: "", whatsapp: "", fornecedor: "" });
   const [acesso, setAcesso] = useState<{ nome: string; slug: string; email: string; senha: string } | null>(null);
@@ -103,7 +106,7 @@ function AdminInterno() {
     if (!admin) return setEstado("negado");
     const { data, error } = await db
       .from("lojas")
-      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,indique_modo,indique_pct,valor_plano,conta_teste,em_desenvolvimento,produtos!loja_id(count)")
+      .select("id,slug,nome,whatsapp,ativa,plano,pago_ate,criado_em,indique_modo,indique_pct,valor_plano,conta_teste,em_desenvolvimento,fornecedor_id,indicado_por,produtos!loja_id(count)")
       .order("criado_em", { ascending: false });
     if (error) setMsg(error.message);
     setLojas((data as unknown as Loja[]) ?? []);
@@ -335,13 +338,43 @@ function AdminInterno() {
                 <tr><th className="py-1 pr-3 font-semibold">Parceiro</th><th className="px-2 font-semibold">Pelo link de indicação (ativas)</th><th className="px-2 font-semibold">Usam como fornecedor (ativas)</th></tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {parceiros.map((p) => (
-                  <tr key={p.tipo + p.id}>
-                    <td className="py-2 pr-3"><b>{p.nome}</b> <span className="text-xs text-zinc-500">{p.tipo === "fornecedor" ? "fornecedor" : "vendedor"} · /f/{p.codigo}</span></td>
-                    <td className="px-2"><b className="font-extrabold text-emerald-700">{p.link_ativas}</b> <span className="text-xs text-zinc-500">de {p.link_total}</span></td>
-                    <td className="px-2">{p.tipo === "fornecedor" ? <><b className="font-extrabold text-emerald-700">{p.forn_ativas}</b> <span className="text-xs text-zinc-500">de {p.forn_total}</span></> : <span className="text-zinc-400">—</span>}</td>
-                  </tr>
-                ))}
+                {parceiros.map((p) => {
+                  const chave = p.tipo + p.id;
+                  const doLink = lojas.filter((l) => (p.loja_id && l.indicado_por === p.loja_id) || (p.tipo === "vendedor" && l.fornecedor_id === p.id));
+                  const doForn = p.tipo === "fornecedor" ? lojas.filter((l) => l.fornecedor_id === p.id) : [];
+                  const aberto = parceiroAberto === chave;
+                  const lista = (titulo: string, ls: Loja[]) => (
+                    <div>
+                      <div className="mb-1 text-xs font-bold text-zinc-600">{titulo} ({ls.length})</div>
+                      {ls.length === 0 ? <div className="text-xs text-zinc-400">Nenhuma loja.</div> : (
+                        <ul className="space-y-1">
+                          {[...ls].sort((x, y) => Number(y.ativa) - Number(x.ativa)).map((l) => {
+                            const g = grupoDe(l);
+                            const rot = g === "pagantes" ? "Ativa · paga" : g === "ativas" ? (l.conta_teste ? "Ativa · teste" : "Ativa · gratuita") : g === "aguardando" ? "Aguardando pagamento" : g === "inativas" ? "Inativa" : "Em desenvolvimento";
+                            return <li key={l.id} className="flex items-center justify-between gap-2 text-xs"><span><b>{l.nome}</b> <span className="text-zinc-400">{l.slug}</span></span><span className={`rounded-full px-2 py-0.5 font-semibold ${l.ativa ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-500"}`}>{rot}</span></li>;
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                  return (
+                    <Fragment key={chave}>
+                      <tr onClick={() => setParceiroAberto(aberto ? null : chave)} className="cursor-pointer hover:bg-zinc-50">
+                        <td className="py-2 pr-3"><span className="mr-1 text-zinc-400">{aberto ? "▾" : "▸"}</span><b>{p.nome}</b> <span className="text-xs text-zinc-500">{p.tipo === "fornecedor" ? "fornecedor" : "vendedor"} · /f/{p.codigo}</span></td>
+                        <td className="px-2"><b className="font-extrabold text-emerald-700">{p.link_ativas}</b> <span className="text-xs text-zinc-500">de {p.link_total}</span></td>
+                        <td className="px-2">{p.tipo === "fornecedor" ? <><b className="font-extrabold text-emerald-700">{p.forn_ativas}</b> <span className="text-xs text-zinc-500">de {p.forn_total}</span></> : <span className="text-zinc-400">—</span>}</td>
+                      </tr>
+                      {aberto && (
+                        <tr><td colSpan={3} className="bg-zinc-50 px-3 py-3">
+                          <div className={`grid gap-4 ${p.tipo === "fornecedor" ? "sm:grid-cols-2" : ""}`}>
+                            {lista("Vieram pelo link de indicação", doLink)}
+                            {p.tipo === "fornecedor" && lista("Usam como fornecedor", doForn)}
+                          </div>
+                        </td></tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
