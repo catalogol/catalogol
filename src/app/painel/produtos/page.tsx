@@ -87,6 +87,33 @@ export default function Produtos() {
     await carrega();
   }
 
+  /** Devolve a categoria automática (Torcedor, Retrô, Jogador, Feminino, Infantil, Treino...) de todos os produtos do Yupoo, lida do título original. */
+  async function refazCategorias() {
+    if (!confirm("Refazer as categorias de todos os produtos do Yupoo pelo título original (Torcedor, Retrô, Jogador, Feminino, Infantil, Treino...)? Categorias que você trocou à mão nesses produtos voltam ao automático.")) return;
+    setMsg("Refazendo categorias...");
+    const porCat = new Map<string, string[]>();
+    for (let ini = 0; ini < 100000; ini += 1000) {
+      const { data, error } = await db.from("produtos").select("id,categoria,titulo_original").eq("loja_id", loja.id).not("titulo_original", "is", null).order("id").range(ini, ini + 999);
+      if (error) return setMsg(error.message);
+      for (const l of data ?? []) {
+        const c = parseTitulo(l.titulo_original ?? "").categoria;
+        if (c && c !== l.categoria) porCat.set(c, [...(porCat.get(c) ?? []), l.id]);
+      }
+      if (!data || data.length < 1000) break;
+    }
+    let feitos = 0;
+    for (const [c, ids] of porCat) {
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await db.from("produtos").update({ categoria: c }).in("id", ids.slice(i, i + 100)).eq("loja_id", loja.id);
+        if (error) return setMsg(error.message);
+        feitos += Math.min(100, ids.length - i);
+        setMsg(`Refazendo categorias... ${feitos}`);
+      }
+    }
+    setMsg(`Pronto: ${feitos} produto(s) com a categoria refeita.`);
+    await carrega();
+  }
+
   /** Refaz os nomes (e o time/temporada) de todos os produtos do Yupoo em português, a partir do título original do fornecedor. */
   async function traduzNomes() {
     if (!confirm("Traduzir os nomes de todos os produtos para português? Nomes que você editou à mão em produtos do Yupoo também serão refeitos.")) return;
@@ -118,9 +145,11 @@ export default function Produtos() {
     const n = Number(valor.replace(",", "."));
     if (lote === "categoria") {
       if (!valor.trim()) return;
+      if (!confirm(`Trocar a categoria de ${ids.length} produto(s) para "${valor.trim()}"?`)) return;
       await aplica({ categoria: valor.trim() });
     } else if (lote === "preco") {
       if (!(n >= 0) || valor.trim() === "") return setMsg("Digite um preço válido.");
+      if (!confirm(`Definir o preço de ${ids.length} produto(s) como R$ ${valor.trim()}?`)) return;
       await aplica({ preco: n });
     } else if (lote === "reajuste") {
       if (!Number.isFinite(n) || valor.trim() === "") return setMsg("Digite a porcentagem (ex.: 10 ou -5).");
@@ -158,6 +187,7 @@ export default function Produtos() {
         acoes={
           <>
             <button type="button" onClick={traduzNomes} className={btn}>Traduzir nomes</button>
+            <button type="button" onClick={refazCategorias} className={btn}>Refazer categorias</button>
             <Link href="/painel/produtos/importar" className={btn}>Importar do Yupoo</Link>
             <Link href="/painel/produtos/importar-csv" className={btn}>Importar de CSV</Link>
           {CADASTRO_POR_FOTO && <Link href="/painel/produtos/por-foto" className={btn}>Cadastrar por foto</Link>}
