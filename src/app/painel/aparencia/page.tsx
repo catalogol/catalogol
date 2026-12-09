@@ -315,9 +315,6 @@ export default function Aparencia() {
           <label>Cor principal (botões, preços, destaques)
             <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
-          <label>Cor da faixa de avisos
-            <input type="color" value={e.cor_secundaria} onChange={(ev) => setE({ ...e, cor_secundaria: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
-          </label>
         </div>
       </Secao>
 
@@ -336,6 +333,25 @@ export default function Aparencia() {
           </div>
         ))}
         <button type="button" onClick={() => setE({ ...e, aviso: frases.length ? e.aviso + "\n" : " " })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar frase</button>
+        <div className="space-y-2 border-t border-zinc-100 pt-4 text-sm">
+          <p className="font-semibold">Cor da barra</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {([["#111111", "Preto"], ["#ffffff", "Branco"], [e.cor_principal, "Cor principal"]] as const).map(([cor, nome]) => (
+              <button key={nome} type="button" onClick={() => setE({ ...e, cor_secundaria: cor })} className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold ${e.cor_secundaria.toLowerCase() === cor.toLowerCase() ? "border-[#0A5CFF] bg-blue-50/60 ring-2 ring-[#0A5CFF]/15" : "border-zinc-300"}`}>
+                <span className="h-5 w-5 rounded-full border border-zinc-300" style={{ background: cor }} />
+                {nome}
+              </button>
+            ))}
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 font-semibold">
+              Outra cor
+              <input type="color" value={e.cor_secundaria} onChange={(ev) => setE({ ...e, cor_secundaria: ev.target.value })} className="h-6 w-8 cursor-pointer rounded" />
+            </label>
+          </div>
+          <div className="overflow-hidden rounded-xl text-center text-xs font-bold" style={{ background: e.cor_secundaria, color: (() => { const m = /^#([0-9a-f]{6})$/i.exec(e.cor_secundaria); if (!m) return "#fff"; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? "#111" : "#fff"; })() }}>
+            <div className="px-3 py-2">{frases.find((f) => f.trim()) || "Prévia da barra"}</div>
+          </div>
+          <p className="text-xs text-zinc-500">A cor do texto fica clara ou escura sozinha. Clique em Salvar para publicar.</p>
+        </div>
       </Secao>
 
 
