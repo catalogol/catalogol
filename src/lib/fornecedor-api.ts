@@ -129,7 +129,7 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
 export async function sincronizaVencidas(admin: SupabaseClient, orcamentoMs: number): Promise<{ loja: string; resumo: string }[]> {
   const fim = Date.now() + orcamentoMs;
   const { data: lojas } = await admin.from("lojas").select("id,slug,fornecedor_id,forn_intervalo,forn_margem,forn_preco_modo,forn_proximo,ativa")
-    .not("fornecedor_id", "is", null).eq("ativa", true).or(`forn_proximo.is.null,forn_proximo.lte.${new Date().toISOString()}`).limit(200);
+    .not("fornecedor_id", "is", null).or("ativa.eq.true,forn_ultimo.is.null").or(`forn_proximo.is.null,forn_proximo.lte.${new Date().toISOString()}`).limit(200);
   const out: { loja: string; resumo: string }[] = [];
   const cache = new Map<string, { forn: Forn; feed: ItemFeed[] } | string>();
   for (const l of lojas ?? []) {

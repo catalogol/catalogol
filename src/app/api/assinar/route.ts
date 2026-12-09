@@ -1,7 +1,7 @@
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { criaLoja, validaLoja } from "@/lib/cria-loja";
 
-export const maxDuration = 20;
+export const maxDuration = 60;
 
 /**
  * Mini checkout da landing: cria a conta e a loja de uma vez. A loja fica aguardando o pagamento

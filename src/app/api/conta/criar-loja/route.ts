@@ -2,7 +2,7 @@ import { clienteAdmin } from "@/lib/supabase/admin";
 import { clienteDoLojista } from "@/lib/supabase-token";
 import { criaLoja } from "@/lib/cria-loja";
 
-export const maxDuration = 20;
+export const maxDuration = 60;
 
 /** Cria a loja de quem já tem conta (a loja fica aguardando o pagamento para ser liberada). */
 export async function POST(request: Request) {

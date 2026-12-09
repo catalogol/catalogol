@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { after } from "next/server";
+import { lerFeed, sincronizaFornecedor } from "@/lib/fornecedor-api";
 import { cpfHash, cpfValido } from "@/lib/cpf";
 import { slugify, soDigitos } from "@/lib/format";
 
@@ -48,5 +50,20 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
     return { ok: false, status: 500, erro: error.message };
   }
   if (valida) await db.from("indicacoes").insert({ indicador_id: indicador.id, indicado_id: loja.id });
+  // Ligada a um fornecedor com catálogo: já puxa os produtos agora (em segundo plano), sem esperar o pagamento nem o ciclo automático.
+  if (forn?.id) after(() => puxaCatalogo(db, loja.id, forn.id as string));
   return { ok: true, lojaId: loja.id };
+}
+
+/** Primeira carga dos produtos do fornecedor para uma loja nova. Se falhar, a rotina automática tenta de novo (forn_ultimo fica vazio). */
+async function puxaCatalogo(db: SupabaseClient, lojaId: string, fornId: string) {
+  try {
+    const { data: f } = await db.from("fornecedores").select("feed_url,custos,tipo,chave_env,ativo").eq("id", fornId).maybeSingle();
+    if (!f || !f.ativo || f.tipo === "parceiro") return;
+    const { data: l } = await db.from("lojas").select("id,fornecedor_id,forn_intervalo,forn_margem,forn_preco_modo").eq("id", lojaId).single();
+    if (!l) return;
+    await sincronizaFornecedor(db, l, await lerFeed(f), f);
+  } catch (e) {
+    await db.from("lojas").update({ forn_resumo: `Primeira carga falhou: ${e instanceof Error ? e.message : "erro"}` }).eq("id", lojaId);
+  }
 }
