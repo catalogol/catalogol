@@ -43,6 +43,9 @@ export default function Produtos() {
     carrega();
   }, [carrega]);
 
+  // A seleção vale só para o que está na tela: trocou categoria, busca ou status, recomeça (evita aplicar o preço de uma categoria em outra).
+  useEffect(() => { setSel(new Set()); setLote(""); }, [cat, q, status]);
+
   const categorias = useMemo(() => [...new Set(lista.map((p) => p.categoria).filter(Boolean) as string[])].sort(), [lista]);
   const filtrados = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -80,6 +83,7 @@ export default function Produtos() {
       if (error) return setMsg(error.message);
     }
     setMsg(`${ids.length} produto(s) atualizado(s).`);
+    setSel(new Set());
     await carrega();
   }
 
@@ -126,6 +130,7 @@ export default function Produtos() {
         if (p?.preco != null) await db.from("produtos").update({ preco: Math.max(0, Math.round(p.preco * (1 + n / 100) * 100) / 100) }).eq("id", id).eq("loja_id", loja.id);
       }
       setMsg("Preços reajustados.");
+      setSel(new Set());
       await carrega();
     }
     setLote("");
@@ -185,12 +190,13 @@ export default function Produtos() {
             <option value="">Todas as categorias</option>
             {categorias.map((c) => <option key={c}>{c}</option>)}
           </select>
+          {filtrados.length > 0 && <button className={btn} onClick={() => setSel(sel.size === filtrados.length ? new Set() : new Set(filtrados.map((p) => p.id)))}>{sel.size === filtrados.length ? "Limpar seleção" : `Selecionar todos (${filtrados.length})`}</button>}
           <span className="ml-auto self-center text-sm text-zinc-500">{filtrados.length} produto(s)</span>
         </div>
 
         {sel.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-zinc-100 bg-zinc-50 p-3 text-sm">
-            <b>{sel.size} selecionado(s)</b>
+            <b>{sel.size} selecionado(s){cat ? ` em ${cat}` : ""}</b>
             <button className={btn} onClick={() => aplica({ ativo: true })}>Mostrar</button>
             <button className={btn} onClick={() => aplica({ ativo: false })}>Ocultar</button>
             <button className={btn} onClick={() => { setLote("preco"); setValor(""); }}>Definir preço</button>
