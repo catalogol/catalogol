@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { textoSobre } from "@/lib/cores";
 
 type Item = { nome: string; href: string };
-type Props = { slug: string; nome: string; logo: string | null; cor: string; fundo: string; categorias: Item[]; clubes: Item[]; selecoes: Item[] };
+type Props = { slug: string; nome: string; logo: string | null; logoAltura?: number; cor: string; fundo: string; categorias: Item[]; clubes: Item[]; selecoes: Item[] };
 
-export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, clubes, selecoes }: Props) {
+export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fundo, categorias, clubes, selecoes }: Props) {
   const claro = textoSobre(fundo) === "#111"; // fundo claro: textos escuros
   const router = useRouter();
   const [busca, setBusca] = useState(false);
@@ -74,7 +74,7 @@ export default function Cabecalho({ slug, nome, logo, cor, fundo, categorias, cl
           {logo ? (
             // Com logotipo, mostra só a logo. Sem ela, só o nome da loja, até o lojista enviar a logotipo.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt={nome} className="h-11 w-auto max-w-[180px] object-contain" />
+            <img src={logo} alt={nome} style={{ height: logoAltura, maxWidth: "min(58vw, 340px)" }} className="w-auto object-contain" />
           ) : (
             <span className={`text-lg font-extrabold leading-none tracking-tight ${txt}`}>{nome}</span>
           )}

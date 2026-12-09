@@ -275,6 +275,27 @@ export default function Aparencia() {
             <p className="text-zinc-500">PNG com fundo transparente fica melhor.</p>
           </div>
         </div>
+        {e.logo_url && (
+          <div className="mt-4 border-t border-zinc-100 pt-4">
+            <div className="text-sm font-semibold text-zinc-700">Tamanho da logo no site</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([["P", 32], ["M", 44], ["G", 60], ["GG", 80], ["XG", 100]] as [string, number][]).map(([r, h]) => (
+                <button key={r} type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, logoAltura: h } })} className={`min-w-12 rounded-xl border-2 px-3 py-2 text-sm font-bold transition ${e.vitrine.logoAltura === h ? "border-[#0a5cff] bg-[#0a5cff]/5 text-[#0a5cff]" : "border-zinc-200 text-zinc-600 hover:border-zinc-300"}`}>{r}</button>
+              ))}
+              <span className="flex items-center gap-2 pl-2 text-xs text-zinc-500">
+                <input type="range" min={28} max={120} value={e.vitrine.logoAltura} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, logoAltura: Number(ev.target.value) } })} className="w-32" />
+                {e.vitrine.logoAltura}px
+              </span>
+            </div>
+            <div className="mt-3 overflow-hidden rounded-xl" style={{ background: e.header_cor }}>
+              <div className="flex items-center gap-4 px-4 py-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={e.logo_url} alt="Prévia da logo" style={{ height: e.vitrine.logoAltura, maxWidth: "60%" }} className="w-auto object-contain" />
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">A prévia usa a cor do cabeçalho. Escolha o tamanho, clique em Salvar e <a className="font-semibold text-[#0a5cff] underline" href={`/catalogo/${e.slug}`} target="_blank" rel="noreferrer">abra o catálogo</a> para conferir (pode levar até 1 minuto).</p>
+          </div>
+        )}
       
         <div className="flex flex-wrap items-center gap-4 border-t border-zinc-100 pt-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white p-2">
