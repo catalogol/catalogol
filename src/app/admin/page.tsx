@@ -178,6 +178,19 @@ function AdminInterno() {
     } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao gerar a senha."); }
   }
 
+  const mensagemAcesso = (email: string, senha: string) => `Seu catálogo está pronto!\n\nLink para entrar: https://catalogol.com/entrar\nE-mail: ${email}\nSenha: ${senha}`;
+
+  /** Gera uma senha nova e já copia a mensagem (só o link e os dados de acesso) para mandar ao cliente. */
+  async function copiaMensagem(l: Loja) {
+    if (!confirm(`Copiar a mensagem de acesso de "${l.nome}"? Isso gera uma NOVA senha (a anterior deixa de valer).`)) return;
+    try {
+      const d = await chama({ acao: "senha", loja_id: l.id });
+      setAcesso({ nome: l.nome, slug: l.slug, email: d.email, senha: d.senha });
+      await navigator.clipboard.writeText(mensagemAcesso(d.email, d.senha));
+      setMsg(`Mensagem de ${l.nome} copiada! É só colar e enviar.`);
+    } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao copiar a mensagem."); }
+  }
+
   function entrega(l: Loja) {
     if (!confirm(`Entregar "${l.nome}" ao cliente? Depois disso, o primeiro acesso dele pede o pagamento da hospedagem e o painel fica bloqueado até pagar.`)) return;
     atualiza(l.id, { em_desenvolvimento: false, ativa: false });
@@ -398,7 +411,7 @@ function AdminInterno() {
             <div>Senha provisória: <b className="font-mono">{acesso.senha}</b></div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button className={btn} onClick={() => navigator.clipboard?.writeText(`Seu catálogo está pronto!\nEntre em catalogol.com/entrar\nE-mail: ${acesso.email}\nSenha: ${acesso.senha}\nNo primeiro acesso, você ativa a hospedagem e já pode usar.`).then(() => setMsg("Mensagem de acesso copiada!"))}>Copiar mensagem para o cliente</button>
+            <button className={btn} onClick={() => navigator.clipboard?.writeText(mensagemAcesso(acesso.email, acesso.senha)).then(() => setMsg("Mensagem de acesso copiada!"))}>Copiar mensagem para o cliente</button>
             <button className={btn} onClick={() => setAcesso(null)}>Fechar</button>
           </div>
         </section>
@@ -455,11 +468,13 @@ function AdminInterno() {
                               <button disabled={ocupado} onClick={() => abrePainel(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Abrir painel dele</button>
                               <button onClick={() => entrega(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Entregar ao cliente</button>
                               <button onClick={() => novaSenha(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Nova senha</button>
+                              <button onClick={() => copiaMensagem(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar mensagem</button>
                             </>
                           ) : (
                             <>
                               <button onClick={() => renova(l)} className={btnPreto + " !px-3 !py-1.5 !text-xs"}>Renovar {l.plano === "anual" ? "+12m" : "+1m"}</button>
                               <button onClick={() => atualiza(l.id, { ativa: !l.ativa })} className={btn + " !px-3 !py-1.5 !text-xs"}>{l.ativa ? "Desligar" : g === "aguardando" ? "Liberar" : "Religar"}</button>
+                              {g === "aguardando" && <button onClick={() => copiaMensagem(l)} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar mensagem</button>}
                             </>
                           )}
                           <button onClick={() => setAberta(aberta === l.id ? null : l.id)} className={btn + " !px-3 !py-1.5 !text-xs"}>{aberta === l.id ? "Fechar" : "Editar"}</button>
