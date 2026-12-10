@@ -1,3 +1,4 @@
+import { tamanhoEmPortugues } from "@/lib/tamanhos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ItemFeed = {
@@ -85,7 +86,8 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
     vistos.add(ref);
     const custo = it.custo ?? Number(forn.custos[chaveCusto(it)] ?? 0);
     const estoque: Record<string, number> = {};
-    for (const [t, q] of Object.entries(it.tamanhos ?? {})) estoque[t] = Math.max(0, Number(q) || 0);
+    // A Guigol manda 2XL/3XL/4XL; a loja usa 2GG/3G/4G. Sem traduzir, esses tamanhos aparecem esgotados.
+    for (const [t, q] of Object.entries(it.tamanhos ?? {})) { const k = tamanhoEmPortugues(t); estoque[k] = (estoque[k] ?? 0) + Math.max(0, Number(q) || 0); }
     const sem = it.ativo === false || it.esgotado || Object.values(estoque).every((q) => q === 0);
     const ex = mapa.get(ref);
     if (ex) {
