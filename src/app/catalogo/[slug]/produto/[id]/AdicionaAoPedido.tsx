@@ -164,7 +164,7 @@ export default function AdicionaAoPedido({
           <span className="w-8 text-center font-bold">{qtd}</span>
           <button aria-label="Mais" onClick={() => setQtd(Math.min(99, qtd + 1))} className="h-full w-11 text-xl">+</button>
         </div>
-        <button onClick={adiciona} className="h-14 flex-1 rounded-xl bg-black text-sm font-extrabold uppercase tracking-wide text-white hover:bg-zinc-800">
+        <button onClick={adiciona} className="h-14 flex-1 rounded-xl text-sm font-extrabold uppercase tracking-wide text-white transition hover:opacity-90" style={{ background: "var(--cor-botao, #000000)", color: "var(--cor-botao-texto, #fff)" }}>
           Adicionar ao carrinho
         </button>
       </div>

@@ -180,7 +180,7 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
           <p className="mt-1 text-3xl font-extrabold">{brl(valor)}</p>
           <p className="mt-3 text-sm text-zinc-600">Você paga por <b>Pix</b> ou <b>cartão de crédito em até 12x</b> numa página segura da InfinitePay e volta para cá em seguida.</p>
           <ErroWhats mensagem={erro} whatsapp={whats} nomeLoja={lojaNome} className="mt-4" />
-          <button onClick={vaiInfinitePay} disabled={indo} className="mt-5 w-full rounded-xl py-3.5 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: cor }}>{indo ? "Abrindo..." : "Pagar agora"}</button>
+          <button onClick={vaiInfinitePay} disabled={indo} className="mt-5 w-full rounded-xl py-3.5 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>{indo ? "Abrindo..." : "Pagar agora"}</button>
         </div>
         <p className="mt-4 text-center text-xs text-zinc-400">Pagamento processado pela InfinitePay. O valor cai direto na conta da loja.</p>
         <Link href={`/catalogo/${slug}/carrinho`} className="mt-2 block text-center text-xs text-zinc-400 underline">Voltar ao carrinho</Link>
@@ -208,7 +208,7 @@ export default function Pagamento({ slug, lojaNome, cor, whats, pedidoId, numero
               <label className="block text-sm">Seu e-mail
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2.5 outline-none focus:border-zinc-900" />
               </label>
-              <button disabled={pixOcupado} className="w-full rounded-xl py-3.5 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: cor }}>{pixOcupado ? "Gerando..." : "Gerar Pix"}</button>
+              <button disabled={pixOcupado} className="w-full rounded-xl py-3.5 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>{pixOcupado ? "Gerando..." : "Gerar Pix"}</button>
             </form>
           )}
           {!pix && /^\S+@\S+\.\S+$/.test(emailInicial) && (pixOcupado ? <p className="py-10 text-center text-sm text-zinc-500">Gerando o Pix...</p> : erro && <button onClick={() => gerarPix(emailInicial)} className="w-full rounded-xl border border-zinc-300 py-3 text-sm font-semibold">Tentar de novo</button>)}

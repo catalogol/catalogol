@@ -56,7 +56,7 @@ export default async function LojaLayout({ children, params }: { children: React
   const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
-    <div className={`loja overflow-x-clip ${loja.vitrine.tema === "escuro" ? "tema-escuro" : ""}`} style={{ ["--cor" as string]: loja.cor_principal }}>
+    <div className={`loja overflow-x-clip ${loja.vitrine.tema === "escuro" ? "tema-escuro" : ""}`} style={{ ["--cor" as string]: loja.cor_principal, ...(loja.vitrine.corBotao ? { ["--cor-botao" as string]: loja.vitrine.corBotao, ["--cor-botao-texto" as string]: textoSobre(loja.vitrine.corBotao) } : {}) }}>
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={loja.vitrine.avisoTexto ?? textoSobre(loja.cor_secundaria)} />
       <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={pretoDoRodape(loja.header_cor)} categorias={categorias} clubes={clubes} selecoes={selecoes} />
       {children}

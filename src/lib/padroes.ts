@@ -21,8 +21,10 @@ export type ConfigVitrine = {
   logoAltura: number;
   /** Cor do texto da barra rotativa do topo (null = automática, clara ou escura conforme o fundo). */
   avisoTexto: string | null;
+  /** Cor dos botões de compra (Adicionar ao carrinho, Finalizar, Pagar). null = padrão. */
+  corBotao: string | null;
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -39,6 +41,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     tema: o.tema === "escuro" ? "escuro" : "claro",
     lancamentos: lista((o as { lancamentos?: unknown }).lancamentos),
     avisoTexto: (() => { const c = (o as { avisoTexto?: unknown }).avisoTexto; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
+    corBotao: (() => { const c = (o as { corBotao?: unknown }).corBotao; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     logoAltura: (() => { const n = Number((o as { logoAltura?: unknown }).logoAltura); return Number.isFinite(n) ? Math.min(120, Math.max(28, Math.round(n))) : 44; })(),
     lancamentosManual: (o as { lancamentosManual?: unknown }).lancamentosManual === true || lista((o as { lancamentos?: unknown }).lancamentos).length > 0,
   };

@@ -123,7 +123,7 @@ export default function CarrinhoLateral({ slug, cor }: { slug: string; cor: stri
             onClick={() => setAberto(false)}
             aria-disabled={itens.length === 0}
             className={`block rounded-lg py-4 text-center text-sm font-extrabold uppercase tracking-widest text-white ${itens.length === 0 ? "pointer-events-none opacity-40" : ""}`}
-            style={{ background: cor }}
+            style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}
           >
             Finalizar compra
           </Link>

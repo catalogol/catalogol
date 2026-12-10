@@ -317,6 +317,13 @@ export default function Aparencia() {
           <label>Cor principal (botões, preços, destaques)
             <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
+          <div>Cor do botão de compra
+            <div className="mt-1 flex items-center gap-2">
+              <input type="color" value={e.vitrine.corBotao ?? e.cor_principal} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, corBotao: ev.target.value } })} className="block h-12 flex-1 rounded" />
+              {e.vitrine.corBotao && <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, corBotao: null } })} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold">Voltar ao padrão</button>}
+            </div>
+            <span className="mt-1 block text-xs text-zinc-500">Vale para “Adicionar ao carrinho”, “Finalizar compra” e “Pagar”. Sem escolher, usa o padrão da loja.</span>
+          </div>
         </div>
       </Secao>
 

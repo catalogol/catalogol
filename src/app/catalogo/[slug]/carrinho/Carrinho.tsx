@@ -267,7 +267,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
               <span className="text-xl font-extrabold">{brl(total)}</span>
             </div>
           )}
-          <button onClick={() => setEtapa(2)} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white" style={{ background: cor }}>
+          <button onClick={() => setEtapa(2)} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>
             Continuar
           </button>
         </>
@@ -382,7 +382,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
           {whatsapp ? (
             <div className="space-y-3">
             {podePagar && (
-              <button onClick={() => { modo.current = "pagar"; }} disabled={pagando} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: cor }}>
+              <button onClick={() => { modo.current = "pagar"; }} disabled={pagando} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>
                 {pagando ? "Abrindo pagamento..." : "Pagar agora (Pix ou cartão)"}
               </button>
             )}
