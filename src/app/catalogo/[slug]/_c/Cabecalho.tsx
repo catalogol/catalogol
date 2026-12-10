@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { textoSobre } from "@/lib/cores";
 
 type Item = { nome: string; href: string };
-type Props = { slug: string; nome: string; logo: string | null; logoAltura?: number; cor: string; fundo: string; categorias: Item[]; clubes: Item[]; selecoes: Item[] };
+type Props = { slug: string; nome: string; logo: string | null; logoAltura?: number; cor: string; fundo: string; corMenu?: string | null; categorias: Item[]; clubes: Item[]; selecoes: Item[] };
 
-export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fundo, categorias, clubes, selecoes }: Props) {
+export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fundo, corMenu, categorias, clubes, selecoes }: Props) {
   const claro = textoSobre(fundo) === "#111"; // fundo claro: textos escuros
   const router = useRouter();
   const [busca, setBusca] = useState(false);
@@ -65,7 +65,7 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
 
   const icone = `flex h-10 w-10 items-center justify-center rounded-full ${txt} ${hover}`;
   return (
-    <header className={`sticky top-0 z-30 ${claro ? "border-b border-zinc-200" : ""}`} style={{ background: fundo }}>
+    <header className={`sticky top-0 z-30 ${claro ? "border-b border-zinc-200" : ""}`} style={{ background: fundo, ...(corMenu ? { ["--menu-txt" as string]: corMenu } : {}) }} data-menu-cor={corMenu ? "1" : undefined}>
       <div className="mx-auto flex w-full max-w-[2200px] items-center gap-4 px-4 py-3 lg:px-10 xl:px-14">
         <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className={`${icone} md:hidden`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>

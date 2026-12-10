@@ -317,6 +317,13 @@ export default function Aparencia() {
           <label>Cor principal (botões, preços, destaques)
             <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
           </label>
+          <div>Cor dos ícones e textos do menu (topo)
+            <div className="mt-1 flex items-center gap-2">
+              <input type="color" value={e.vitrine.corMenu ?? "#ffffff"} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, corMenu: ev.target.value } })} className="block h-12 flex-1 rounded" />
+              {e.vitrine.corMenu && <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, corMenu: null } })} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold">Automática</button>}
+            </div>
+            <span className="mt-1 block text-xs text-zinc-500">Menu, busca, carrinho e links do cabeçalho. Automática = branco em topo escuro e preto em topo claro.</span>
+          </div>
           <div>Cor do botão de compra
             <div className="mt-1 flex items-center gap-2">
               <input type="color" value={e.vitrine.corBotao ?? e.cor_principal} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, corBotao: ev.target.value } })} className="block h-12 flex-1 rounded" />

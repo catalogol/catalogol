@@ -59,6 +59,8 @@ body {
   --color-zinc-500: #71717a; --color-zinc-600: #52525b; --color-zinc-700: #3f3f46; --color-zinc-800: #27272a; --color-zinc-900: #18181b; --color-zinc-950: #09090b;
 }
 .tema-escuro header .bg-white, .tema-escuro header [class*="bg-white/"], .tema-escuro footer .bg-white { background-color: #fff; }
+.tema-escuro [class*="hover:bg-white/"]:not(:hover) { background-color: transparent; }
+.loja header[data-menu-cor] a, .loja header[data-menu-cor] button { color: var(--menu-txt) !important; }
 .loja button, .loja input, .loja select, .loja textarea { font-family: inherit; }
 .sem-barra { scrollbar-width: none; }
 .sem-barra::-webkit-scrollbar { display: none; }
