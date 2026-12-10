@@ -7,6 +7,7 @@ import { slugify, soDigitos } from "@/lib/format";
 import { LojaCtx, type LojaPainel } from "./LojaContext";
 import { AvisoProvider } from "./Aviso";
 import BarraPremiacao from "./BarraPremiacao";
+import RenovaPopup from "./RenovaPopup";
 import { CADASTRO_POR_FOTO, SERVICOS_EXTRAS } from "@/lib/recursos";
 
 const SUB_PRODUTOS = [
@@ -349,6 +350,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           </nav>
         </div>
       </div>
+      {!modoAdmin && !caminho.startsWith("/painel/assinatura") && !loja.em_desenvolvimento && <RenovaPopup pagoAte={loja.pago_ate} ativa={loja.ativa} nome={loja.nome} />}
       </AvisoProvider>
     </LojaCtx.Provider>
   );
