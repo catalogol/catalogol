@@ -4,7 +4,16 @@ const API = "https://api.checkout.infinitepay.io";
 
 /** InfiniteTag sem o "$" (e sem "@"). Devolve null se não parecer uma tag válida. */
 export function normalizaHandle(bruto: unknown): string | null {
-  const h = String(bruto ?? "").trim().replace(/^[$@]+/, "");
+  let h = String(bruto ?? "").trim();
+  // Aceita também um link colado (ex.: https://.../sualoja): usa o primeiro trecho do caminho que não seja genérico.
+  if (/^(https?:\/\/|www\.|[\w-]+\.(io|com|me)\/)/i.test(h)) {
+    try {
+      const u = new URL(/^https?:/i.test(h) ? h : `https://${h}`);
+      const p = u.pathname.split("/").map((x) => decodeURIComponent(x).replace(/^[$@]+/, "")).filter((x) => x && !/^(pay|checkout|link|links|l|p|c|loja|tag)$/i.test(x));
+      if (p[0]) h = p[0];
+    } catch { /* segue com o texto original */ }
+  }
+  h = h.replace(/^[$@]+/, "");
   return /^[A-Za-z0-9_.-]{2,50}$/.test(h) ? h : null;
 }
 

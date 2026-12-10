@@ -129,7 +129,7 @@ export default function Configuracoes() {
         <p className="text-zinc-500">Já usa a InfinitePay? Informe a sua <b>InfiniteTag</b> e o cliente paga por <b>Pix</b> ou <b>cartão em até 12x</b> numa página segura da InfinitePay. O dinheiro cai direto na sua conta deles e o pedido é marcado como <b>Pago</b> automaticamente. A loja usa <b>um provedor por vez</b>: ao conectar a InfinitePay, ela passa a ser a usada no lugar do Mercado Pago.</p>
         <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-500">
           <li>No app da InfinitePay, abra <b>Checkout</b> e ligue <b>Habilitar checkout integrado</b> (sem isso não funciona).</li>
-          <li>Copie a sua InfiniteTag (sem o $) e cole abaixo.</li>
+          <li>Digite abaixo só o nome da sua InfiniteTag (o que vem depois do $). Não precisa de link: se colar um link da InfinitePay, a gente tenta achar o nome sozinho.</li>
         </ol>
         <div className="flex flex-wrap gap-2">
           <input value={ipTag} onChange={(e) => setIpTag(e.target.value)} placeholder="sualoja" className={`${campo} max-w-xs`} />
