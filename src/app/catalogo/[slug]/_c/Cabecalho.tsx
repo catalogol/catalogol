@@ -94,6 +94,9 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
           <button aria-label="Buscar" onClick={() => setBusca((v) => !v)} className={icone}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </button>
+          <Link href={`/catalogo/${slug}/rastreio`} aria-label="Rastrear pedido" title="Rastrear pedido" className={icone}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h11v10H3z" /><path d="M14 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.7" /><circle cx="17" cy="17.5" r="1.7" /></svg>
+          </Link>
           <Link href={`/catalogo/${slug}/carrinho`} aria-label="Meu pedido" className={`${icone} relative`} onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("catalogol:abrir-carrinho")); }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>
             {qtd > 0 && (
@@ -112,6 +115,7 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
           {categorias.length > 0 && <p className={`pt-2 text-xs font-bold uppercase tracking-wide ${suave}`}>Categorias</p>}
           {categorias.map((c) => <Link key={c.nome} href={c.href} onClick={() => setMenu(false)} className={`block py-1.5 ${txt}`}>{c.nome}</Link>)}
           <Link href={`/catalogo/${slug}/carrinho`} onClick={() => setMenu(false)} className={`block pt-3 font-semibold ${txt}`}>Meu pedido</Link>
+          <Link href={`/catalogo/${slug}/rastreio`} onClick={() => setMenu(false)} className={`block pt-2 font-semibold ${txt}`}>Rastrear pedido</Link>
         </nav>
       )}
       {busca && (
