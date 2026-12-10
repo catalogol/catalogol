@@ -27,8 +27,10 @@ export type ConfigVitrine = {
   corMenu: string | null;
   /** Textos das páginas de informações do rodapé editados pelo lojista (por id). Vazio = texto padrão. */
   politicas: Record<string, string>;
+  /** Páginas de política criadas pelo lojista (aparecem no rodapé e em Informações). */
+  politicasExtras: { id: string; t: string; x: string }[];
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {} };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [] };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -47,6 +49,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     avisoTexto: (() => { const c = (o as { avisoTexto?: unknown }).avisoTexto; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     corBotao: (() => { const c = (o as { corBotao?: unknown }).corBotao; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
+    politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
     logoAltura: (() => { const n = Number((o as { logoAltura?: unknown }).logoAltura); return Number.isFinite(n) ? Math.min(120, Math.max(28, Math.round(n))) : 44; })(),
     lancamentosManual: (o as { lancamentosManual?: unknown }).lancamentosManual === true || lista((o as { lancamentos?: unknown }).lancamentos).length > 0,

@@ -35,6 +35,34 @@ function BotaoArquivo({ rotulo, onFile, desabilitado, pequeno }: { rotulo: strin
   );
 }
 
+const CORES_RAPIDAS = ["#0A5CFF", "#111111", "#ffffff", "#16A34A", "#DC2626", "#F59E0B", "#7C3AED", "#EC4899", "#0EA5E9", "#D4AF37"];
+/** Seletor de cor moderno: bolinha com a cor, código hexadecimal editável e cores rápidas. */
+function CampoCor({ rotulo, valor, onChange, dica, onReset, rotuloReset = "Voltar ao padrão" }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string; onReset?: () => void; rotuloReset?: string }) {
+  const [txt, setTxt] = useState(valor);
+  useEffect(() => setTxt(valor), [valor]);
+  const aplica = (v: string) => { setTxt(v); if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v.toLowerCase()); };
+  return (
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-zinc-900">{rotulo}</span>
+        {onReset && <button type="button" onClick={onReset} className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-200">{rotuloReset}</button>}
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <label className="relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-full border border-zinc-200 shadow-inner ring-2 ring-white" style={{ background: valor }} title="Escolher cor">
+          <input type="color" value={valor} onChange={(ev) => onChange(ev.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        </label>
+        <input value={txt} onChange={(ev) => aplica(ev.target.value.startsWith("#") ? ev.target.value : `#${ev.target.value}`)} maxLength={7} spellCheck={false} className="w-28 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2.5 font-mono text-sm uppercase text-zinc-900 outline-none focus:border-[#0A5CFF]" aria-label={`${rotulo} (código)`} />
+        <div className="flex flex-wrap gap-1.5">
+          {CORES_RAPIDAS.map((c) => (
+            <button key={c} type="button" onClick={() => onChange(c.toLowerCase())} aria-label={c} className={`h-6 w-6 rounded-full border transition hover:scale-110 ${valor.toLowerCase() === c.toLowerCase() ? "ring-2 ring-[#0A5CFF] ring-offset-1" : "border-zinc-300"}`} style={{ background: c }} />
+          ))}
+        </div>
+      </div>
+      {dica && <p className="mt-2 text-xs text-zinc-500">{dica}</p>}
+    </div>
+  );
+}
+
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const [aberta, setAberta] = useState(false);
   return (
@@ -313,24 +341,10 @@ export default function Aparencia() {
       </Secao>
 
       <Secao titulo="Cores">
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <label>Cor principal (botões, preços, destaques)
-            <input type="color" value={e.cor_principal} onChange={(ev) => setE({ ...e, cor_principal: ev.target.value })} className="mt-1 block h-12 w-full rounded" />
-          </label>
-          <div>Cor dos ícones e textos do menu (topo)
-            <div className="mt-1 flex items-center gap-2">
-              <input type="color" value={e.vitrine.corMenu ?? "#ffffff"} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, corMenu: ev.target.value } })} className="block h-12 flex-1 rounded" />
-              {e.vitrine.corMenu && <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, corMenu: null } })} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold">Automática</button>}
-            </div>
-            <span className="mt-1 block text-xs text-zinc-500">Menu, busca, carrinho e links do cabeçalho. Automática = branco em topo escuro e preto em topo claro.</span>
-          </div>
-          <div>Cor do botão de compra
-            <div className="mt-1 flex items-center gap-2">
-              <input type="color" value={e.vitrine.corBotao ?? e.cor_principal} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, corBotao: ev.target.value } })} className="block h-12 flex-1 rounded" />
-              {e.vitrine.corBotao && <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, corBotao: null } })} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold">Voltar ao padrão</button>}
-            </div>
-            <span className="mt-1 block text-xs text-zinc-500">Vale para “Adicionar ao carrinho”, “Finalizar compra” e “Pagar”. Sem escolher, usa o padrão da loja.</span>
-          </div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <CampoCor rotulo="Cor principal" dica="Preços, destaques e detalhes da loja." valor={e.cor_principal} onChange={(v) => setE({ ...e, cor_principal: v })} />
+          <CampoCor rotulo="Botão de compra" dica="“Adicionar ao carrinho”, “Finalizar compra” e “Pagar”. Sem escolher, usa o padrão da loja." valor={e.vitrine.corBotao ?? e.cor_principal} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, corBotao: v } })} onReset={e.vitrine.corBotao ? () => setE({ ...e, vitrine: { ...e.vitrine, corBotao: null } }) : undefined} />
+          <CampoCor rotulo="Ícones e textos do menu (topo)" dica="Menu, busca, carrinho e links do cabeçalho. Automática = branco em topo escuro e preto em topo claro." valor={e.vitrine.corMenu ?? "#ffffff"} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, corMenu: v } })} onReset={e.vitrine.corMenu ? () => setE({ ...e, vitrine: { ...e.vitrine, corMenu: null } }) : undefined} rotuloReset="Automática" />
         </div>
       </Secao>
 
@@ -347,6 +361,22 @@ export default function Aparencia() {
             />
           </label>
         ))}
+        <div className="space-y-3 border-t border-zinc-100 pt-4">
+          <p className="text-sm font-semibold">Suas páginas</p>
+          {e.vitrine.politicasExtras.map((b, i) => (
+            <div key={b.id} className="space-y-2 rounded-xl border border-zinc-200 p-3">
+              <div className="flex gap-2">
+                <input value={b.t} maxLength={60} placeholder="Título (ex.: Política de privacidade)" onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, politicasExtras: e.vitrine.politicasExtras.map((x, k) => (k === i ? { ...x, t: ev.target.value } : x)) } })} className={`${campo} flex-1`} />
+                <Acao tipo="remover" rotulo="Excluir" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, politicasExtras: e.vitrine.politicasExtras.filter((_, k) => k !== i) } })} />
+              </div>
+              <textarea rows={5} maxLength={6000} value={b.x} placeholder="Escreva o texto desta página" onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, politicasExtras: e.vitrine.politicasExtras.map((x, k) => (k === i ? { ...x, x: ev.target.value } : x)) } })} className={campo} />
+            </div>
+          ))}
+          {e.vitrine.politicasExtras.length < 10 && (
+            <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, politicasExtras: [...e.vitrine.politicasExtras, { id: `p${Date.now().toString(36)}`, t: "", x: "" }] } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar nova política</button>
+          )}
+          <p className="text-xs text-zinc-500">Cada página criada aparece no rodapé da loja, em Institucional. Páginas sem título não aparecem.</p>
+        </div>
       </Secao>
 
       <Secao titulo="Barra rotativa no topo">

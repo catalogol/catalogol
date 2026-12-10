@@ -6,7 +6,7 @@ type Item = { nome: string; href: string };
 const colunaTitulo = "text-xs font-extrabold uppercase tracking-[0.18em] text-white/50";
 const linkCls = "block py-1 text-sm text-white/80 hover:text-white";
 
-export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nome: string; whats: string | null; ligas: Item[] }) {
+export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug: string; nome: string; whats: string | null; ligas: Item[]; extras?: { id: string; t: string }[] }) {
   const base = `/catalogo/${slug}`;
   const zap = whats ? `https://wa.me/${whats}` : null;
   return (
@@ -31,6 +31,7 @@ export default function Rodape({ slug, nome, whats, ligas }: { slug: string; nom
               <Link className={linkCls} href={`${base}/informacoes#trocas`}>Trocas e devoluções</Link>
               <Link className={linkCls} href={`${base}/informacoes#prazo`}>Prazo de entrega</Link>
               <Link className={linkCls} href={`${base}/informacoes#pagamento`}>Formas de pagamento</Link>
+              {extras.map((e) => <Link key={e.id} className={linkCls} href={`${base}/informacoes#${e.id}`}>{e.t}</Link>)}
             </div>
           </div>
           {ligas.length > 0 && (
