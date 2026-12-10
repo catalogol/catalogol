@@ -13,7 +13,9 @@ export async function POST(request: Request) {
   const tipo = corpo?.tipo;
   const id = String(corpo?.id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ erro: "Dados inválidos." }, { status: 400 });
-  const base = new URL(request.url).origin;
+  // O painel só existe no domínio principal: pedidos feitos em wesports.catalogol.com ou domínio próprio não podem apontar para lá.
+  const origem = new URL(request.url);
+  const base = /^(localhost|127\.0\.0\.1)$/.test(origem.hostname) || origem.hostname.endsWith(".vercel.app") ? origem.origin : "https://catalogol.com";
   let db;
   try {
     db = clienteAdmin();
