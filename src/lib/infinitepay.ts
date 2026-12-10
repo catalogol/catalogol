@@ -55,14 +55,30 @@ export async function criaLinkInfinitePay(a: { handle: string; pedidoId: string;
   if (c?.email) cli.email = c.email;
   if (fone.length >= 10) cli.phone_number = `+${fone.startsWith("55") ? fone : "55" + fone}`;
   if (Object.keys(cli).length) body.customer = cli;
-  let r: Response;
-  try {
-    r = await fetch(`${API}/links`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
-  } catch {
-    throw new Error("Não consegui falar com a InfinitePay agora. Tente de novo.");
+  const envia = async (corpo: Record<string, unknown>) => {
+    try {
+      const r = await fetch(`${API}/links`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(15_000) });
+      return { r, d: (await r.json().catch(() => null)) as Record<string, unknown> | null };
+    } catch {
+      throw new Error("Não consegui falar com a InfinitePay agora. Tente de novo.");
+    }
+  };
+  let { r, d } = await envia(body);
+  // Dados do cliente (telefone, e-mail) mal formatados podem fazer a InfinitePay recusar: tenta de novo só com o essencial.
+  if ((!r.ok || d?.success === false) && body.customer) {
+    const { customer: _c, ...semCliente } = body;
+    void _c;
+    const t = await envia(semCliente);
+    if (t.r.ok && t.d?.success !== false) { r = t.r; d = t.d; }
   }
-  const d = await r.json().catch(() => null);
-  if (!r.ok || d?.success === false) throw new Error(traduz(JSON.stringify(d ?? "")));
+  if (!r.ok || d?.success === false) {
+    const bruto = JSON.stringify(d ?? "");
+    console.error("InfinitePay recusou o link", r.status, bruto.slice(0, 500));
+    const base = traduz(bruto);
+    // Mensagem genérica: anexa o motivo original (curto) para o lojista/suporte conseguir diagnosticar.
+    const motivo = /Ative o Checkout|InfiniteTag/.test(base) && base.startsWith("A InfinitePay recusou") ? ` (detalhe: ${r.status} ${bruto.replace(/[{}"\\]/g, "").slice(0, 160)})` : "";
+    throw new Error(base + motivo);
+  }
   const url = achaUrl(d);
   if (!url) throw new Error("A InfinitePay não devolveu o link de pagamento.");
   await clienteAdmin().from("pedidos").update({ infinitepay_valor: centavos, pagamento_meio: "infinitepay", pagamento_status: "pending" }).eq("id", a.pedidoId).neq("pagamento_status", "approved");
