@@ -2,13 +2,14 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { brl } from "@/lib/format";
+import { linkRastreio } from "@/lib/rastreio";
 import { useLoja } from "../LojaContext";
 import { btn, campo, card, Selo, Titulo } from "../ui";
 
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null; personalizacao?: string };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; rastreio_codigo?: string | null; rastreio_transportadora?: string | null; enviado_em?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null };
 
 const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
 const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
@@ -74,7 +75,7 @@ function PedidosLista() {
 
   const carrega = useCallback(async () => {
     const base = "id,numero,itens,total,status,cliente_nome,cliente,criado_em";
-    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,rastreio_codigo,rastreio_transportadora,enviado_em,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
     if (!data) ({ data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     if (!data) ({ data } = await db.from("pedidos").select(base).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     setLista((data as Pedido[]) ?? []);
@@ -84,6 +85,22 @@ function PedidosLista() {
   useEffect(() => {
     carrega();
   }, [carrega]);
+
+  const [rastreio, setRastreio] = useState<Record<string, { c: string; t: string }>>({});
+  async function salvaRastreio(p: Pedido) {
+    const r = rastreio[p.id] ?? { c: p.rastreio_codigo ?? "", t: p.rastreio_transportadora ?? "" };
+    const codigo = r.c.trim();
+    const upd = { rastreio_codigo: codigo || null, rastreio_transportadora: r.t.trim() || null, enviado_em: codigo ? (p.enviado_em ?? new Date().toISOString()) : null };
+    const { error } = await db.from("pedidos").update(upd).eq("id", p.id);
+    if (error) { alert("Não consegui salvar. Rode a migração de rastreio no banco."); return; }
+    setLista((l) => l.map((x) => (x.id === p.id ? { ...x, ...upd } : x)));
+  }
+  function avisaRastreio(p: Pedido) {
+    if (!p.cliente || !p.rastreio_codigo) return;
+    const url = `https://${loja.slug}.catalogol.com/rastreio?n=${p.numero}`;
+    const msg = `Olá, ${p.cliente.nome.split(" ")[0]}! Seu pedido #${p.numero} da ${loja.nome} foi enviado. 📦\n\nCódigo de rastreio: ${p.rastreio_codigo}${p.rastreio_transportadora ? ` (${p.rastreio_transportadora})` : ""}\nAcompanhe aqui: ${url}`;
+    window.open(`https://wa.me/55${p.cliente.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  }
 
   async function muda(id: string, status: Pedido["status"]) {
     setLista((l) => l.map((p) => (p.id === id ? { ...p, status } : p)));
@@ -226,6 +243,20 @@ function PedidosLista() {
                       </dl>
                     ) : (
                       <p className="text-zinc-500">O cliente ainda não pagou pelo site. Se combinaram pelo WhatsApp, marque como pago abaixo ou gere um link de pagamento.</p>
+                    )}
+                  </div>
+                  <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
+                    <p className="mb-2 font-bold">Rastreio</p>
+                    <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                      <input className={campo} placeholder="Código de rastreio" value={rastreio[p.id]?.c ?? p.rastreio_codigo ?? ""} onChange={(e) => setRastreio((r) => ({ ...r, [p.id]: { c: e.target.value, t: r[p.id]?.t ?? p.rastreio_transportadora ?? "" } }))} />
+                      <input className={campo} placeholder="Transportadora (ex.: Correios)" value={rastreio[p.id]?.t ?? p.rastreio_transportadora ?? ""} onChange={(e) => setRastreio((r) => ({ ...r, [p.id]: { c: r[p.id]?.c ?? p.rastreio_codigo ?? "", t: e.target.value } }))} />
+                      <button className={btn} onClick={() => salvaRastreio(p)}>Salvar</button>
+                    </div>
+                    {p.rastreio_codigo && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button className={btn} onClick={() => avisaRastreio(p)}>Enviar rastreio ao cliente (WhatsApp)</button>
+                        <a className={btn} href={linkRastreio(p.rastreio_codigo, p.rastreio_transportadora)} target="_blank" rel="noopener noreferrer">Ver rastreio</a>
+                      </div>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">

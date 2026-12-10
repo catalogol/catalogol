@@ -44,6 +44,7 @@ export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug
             <p className={colunaTitulo}>Comprar</p>
             <div className="mt-3">
               <Link className={linkCls} href={`${base}/carrinho`}>Meu carrinho</Link>
+              <Link className={linkCls} href={`${base}/rastreio`}>Rastrear pedido</Link>
               <Link className={linkCls} href={`${base}#duvidas`}>Tirar dúvidas</Link>
             </div>
             <p className={`${colunaTitulo} mt-6`}>Atendimento</p>
