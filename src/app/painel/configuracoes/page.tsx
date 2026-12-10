@@ -10,6 +10,21 @@ import { btnPreto, campo, card, Selo, Titulo } from "../ui";
 
 export default function Configuracoes() {
   const { loja, email, db, recarrega } = useLoja();
+  const [salvandoSenha, setSalvandoSenha] = useState(false);
+  async function trocaSenha(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const f = new FormData(form);
+    const nova = String(f.get("senha"));
+    if (nova.length < 8) return setMsg("A senha precisa ter pelo menos 8 caracteres.");
+    if (nova !== String(f.get("repete"))) return setMsg("As duas senhas não são iguais.");
+    setSalvandoSenha(true);
+    const { error } = await db.auth.updateUser({ password: nova, data: { trocar_senha: false } });
+    setSalvandoSenha(false);
+    if (error) return setMsg(/same|diferente|different/i.test(error.message) ? "Escolha uma senha diferente da atual." : error.message);
+    form.reset();
+    setMsg("Senha alterada com sucesso!");
+  }
   const router = useRouter();
   const [msg, setMsg] = useMsg();
   const [nome, setNome] = useState(loja.nome);
@@ -148,6 +163,15 @@ export default function Configuracoes() {
         <h2 className="font-semibold">Conta</h2>
         <p className="text-zinc-600">Login: {email}</p>
         <button className="rounded-lg border border-zinc-300 px-3 py-1.5 font-semibold" onClick={async () => { await db.auth.signOut(); router.replace("/entrar"); }}>Sair</button>
+      </section>
+
+      <section className={`${card} space-y-3 text-sm`}>
+        <h2 className="font-semibold">Alterar senha</h2>
+        <form onSubmit={trocaSenha} className="space-y-2">
+          <input name="senha" type="password" autoComplete="new-password" placeholder="Nova senha (mínimo 8 caracteres)" className={campo} required />
+          <input name="repete" type="password" autoComplete="new-password" placeholder="Repita a nova senha" className={campo} required />
+          <button className={btnPreto} disabled={salvandoSenha}>{salvandoSenha ? "Salvando..." : "Salvar nova senha"}</button>
+        </form>
       </section>
     </div>
   );
