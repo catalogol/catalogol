@@ -23,8 +23,10 @@ export type ConfigVitrine = {
   avisoTexto: string | null;
   /** Cor dos botões de compra (Adicionar ao carrinho, Finalizar, Pagar). null = padrão. */
   corBotao: string | null;
+  /** Textos das páginas de informações do rodapé editados pelo lojista (por id). Vazio = texto padrão. */
+  politicas: Record<string, string>;
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, politicas: {} };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -42,6 +44,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     lancamentos: lista((o as { lancamentos?: unknown }).lancamentos),
     avisoTexto: (() => { const c = (o as { avisoTexto?: unknown }).avisoTexto; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     corBotao: (() => { const c = (o as { corBotao?: unknown }).corBotao; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
+    politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
     logoAltura: (() => { const n = Number((o as { logoAltura?: unknown }).logoAltura); return Number.isFinite(n) ? Math.min(120, Math.max(28, Math.round(n))) : 44; })(),
     lancamentosManual: (o as { lancamentosManual?: unknown }).lancamentosManual === true || lista((o as { lancamentos?: unknown }).lancamentos).length > 0,
   };
@@ -121,3 +124,21 @@ export const DEPOIMENTOS_PADRAO: Depoimento[] = [
   { nome: "Ricardo Fontoura", cidade: "Pelotas, RS", texto: "Moro longe e chegou rápido, com rastreio. Nota 10.", foto: `${FOTO}/1785085462686-ad2e95ba.webp` },
   { nome: "Leonardo Carvalho", cidade: "Rio de Janeiro, RJ", texto: "Camisa top, material de primeira. Voltarei a comprar.", foto: `${FOTO}/1785341514052-df3347ed.webp` },
 ];
+
+/** Blocos das páginas de informações do rodapé, com o texto padrão (o lojista pode trocar cada um). */
+export const POLITICAS_IDS: { id: string; t: string }[] = [
+  { id: "sobre", t: "Sobre a loja" },
+  { id: "trocas", t: "Trocas e devoluções" },
+  { id: "prazo", t: "Prazo de entrega" },
+  { id: "pagamento", t: "Formas de pagamento" },
+  { id: "duvidas", t: "Tirar dúvidas" },
+];
+export function politicaPadrao(id: string, nome: string): string {
+  switch (id) {
+    case "sobre": return `A ${nome} trabalha com camisas de time de alta qualidade, com atendimento direto pelo WhatsApp do começo ao fim.`;
+    case "trocas": return "Se o tamanho não servir ou houver algum problema, chame no WhatsApp em até 7 dias após o recebimento que resolvemos a troca.";
+    case "prazo": return "Enviamos para todo o Brasil com código de rastreio. O prazo depende do tipo de envio escolhido e da sua região; confirmamos tudo no atendimento.";
+    case "pagamento": return "Aceitamos PIX e cartão de crédito. Combine os detalhes e o parcelamento direto no WhatsApp.";
+    default: return "Ficou com alguma dúvida? Chame no WhatsApp e respondemos rapidinho.";
+  }
+}

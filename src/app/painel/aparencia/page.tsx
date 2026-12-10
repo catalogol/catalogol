@@ -8,7 +8,7 @@ import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 import { Acao } from "../ui";
 import { BannerTexto } from "@/app/catalogo/[slug]/_c/BannerImg";
-import { FAQ_PADRAO, TIPOS_RECEBE, DEPOIMENTOS_PADRAO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
+import { POLITICAS_IDS, politicaPadrao, FAQ_PADRAO, TIPOS_RECEBE, DEPOIMENTOS_PADRAO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 import { LIGAS_PRINCIPAIS } from "@/lib/times";
 
 type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[]; depoimentos: Depoimento[]; vitrine: ConfigVitrine };
@@ -325,6 +325,21 @@ export default function Aparencia() {
             <span className="mt-1 block text-xs text-zinc-500">Vale para “Adicionar ao carrinho”, “Finalizar compra” e “Pagar”. Sem escolher, usa o padrão da loja.</span>
           </div>
         </div>
+      </Secao>
+
+      <Secao titulo="Políticas e termos do rodapé">
+        <p className="text-xs text-zinc-500">Textos das páginas do rodapé (Sobre a loja, Trocas e devoluções, Prazo, Formas de pagamento e Dúvidas). Já vêm com um texto padrão: edite para refletir as regras da sua loja. Apagar o texto volta ao padrão.</p>
+        {POLITICAS_IDS.map((b) => (
+          <label key={b.id} className="block text-sm font-semibold">{b.t}
+            <textarea
+              rows={4}
+              maxLength={4000}
+              value={e.vitrine.politicas[b.id] ?? politicaPadrao(b.id, e.nome)}
+              onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, politicas: { ...e.vitrine.politicas, [b.id]: ev.target.value } } })}
+              className={`${campo} mt-1 font-normal`}
+            />
+          </label>
+        ))}
       </Secao>
 
       <Secao titulo="Barra rotativa no topo">
