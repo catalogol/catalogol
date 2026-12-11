@@ -81,6 +81,18 @@ export default function Inicio() {
       )}
       <PopupBonus aberto={bonusAberto} onFechar={() => setBonusAberto(false)} />
 
+      <a href="https://chat.whatsapp.com/L1RoWciL8LkIMeSgNSEiKp" target="_blank" rel="noopener noreferrer" className="flex w-full items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 transition hover:bg-emerald-100/70">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#25D366] text-white">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 01-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1121 12z" /><path d="M8.5 10.5c.5 2 2.500 4 5 5M8.5 10.5l1-1.500M13.500 15.500l1.500-1" /></svg>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-extrabold text-emerald-900">Entre no grupo dos lojistas</span>
+          <span className="block text-sm text-emerald-800/80">Novidades da plataforma, estratégias de venda, integrações e promoções.</span>
+        </span>
+        <span className="hidden shrink-0 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white sm:block">Entrar no grupo</span>
+        <span className="shrink-0 text-xl text-emerald-700 sm:hidden">→</span>
+      </a>
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Metrica rotulo="Pedidos (7 dias)" valor={String(ult7.length)} icone="M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" />
         <Metrica rotulo="Valor (7 dias)" valor={brl(soma(ult7))} icone="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.5 9.5 11 12 11.5s5 1.2 5 4S14.8 20 12 20s-5-.8-5-3" destaque />
