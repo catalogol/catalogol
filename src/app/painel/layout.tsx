@@ -64,6 +64,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   const [fornInteg, setFornInteg] = useState(false);
   const [aberto, setAberto] = useState(false);
   const [msg, setMsg] = useState("");
+  const [pedeSlug, setPedeSlug] = useState(false);
   const [trocarSenha, setTrocarSenha] = useState(false);
   const [senhaMsg, setSenhaMsg] = useState("");
 
@@ -137,7 +138,10 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
       body: JSON.stringify({ nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) return setMsg(d.erro ?? "Não consegui criar a loja.");
+    if (!r.ok) {
+      if (/endereço|endereco/i.test(d.erro ?? "")) setPedeSlug(true);
+      return setMsg(d.erro ?? "Não consegui criar a loja.");
+    }
     try { localStorage.removeItem("catalogol:ref"); } catch {}
     setMsg("");
     carrega();
@@ -190,23 +194,43 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }
 
   if (estado === "sem-loja" || !loja) {
-    const f = "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px]";
+    const f = "mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#0A5CFF] focus:ring-4 focus:ring-[#0A5CFF]/15";
+    const rot = "block text-[13px] font-medium text-zinc-600";
     return (
-      <div className="painel grid place-items-center p-4">
-        <form onSubmit={criaLoja} className="p-entra w-full max-w-md space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-8 shadow-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/cubo.svg" alt="" className="h-12 w-auto" />
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Crie sua loja</h1>
-            <p className="mt-1 text-sm text-zinc-500">Leva menos de um minuto. Depois é só importar seus produtos.</p>
+      <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
+        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#00D4FF]/25 blur-3xl" />
+        <form onSubmit={criaLoja} className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.15fr]">
+          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
+            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Vamos começar a criar sua loja agora mesmo!</h1>
+              <p className="mt-2 text-sm text-zinc-500">Leva menos de um minuto. Depois é só importar seus produtos.</p>
+            </div>
+            <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/3 rounded-full bg-[#0A5CFF]" /></div>
           </div>
-          <input name="nome" required placeholder="Nome da loja" className={f} />
-          <input name="slug" placeholder="Endereço (ex.: minhaloja)" className={f} />
-          <input name="whatsapp" required placeholder="WhatsApp com DDD (ex.: 21999999999)" className={f} />
-          <input name="cpf" required inputMode="numeric" maxLength={14} placeholder="Seu CPF (só números)" className={f} />
-          <p className="-mt-2 text-xs text-zinc-500">Cada CPF pode ter apenas uma conta. Não guardamos o número, só uma assinatura dele para evitar contas repetidas.</p>
-          <button className="p-btn-primario w-full rounded-xl p-3.5 font-semibold">Criar loja</button>
-          {msg && <p className="text-sm text-red-600">{msg}</p>}
+          <div className="flex flex-col justify-center gap-4 bg-zinc-50 p-8 sm:p-10">
+            <label className={rot}>Nome da sua marca
+              <input name="nome" required placeholder="Ex.: Zent Store" className={f} />
+            </label>
+            <label className={rot}>WhatsApp (com DDD)
+              <input name="whatsapp" required inputMode="tel" placeholder="(21) 99999-9999" className={f} />
+            </label>
+            <label className={rot}>CPF (maior de 18 anos)
+              <input name="cpf" required inputMode="numeric" maxLength={14} placeholder="Só números" className={f} />
+            </label>
+            {pedeSlug && (
+              <label className={rot}>Endereço da loja
+                <div className="mt-1.5 flex items-center rounded-xl border border-zinc-300 bg-white focus-within:border-[#0A5CFF]">
+                  <input name="slug" placeholder="minhaloja" className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-[15px] outline-none" />
+                  <span className="pr-3 text-sm text-zinc-400">.catalogol.com</span>
+                </div>
+              </label>
+            )}
+            <p className="text-xs text-zinc-500">Cada CPF pode ter apenas uma conta. Não guardamos o número, só uma assinatura dele para evitar contas repetidas.</p>
+            {msg && <p className={`text-sm ${msg === "Criando sua loja..." ? "text-zinc-500" : "text-red-600"}`}>{msg}</p>}
+            <button className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Começar →</button>
+          </div>
         </form>
       </div>
     );
