@@ -9,6 +9,7 @@ import { PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
 type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string; valor_plano: number | null; conta_teste: boolean; em_desenvolvimento: boolean };
 type Pg = { loja_id: string; valor: number; status: string; aplicado: boolean; pago_em: string | null; plano: string };
 type Cm = { valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
+type Cp = { loja_id: string; status: string; analisado_em: string | null };
 type Sq = { valor: number; status: "pendente" | "pago" };
 
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -47,6 +48,22 @@ function Barras({ dados, cor = "#0A5CFF", fmt = (n: number) => String(n) }: { da
   );
 }
 
+function BarrasDia({ dados, cor = "#16a34a" }: { dados: { k: string; v: number }[]; cor?: string }) {
+  const max = Math.max(1, ...dados.map((d) => d.v));
+  const passo = dados.length > 45 ? 10 : dados.length > 20 ? 5 : 2;
+  return (
+    <div className="flex h-44 items-end gap-[3px]">
+      {dados.map((d, i) => (
+        <div key={d.k} title={`${d.k.slice(8)}/${d.k.slice(5, 7)}: ${d.v} novo(s) pagante(s)`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          {d.v > 0 && <span className="text-[10px] font-bold text-zinc-700">{d.v}</span>}
+          <div className="w-full rounded-t-sm" style={{ height: `${d.v ? Math.max(6, (d.v / max) * 110) : 2}px`, background: d.v ? cor : "#e4e4e7" }} />
+          <span className="h-3 text-[9px] leading-3 text-zinc-500">{(dados.length - 1 - i) % passo === 0 ? `${d.k.slice(8)}/${d.k.slice(5, 7)}` : ""}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Numeros() {
   const router = useRouter();
   const db = supabaseBrowser();
@@ -55,6 +72,8 @@ export default function Numeros() {
   const [pags, setPags] = useState<Pg[]>([]);
   const [coms, setComs] = useState<Cm[]>([]);
   const [saques, setSaques] = useState<Sq[]>([]);
+  const [comps, setComps] = useState<Cp[]>([]);
+  const [diasGrafico, setDiasGrafico] = useState(30);
   const [novasMes, setNovasMes] = useState<number | null>(null);
   const [churn, setChurn] = useState<number | null>(null);
 
@@ -64,16 +83,18 @@ export default function Numeros() {
       if (!sessao.session) return router.replace("/entrar");
       const { data: admin } = await db.rpc("eh_admin");
       if (!admin) return setEstado("negado");
-      const [a, b, c, d] = await Promise.all([
+      const [a, b, c, d, e] = await Promise.all([
         db.from("lojas").select("id,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste,em_desenvolvimento"),
         db.from("assinatura_pagamentos").select("loja_id,valor,status,aplicado,pago_em,plano"),
         db.from("comissoes").select("valor,criado_em,liberado_em,saque_id"),
         db.from("saques").select("valor,status"),
+        db.from("comprovantes_pagamento").select("loja_id,status,analisado_em"),
       ]);
       setLojas((a.data as L[] | null) ?? []);
       setPags((b.data as Pg[] | null) ?? []);
       setComs((c.data as Cm[] | null) ?? []);
       setSaques((d.data as Sq[] | null) ?? []);
+      setComps((e.data as Cp[] | null) ?? []);
       setEstado("ok");
     })();
   }, [db, router]);
@@ -97,6 +118,14 @@ export default function Numeros() {
     // Cadastros e novas pagantes por mês (últimos 6 meses).
     const meses = Array.from({ length: 6 }, (_, i) => somaMes(mesAtual, i - 5));
     const cadastros = meses.map((k) => ({ k, v: reais.filter((l) => mesKey(l.criado_em) === k).length }));
+    // Dia em que cada loja pagante pagou pela 1ª vez: menor data entre pagamento automático aprovado e comprovante aprovado; sem registro (liberada à mão), vale o dia do cadastro.
+    const primeiro = new Map<string, string>();
+    const marca = (id: string, iso: string | null) => { if (!iso) return; const d = new Date(iso); if (Number.isNaN(d.getTime())) return; const dia = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d); const a = primeiro.get(id); if (!a || dia < a) primeiro.set(id, dia); };
+    pags.filter((x) => x.aplicado || x.status === "approved").forEach((x) => marca(x.loja_id, x.pago_em));
+    comps.filter((x) => x.status === "aprovado").forEach((x) => marca(x.loja_id, x.analisado_em));
+    const diaPagou = (l: L) => primeiro.get(l.id) ?? new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date(l.criado_em));
+    const diaDe = (n: number) => { const d = new Date(`${h}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const pagantesDia = Array.from({ length: diasGrafico }, (_, i) => diaDe(i - diasGrafico + 1)).map((k) => ({ k, v: pagantes.filter((l) => diaPagou(l) === k).length }));
     const pagantesMes = meses.map((k) => ({ k, v: pagas.filter((l) => l.pago_ate && mesKey(l.criado_em) === k).length }));
     const novasPagantes3m = pagantesMes.slice(-3).reduce((t, x) => t + x.v, 0) / 3;
 
@@ -119,8 +148,8 @@ export default function Numeros() {
     const saquePend = saques.filter((s) => s.status === "pendente").reduce((t, s) => t + Number(s.valor), 0);
     const saquePago = saques.filter((s) => s.status === "pago").reduce((t, s) => t + Number(s.valor), 0);
 
-    return { mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
-  }, [lojas, pags, coms, saques]);
+    return { mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, pagantesDia, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
+  }, [lojas, pags, coms, saques, comps, diasGrafico]);
 
   // Projeção de 12 meses (cenário ajustável): base atual com perda mensal + novas lojas pagantes por mês.
   const novas = novasMes ?? Math.round(m.novasPagantes3m * 10) / 10;
@@ -182,6 +211,21 @@ export default function Numeros() {
             <Kpi t="Conversão cadastro → pago" v={pct(m.conversao)} nota={`${m.pagantes.length} de ${m.totalCad} cadastros (sem teste e gratuitas)`} />
             <Kpi t="Perda de clientes (churn)" v={pct(m.churnTotal)} cor={m.churnTotal > 0.15 ? "text-red-600" : undefined} nota="Inativas ÷ quem já pagou" />
           </div>
+        </section>
+
+        <section className={card}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold">Novos pagantes por dia</h2>
+              <p className="text-xs text-zinc-500">Total no período: <b>{m.pagantesDia.reduce((t, d) => t + d.v, 0)}</b>. Conta no dia do 1º pagamento aprovado.</p>
+            </div>
+            <div className="flex gap-1">
+              {[15, 30, 60, 90].map((n) => (
+                <button key={n} type="button" onClick={() => setDiasGrafico(n)} className={`rounded-lg border px-3 py-1 text-xs font-semibold ${diasGrafico === n ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-700"}`}>{n} dias</button>
+              ))}
+            </div>
+          </div>
+          <BarrasDia dados={m.pagantesDia} />
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
