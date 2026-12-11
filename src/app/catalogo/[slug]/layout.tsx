@@ -14,7 +14,7 @@ import { lerPixels } from "@/lib/pixel";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
-  return { title: loja ? `${loja.nome} | Catálogo` : "Catálogo", ...(loja?.vitrine.favicon ? { icons: { icon: loja.vitrine.favicon, apple: loja.vitrine.favicon } } : {}) };
+  return { title: loja ? loja.nome : "Loja", ...(loja?.vitrine.favicon ? { icons: { icon: loja.vitrine.favicon, apple: loja.vitrine.favicon } } : {}) };
 }
 
 /** Cabeçalho preto (ou quase) usa o mesmo tom do rodapé, para os dois ficarem iguais. */
