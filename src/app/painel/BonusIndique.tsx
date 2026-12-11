@@ -121,11 +121,6 @@ export function PopupBonus({ aberto, onFechar }: { aberto: boolean; onFechar: ()
 
         {inscrito && (
           <div className="mt-5 space-y-5">
-            <div className="rounded-2xl bg-gradient-to-br from-[#0A5CFF] to-[#00B8FF] p-4 text-white">
-              <p className="text-sm font-bold">🎁 Bônus: 30 dias grátis</p>
-              <p className="mt-0.5 text-sm opacity-95">Além dos {brl(100)}, cada loja indicada que ativar o plano também te dá <b>+30 dias grátis</b> de hospedagem.</p>
-            </div>
-
             <div>
               <p className="text-xs font-semibold text-zinc-500">Seu código de indicação</p>
               <div className="mt-1 flex gap-2">

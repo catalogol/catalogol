@@ -83,8 +83,8 @@ export default function Indique() {
           </>
         ) : (
           <>
-            <p className="text-lg font-extrabold">Ganhe 30 dias grátis por cada lojista que assinar com o seu link</p>
-            <p className="mt-1 text-sm opacity-90">Sem limite de indicações. Vale uma conta por CPF, então cada pessoa conta uma vez.</p>
+            <p className="text-lg font-extrabold">Ganhe R$ 100,00 a cada 5 lojas que você trouxer para a plataforma</p>
+            <p className="mt-1 text-sm opacity-90">Vale quando as lojas ativam o plano e continuam ativas por 7 dias. Sem limite de indicações. Vale uma conta por CPF, então cada pessoa conta uma vez.</p>
           </>
         )}
       </div>
@@ -109,7 +109,7 @@ export default function Indique() {
             <a className={`${btn} text-center`} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Conheça o Catalogol, o catálogo digital de camisas de time com pedido no WhatsApp e pagamento por Pix e cartão. Crie sua conta pelo meu link: ${link}`)}`}>Enviar no WhatsApp</a>
           </div>
           <div className="grid grid-cols-3 gap-3 pt-1 text-center">
-            {[["Cadastraram", minhas.length], ["Assinaram", assinaram], comissao ? ["Total sacado", brl(saldo?.sacado ?? 0)] : ["Dias grátis ganhos", assinaram * 30]].map(([r, v]) => (
+            {[["Cadastraram", minhas.length], ["Assinaram", assinaram], comissao ? ["Total sacado", brl(saldo?.sacado ?? 0)] : ["Bônus ganhos", brl(Math.floor(assinaram / 5) * 100)]].map(([r, v]) => (
               <div key={r} className="rounded-xl bg-zinc-50 p-3"><div className="text-2xl font-extrabold">{v}</div><div className="text-xs text-zinc-500">{r}</div></div>
             ))}
           </div>
@@ -178,7 +178,7 @@ export default function Indique() {
             {minhas.map((m, i) => (
               <li key={i} className="flex items-center justify-between gap-3 py-2">
                 <span className="font-medium">{m.loja}</span>
-                {m.status === "assinou" ? <Selo cor="verde">{comissao ? "Assinou" : "Assinou · +30 dias"}</Selo> : <Selo cor="amarelo">Cadastrou, aguardando assinar</Selo>}
+                {m.status === "assinou" ? <Selo cor="verde">{comissao ? "Assinou" : "Assinou"}</Selo> : <Selo cor="amarelo">Cadastrou, aguardando assinar</Selo>}
               </li>
             ))}
           </ul>

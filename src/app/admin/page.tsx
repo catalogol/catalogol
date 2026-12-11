@@ -577,7 +577,7 @@ function AdminInterno() {
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               Indique e Ganhe
                               <select value={l.indique_modo} onChange={(e) => atualiza(l.id, { indique_modo: e.target.value as Loja["indique_modo"] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-semibold">
-                                <option value="dias">30 dias grátis</option>
+                                <option value="dias">Bônus R$ 100 a cada 5 lojas</option>
                                 <option value="comissao">% das mensalidades</option>
                               </select>
                             </label>

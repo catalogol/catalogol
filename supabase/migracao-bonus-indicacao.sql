@@ -10,7 +10,7 @@ begin
   select count(*) into pend from indicacoes where indicador_id = lid and status = 'assinou' and bonus_saque_id is null;
   select count(*) into val from indicacoes i join lojas l on l.id = i.indicado_id
     where i.indicador_id = lid and i.status = 'assinou' and i.bonus_saque_id is null
-      and l.ativa and (l.pago_ate is null or l.pago_ate >= current_date)
+      and not l.conta_teste and l.ativa and (l.pago_ate is null or l.pago_ate >= current_date)
       and i.recompensado_em <= now() - interval '7 days';
   select coalesce(sum(s.valor) filter (where s.status = 'pago'), 0), coalesce(sum(s.valor) filter (where s.status = 'pendente'), 0)
     into sac, ana from saques s where s.id in (select bonus_saque_id from indicacoes where indicador_id = lid and bonus_saque_id is not null);
@@ -30,7 +30,7 @@ begin
   select array_agg(x.id) into ids from (
     select i.id from indicacoes i join lojas l on l.id = i.indicado_id
     where i.indicador_id = lid and i.status = 'assinou' and i.bonus_saque_id is null
-      and l.ativa and (l.pago_ate is null or l.pago_ate >= current_date)
+      and not l.conta_teste and l.ativa and (l.pago_ate is null or l.pago_ate >= current_date)
       and i.recompensado_em <= now() - interval '7 days'
     order by i.recompensado_em) x;
   blocos := coalesce(array_length(ids, 1), 0) / 5;
@@ -43,3 +43,23 @@ begin
 end $$;
 revoke all on function public.solicitar_bonus(text) from public;
 grant execute on function public.solicitar_bonus(text) to authenticated;
+
+-- O bônus de R$ 100 substitui os 30 dias grátis: indicar não estende mais o plano de quem indicou.
+create or replace function public.lojas_recompensa_indicacao() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare ind uuid; dias int; m text; p numeric; base numeric;
+begin
+  if current_setting('catalogol.recompensa', true) = '1' then return new; end if;
+  if old.pago_ate is null and new.pago_ate is not null then
+    update indicacoes set status = 'assinou', recompensado_em = now()
+      where indicado_id = new.id and status = 'cadastrado' returning indicador_id, dias_ganhos into ind, dias;
+  end if;
+  if new.indicado_por is not null and new.pago_ate is not null and not new.conta_teste and (old.pago_ate is null or new.pago_ate > old.pago_ate) then
+    select indique_modo, indique_pct into m, p from lojas where id = new.indicado_por;
+    base := coalesce(new.valor_plano, case new.plano when 'anual' then 397 else 47 end);
+    if m = 'comissao' and p > 0 and base > 0 then
+      insert into comissoes (indicador_id, indicado_id, base, pct, valor) values (new.indicado_por, new.id, base, p, round(base * p / 100, 2));
+    end if;
+  end if;
+  return new;
+end $$;
