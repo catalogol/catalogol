@@ -14,7 +14,11 @@ import { lerPixels } from "@/lib/pixel";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
-  return { title: loja ? loja.nome : "Loja", ...(loja?.vitrine.favicon ? { icons: { icon: loja.vitrine.favicon, apple: loja.vitrine.favicon } } : {}) };
+  if (!loja) return { title: "Loja" };
+  const v = loja.vitrine;
+  const title = v.seoTitulo ?? loja.nome;
+  const description = v.seoDescricao ?? (v.modoVenda === "site" ? `Conheça os produtos da ${loja.nome} e compre online.` : `Conheça os produtos da ${loja.nome} e faça seu pedido.`);
+  return { title, description, openGraph: { title, description, siteName: loja.nome, type: "website" as const }, ...(v.favicon ? { icons: { icon: v.favicon, apple: v.favicon } } : {}) };
 }
 
 /** Cabeçalho preto (ou quase) usa o mesmo tom do rodapé, para os dois ficarem iguais. */

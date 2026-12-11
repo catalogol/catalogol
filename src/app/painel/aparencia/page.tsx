@@ -361,6 +361,24 @@ export default function Aparencia() {
         </div>
       </Secao>
 
+      <Secao titulo="Título e descrição nos buscadores e links" aba="identidade" ordem={4}>
+        <p className="text-xs text-zinc-500">É o texto que aparece no Google e na prévia do link quando alguém compartilha a sua loja no WhatsApp ou Instagram. Deixe em branco para usar o texto automático.</p>
+        <label className="block text-sm font-semibold">Título
+          <input className={`${campo} mt-1 font-normal`} maxLength={70} placeholder={e.nome || "Nome da loja"} value={e.vitrine.seoTitulo ?? ""} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, seoTitulo: ev.target.value || null } })} />
+          <span className="mt-1 block text-xs font-normal text-zinc-400">{(e.vitrine.seoTitulo ?? "").length}/70</span>
+        </label>
+        <label className="block text-sm font-semibold">Descrição
+          <textarea className={`${campo} mt-1 font-normal`} rows={3} maxLength={200} placeholder={`Conheça os produtos da ${e.nome || "sua loja"} e compre online.`} value={e.vitrine.seoDescricao ?? ""} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, seoDescricao: ev.target.value || null } })} />
+          <span className="mt-1 block text-xs font-normal text-zinc-400">{(e.vitrine.seoDescricao ?? "").length}/200</span>
+        </label>
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+          <p className="text-xs font-semibold text-zinc-400">Prévia no Google</p>
+          <p className="mt-1 truncate text-[17px] text-[#1a0dab]">{e.vitrine.seoTitulo || e.nome || "Nome da loja"}</p>
+          <p className="truncate text-xs text-emerald-700">{e.slug}.catalogol.com</p>
+          <p className="line-clamp-2 text-sm text-zinc-600">{e.vitrine.seoDescricao || `Conheça os produtos da ${e.nome || "sua loja"} e compre online.`}</p>
+        </div>
+      </Secao>
+
       <Secao titulo="Cores" aba="identidade" ordem={3}>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <CampoCor rotulo="Cor principal" dica="Preços, destaques e detalhes da loja." valor={e.cor_principal} onChange={(v) => setE({ ...e, cor_principal: v })} />
