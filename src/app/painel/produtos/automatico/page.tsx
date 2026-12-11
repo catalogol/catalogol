@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMsg } from "../../Aviso";
 import { useCallback, useEffect, useState } from "react";
 import { useLoja } from "../../LojaContext";
@@ -22,6 +23,7 @@ export default function AtualizacaoAutomatica() {
   const [fila, setFila] = useState(0);
   const [msg, setMsg] = useMsg();
   const [ocupado, setOcupado] = useState(false);
+  const [forn, setForn] = useState<{ nome: string; ultimo: string | null; proximo: string | null } | null>(null);
 
   const carrega = useCallback(async () => {
     const { data, error } = await db.from("lojas").select("sync_ativo,sync_url,sync_escopo,sync_baseline,sync_pagina,sync_ultimo,sync_resumo").eq("id", loja.id).maybeSingle();
@@ -30,6 +32,11 @@ export default function AtualizacaoAutomatica() {
       setE(data as Estado);
       setUrl((u) => u || (data.sync_url ?? ""));
     }
+    const { data: lf } = await db.from("lojas").select("fornecedor_id,forn_ultimo,forn_proximo").eq("id", loja.id).maybeSingle();
+    if (lf?.fornecedor_id) {
+      const { data: f } = await db.rpc("meu_fornecedor");
+      setForn({ nome: (f as { nome: string }[] | null)?.[0]?.nome ?? "seu fornecedor", ultimo: lf.forn_ultimo ?? null, proximo: lf.forn_proximo ?? null });
+    } else setForn(null);
     const { count } = await db.from("sync_fila").select("album_id", { count: "exact", head: true }).eq("loja_id", loja.id);
     setFila(count ?? 0);
   }, [db, loja.id]);
@@ -85,6 +92,24 @@ export default function AtualizacaoAutomatica() {
   return (
     <div className="max-w-2xl space-y-4">
       <Titulo>Atualização automática</Titulo>
+
+      {forn && (
+        <section className={`${card} space-y-2 !border-emerald-200 !bg-emerald-50`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-semibold text-emerald-900">Estoque atualizado automaticamente</h2>
+            <Selo cor="verde">Ativo</Selo>
+          </div>
+          <p className="text-sm text-emerald-900/90">
+            Sua loja está conectada ao catálogo da <b>{forn.nome}</b>. O estoque por tamanho e os produtos novos já são atualizados sozinhos, sem você precisar fazer nada. Camisa esgotada sai da vitrine e volta quando o fornecedor repõe.
+          </p>
+          <p className="text-xs text-emerald-900/70">
+            Última atualização: {forn.ultimo ? new Date(forn.ultimo).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "ainda não rodou"}
+            {forn.proximo ? `. Próxima: ${new Date(forn.proximo).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}.{" "}
+            <Link href="/painel/fornecedor" className="font-semibold underline">Ver ou ajustar na aba Fornecedor</Link>
+          </p>
+          <p className="text-xs text-emerald-900/70">A opção abaixo (Yupoo) é só para quem quer acompanhar outro fornecedor por link. Para o catálogo da {forn.nome} você não precisa mexer nela.</p>
+        </section>
+      )}
 
       <section className={`${card} space-y-4`}>
         <div className="flex items-start justify-between gap-4">
