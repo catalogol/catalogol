@@ -50,6 +50,33 @@ export function EscolhaJaVende({ valor, onChange }: { valor: string[]; onChange:
   );
 }
 
+export type Origem = "estoque" | "dropshipping" | "ambos";
+export const ORIGENS: { id: Origem; titulo: string; texto: string }[] = [
+  { id: "estoque", titulo: "Tenho os produtos em estoque", texto: "Compro ou produzo e eu mesmo envio ao cliente." },
+  { id: "dropshipping", titulo: "Dropshipping", texto: "Um fornecedor guarda o produto e envia direto ao cliente." },
+  { id: "ambos", titulo: "Os dois", texto: "Parte em estoque próprio, parte enviada pelo fornecedor." },
+];
+
+export async function salvaOrigem(db: SupabaseClient, lojaId: string, o: Origem): Promise<boolean> {
+  const { data } = await db.from("lojas").select("vitrine").eq("id", lojaId).maybeSingle();
+  const atual = (data?.vitrine && typeof data.vitrine === "object" ? data.vitrine : {}) as Record<string, unknown>;
+  const { error } = await db.from("lojas").update({ vitrine: { ...atual, origemProdutos: o } }).eq("id", lojaId);
+  return !error;
+}
+
+export function EscolhaOrigem({ valor, onChange }: { valor: Origem | null; onChange: (o: Origem) => void }) {
+  return (
+    <div className="space-y-3">
+      {ORIGENS.map((m) => (
+        <button key={m.id} type="button" onClick={() => onChange(m.id)} className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ${valor === m.id ? "border-[#0A5CFF] bg-[#0A5CFF]/5 ring-2 ring-[#0A5CFF]/20" : "border-zinc-200 bg-white hover:border-zinc-400"}`}>
+          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${valor === m.id ? "border-[#0A5CFF]" : "border-zinc-300"}`}>{valor === m.id && <span className="h-2.5 w-2.5 rounded-full bg-[#0A5CFF]" />}</span>
+          <span><span className="block text-[15px] font-bold">{m.titulo}</span><span className="mt-0.5 block text-sm text-zinc-500">{m.texto}</span></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export async function lerModoVenda(db: SupabaseClient, lojaId: string): Promise<Modo> {
   const { data } = await db.from("lojas").select("vitrine").eq("id", lojaId).maybeSingle();
   return lerVitrine(data?.vitrine).modoVenda;

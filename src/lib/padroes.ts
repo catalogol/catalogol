@@ -33,8 +33,10 @@ export type ConfigVitrine = {
   modoVenda: "catalogo" | "site" | "ambos";
   /** Onde o lojista já vende (resposta do cadastro): instagram, whatsapp, plataforma, ou comecando. */
   jaVende: string[];
+  /** De onde vêm os produtos: estoque próprio, dropshipping (fornecedor envia) ou os dois. null = não informado. */
+  origemProdutos: "estoque" | "dropshipping" | "ambos" | null;
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", jaVende: [] };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", jaVende: [], origemProdutos: null };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -57,6 +59,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
     modoVenda: (() => { const m = (o as { modoVenda?: unknown }).modoVenda; return m === "catalogo" || m === "site" ? m : "ambos"; })(),
     jaVende: (() => { const x = (o as { jaVende?: unknown }).jaVende; return Array.isArray(x) ? x.filter((n): n is string => ["instagram", "whatsapp", "plataforma", "comecando"].includes(String(n))) : []; })(),
+    origemProdutos: (() => { const m = (o as { origemProdutos?: unknown }).origemProdutos; return m === "estoque" || m === "dropshipping" || m === "ambos" ? m : null; })(),
     logoAltura: (() => { const n = Number((o as { logoAltura?: unknown }).logoAltura); return Number.isFinite(n) ? Math.min(120, Math.max(28, Math.round(n))) : 44; })(),
     lancamentosManual: (o as { lancamentosManual?: unknown }).lancamentosManual === true || lista((o as { lancamentos?: unknown }).lancamentos).length > 0,
   };
