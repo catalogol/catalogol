@@ -63,6 +63,7 @@ function Interno() {
           <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
           <nav className="ml-auto flex gap-2 text-sm font-semibold">
             <Link href="/admin" className={btn}>Lojas</Link>
+            <Link href="/admin/parceiros" className={btn}>Parceiros</Link>
             <Link href="/admin/escudos" className={btn}>Escudos</Link>
           </nav>
         </div>

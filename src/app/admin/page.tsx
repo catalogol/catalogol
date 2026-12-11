@@ -292,6 +292,7 @@ function AdminInterno() {
           <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-[18px] w-auto" />
           <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
           <nav className="ml-auto flex gap-2 text-sm font-semibold">
+            <Link href="/admin/parceiros" className={btn}>Parceiros</Link>
             <Link href="/admin/numeros" className={btn}>Números</Link>
             <Link href="/admin/suporte" className={btn}>Suporte</Link>
             <Link href="/admin/escudos" className={btn}>Escudos</Link>
