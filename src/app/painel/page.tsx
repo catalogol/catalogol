@@ -74,9 +74,7 @@ export default function Inicio() {
       {!modoComissao && (
         <button type="button" onClick={() => setBonusAberto(true)} className="flex w-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#0A5CFF] to-[#00B8FF] p-5 text-left text-white shadow-lg shadow-blue-500/25 transition hover:brightness-105">
           <span>
-            <span className="block text-xs font-bold uppercase tracking-widest opacity-90">Indique e ganhe</span>
             <span className="block text-2xl font-extrabold">Ganhe R$ 100,00</span>
-            <span className="block text-sm opacity-95">A cada 5 lojas que você trouxer para a plataforma</span>
           </span>
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/20 text-xl">→</span>
         </button>

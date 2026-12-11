@@ -105,8 +105,9 @@ export function PopupBonus({ aberto, onFechar }: { aberto: boolean; onFechar: ()
       <div role="dialog" aria-modal className="p-entra relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
         <button onClick={onFechar} aria-label="Fechar" className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-zinc-400 hover:bg-zinc-100">✕</button>
         <p className="text-sm font-bold text-[#0A5CFF]">Indique e ganhe</p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Ganhe {brl(100)} a cada 5 lojas</h2>
-        <p className="mt-2 text-sm text-zinc-600">A cada <b>5 pessoas</b> que se cadastrarem com o seu código e ativarem o plano, você ganha <b>{brl(100)}</b> no Pix.</p>
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Ganhe {brl(100)}</h2>
+        <p className="mt-1 text-base font-semibold text-zinc-800">A cada 5 lojas que você trouxer para a plataforma.</p>
+        <p className="mt-2 text-sm text-zinc-600">Quando <b>5 pessoas</b> se cadastrarem com o seu código e ativarem o plano, você ganha <b>{brl(100)}</b> no Pix.</p>
 
         {inscrito === false && (
           <form onSubmit={inscreve} className="mt-5 space-y-3">
