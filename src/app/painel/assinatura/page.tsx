@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { useMsg } from "../Aviso";
@@ -9,6 +8,7 @@ import { PIX_CHAVE, PIX_CHAVE_FORMATADA, PIX_CIDADE, PIX_FAVORECIDO, PRECO_ANUAL
 import { brl } from "@/lib/format";
 import QRCode from "qrcode";
 import { pixCopiaECola } from "@/lib/pix-br";
+import { Comprovante } from "./Comprovante";
 
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_MP_PLATAFORMA_PUBLIC_KEY ?? "";
@@ -142,18 +142,37 @@ const fmt = (d: string) => d.split("-").reverse().join("/");
 function PixEstatico({ valor, lojaId, onCopia }: { valor: number; lojaId: string; onCopia: (t: string, m: string) => void }) {
   const codigo = pixCopiaECola({ chave: PIX_CHAVE, valor, nome: PIX_FAVORECIDO, cidade: PIX_CIDADE, txid: "CAT" + lojaId.replace(/-/g, "").slice(0, 20) });
   const [qr, setQr] = useState("");
-  useEffect(() => { QRCode.toDataURL(codigo, { margin: 1, width: 300 }).then(setQr).catch(() => setQr("")); }, [codigo]);
+  const [verCodigo, setVerCodigo] = useState(false);
+  useEffect(() => { QRCode.toDataURL(codigo, { margin: 1, width: 360 }).then(setQr).catch(() => setQr("")); }, [codigo]);
   return (
-    <div className="rounded-xl bg-zinc-50 p-4 text-sm">
-      <p className="font-bold text-zinc-900">Pague {brl(valor)} por Pix</p>
-      {qr && <img src={qr} alt="QR Code Pix" className="mx-auto mt-3 h-52 w-52 rounded-xl border border-zinc-200 bg-white p-2" />}
-      <p className="mt-3 text-center text-xs text-zinc-500">Abra o app do seu banco, escolha Pix e leia o QR Code, ou use o Pix copia e cola abaixo. O valor já vem preenchido.</p>
-      <div className="mt-2 break-all rounded-lg bg-white p-2.5 text-[11px] text-zinc-500 select-all">{codigo}</div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button onClick={() => onCopia(codigo, "Pix copia e cola copiado!")} className={btn}>Copiar Pix copia e cola</button>
-        <button onClick={() => onCopia(PIX_CHAVE, "Chave Pix copiada!")} className={btn}>Copiar só a chave</button>
+    <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5">
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+        {qr ? <img src={qr} alt="QR Code Pix" className="h-48 w-48 shrink-0 rounded-2xl border border-zinc-200 bg-white p-2.5 shadow-sm" /> : <div className="h-48 w-48 shrink-0 animate-pulse rounded-2xl bg-zinc-200" />}
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Valor a pagar</p>
+          <p className="text-3xl font-extrabold tracking-tight text-zinc-900">{brl(valor)}</p>
+          <p className="mt-2 text-zinc-600">Abra o app do seu banco, escolha <b>Pix</b> e leia o QR Code. O valor já vem preenchido.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={() => onCopia(codigo, "Pix copia e cola copiado!")} className="p-btn-primario rounded-xl px-4 py-2.5 text-sm font-semibold">Copiar Pix copia e cola</button>
+            <button onClick={() => onCopia(PIX_CHAVE, "Chave Pix copiada!")} className={btn}>Copiar só a chave</button>
+          </div>
+          <button type="button" onClick={() => setVerCodigo((v) => !v)} className="mt-3 text-xs font-semibold text-[#0A5CFF] hover:underline">{verCodigo ? "Esconder o código" : "Ver o código Pix copia e cola"}</button>
+          {verCodigo && <div className="mt-2 break-all rounded-lg border border-zinc-200 bg-white p-2.5 text-[11px] text-zinc-500 select-all">{codigo}</div>}
+          <p className="mt-3 text-xs text-zinc-500">Favorecido: <b className="text-zinc-800">{PIX_FAVORECIDO}</b> · Chave aleatória: <span className="font-mono">{PIX_CHAVE_FORMATADA}</span></p>
+        </div>
       </div>
-      <p className="mt-3 text-xs text-zinc-500">Favorecido: <b className="text-zinc-800">{PIX_FAVORECIDO}</b> · Chave aleatória: <span className="font-mono">{PIX_CHAVE_FORMATADA}</span></p>
+    </div>
+  );
+}
+
+function Passo({ n, titulo, children }: { n: number; titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-zinc-900 text-sm font-extrabold text-white">{n}</span>
+        <h3 className="text-base font-extrabold text-zinc-900">{titulo}</h3>
+      </div>
+      {children}
     </div>
   );
 }
@@ -180,7 +199,7 @@ export default function Assinatura() {
       {pendente && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : loja.pago_ate ? "Sua loja está desativada. Pague para reativar." : "Sua loja ainda não foi liberada."}</p>
-          <p className="mt-1">{CHAVE_PUBLICA ? "Pague abaixo por Pix ou cartão. A liberação é automática." : "Faça o Pix abaixo e envie o comprovante pelo Suporte. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
+          <p className="mt-1">{CHAVE_PUBLICA ? "Pague abaixo por Pix ou cartão. A liberação é automática." : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
         </div>
       )}
 
@@ -204,15 +223,11 @@ export default function Assinatura() {
         </div>
 
         {CHAVE_PUBLICA ? <PagarAuto plano={plano} valor={valor} email={email} onPago={() => window.location.assign("/painel")} /> : (
-          <>
-            <PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} />
-            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-zinc-700">
-              <li>Faça o Pix pelo QR Code ou pelo copia e cola acima (o valor do plano já vem preenchido).</li>
-              <li>Abra um chamado em <Link href="/painel/suporte" className="font-bold underline">Suporte</Link> com o motivo “Pagamento e plano” e anexe o comprovante. Informe o nome da sua loja (<b>{loja.nome}</b>).</li>
-              <li>Assim que o pagamento for conferido, o seu vencimento é atualizado aqui no painel.</li>
-            </ol>
-            <Link href="/painel/suporte" className="p-btn-primario inline-block rounded-xl px-4 py-2.5 text-sm font-semibold">Enviar comprovante</Link>
-          </>
+          <div className="space-y-6">
+            <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
+            <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
+            <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
+          </div>
         )}
       </div>
     </div>

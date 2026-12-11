@@ -72,5 +72,22 @@ export async function POST(request: Request) {
     return Response.json({ ok });
   }
 
+  if (tipo === "comprovante") {
+    const usuario = clienteDoLojista(request);
+    if (!usuario) return Response.json({ erro: "Faça login." }, { status: 401 });
+    // Só o dono da loja (ou o admin) enxerga o comprovante, então só ele pode disparar o aviso.
+    const { data: visivel } = await usuario.from("comprovantes_pagamento").select("id").eq("id", id).maybeSingle();
+    if (!visivel) return Response.json({ erro: "Sem acesso." }, { status: 403 });
+    const { data: c } = await db.from("comprovantes_pagamento").update({ notificado_em: new Date().toISOString() }).eq("id", id).is("notificado_em", null).gte("criado_em", desde).select("plano,valor,loja_id").maybeSingle();
+    if (!c) return Response.json({ ok: false });
+    const { data: loja } = await db.from("lojas").select("nome").eq("id", c.loja_id).maybeSingle();
+    const ok = await enviaEmail({
+      para: process.env.ADMIN_EMAIL ?? "",
+      assunto: `Comprovante de pagamento: ${loja?.nome ?? "loja"}`,
+      html: modeloEmail(`${loja?.nome ?? "Uma loja"} enviou um comprovante`, [`Plano ${c.plano} · ${brl(Number(c.valor))}`, "Confira o pagamento e aprove para liberar a loja."], { texto: "Conferir comprovante", url: `${base}/admin` }),
+    });
+    return Response.json({ ok });
+  }
+
   return Response.json({ erro: "Tipo inválido." }, { status: 400 });
 }

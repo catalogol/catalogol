@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AvisoProvider, useMsg } from "../painel/Aviso";
 import { btn, btnPreto, card, Selo } from "../painel/ui";
 import { PRECO_ANUAL, PRECO_MENSAL } from "../_landing/config";
+import { FilaComprovantes } from "./FilaComprovantes";
 
 type Loja = {
   id: string;
@@ -327,6 +328,7 @@ function AdminInterno() {
         </div>
         <button onClick={exporta} className={btn}>Exportar lista (CSV)</button>
       </div>
+      <FilaComprovantes onMudou={carrega} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {([
