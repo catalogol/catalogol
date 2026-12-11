@@ -52,7 +52,7 @@ export default function Parceiro() {
   }, [db, router]);
   useEffect(() => { carrega(); }, [carrega]);
 
-  const link = r ? (r.codigo ? `${origem}/assinar?f=${r.codigo}&ref=${r.slug}` : `${origem}/entrar?ref=${r.slug}`) : "";
+  const link = r ? (r.codigo ? `${origem}/entrar?modo=criar&f=${r.codigo}&ref=${r.slug}` : `${origem}/entrar?modo=criar&ref=${r.slug}`) : "";
   useEffect(() => { if (link && r?.cpf_ok) QRCode.toDataURL(link, { width: 360, margin: 1 }).then(setQr).catch(() => {}); }, [link, r?.cpf_ok]);
 
   async function copia(texto: string, id: string) {

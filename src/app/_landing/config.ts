@@ -1,7 +1,7 @@
 // Por enquanto a mensalidade é paga por Pix e renovada à mão no admin. Quando o checkout automático (Asaas) estiver pronto, ajuste aqui.
-export const ASSINAR_HREF = "/assinar";
-export const ASSINAR_MENSAL_HREF = "/assinar?plano=mensal";
-export const ASSINAR_ANUAL_HREF = "/assinar?plano=anual";
+export const ASSINAR_HREF = "/entrar?modo=criar";
+export const ASSINAR_MENSAL_HREF = "/entrar?modo=criar&plano=mensal";
+export const ASSINAR_ANUAL_HREF = "/entrar?modo=criar&plano=anual";
 export const DEMO_HREF = "/catalogo/demonstracao";
 export const PRECO_MENSAL = 47;
 export const PRECO_ANUAL = 397;

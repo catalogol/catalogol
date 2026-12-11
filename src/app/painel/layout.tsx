@@ -135,20 +135,20 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const { data: sessao } = await db.auth.getSession();
-    let ref = "";
-    try { ref = localStorage.getItem("catalogol:ref") ?? ""; } catch {}
+    let ref = "", forn = "", plano = "";
+    try { ref = localStorage.getItem("catalogol:ref") ?? ""; forn = localStorage.getItem("catalogol:forn") ?? ""; plano = localStorage.getItem("catalogol:plano") ?? ""; } catch {}
     setMsg("Criando sua loja...");
     const r = await fetch("/api/conta/criar-loja", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessao.session!.access_token}` },
-      body: JSON.stringify({ nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref }),
+      body: JSON.stringify({ nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref, forn, plano }),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       if (/endereço|endereco/i.test(d.erro ?? "")) setPedeSlug(true);
       return setMsg(d.erro ?? "Não consegui criar a loja.");
     }
-    try { localStorage.removeItem("catalogol:ref"); } catch {}
+    try { localStorage.removeItem("catalogol:ref"); localStorage.removeItem("catalogol:forn"); localStorage.removeItem("catalogol:plano"); } catch {}
     setMsg("");
     setEscolheVenda(1);
     carrega();

@@ -21,13 +21,17 @@ export default function Entrar() {
   const [ver, setVer] = useState(false);
   const [indicador, setIndicador] = useState("");
 
-  // Link de indicação: guarda quem indicou e abre direto na criação de conta.
+  // Links de indicação, de fornecedor (/f/...) e de "criar loja": guarda de onde veio e abre direto na criação de conta.
   useEffect(() => {
-    const ref = new URLSearchParams(window.location.search).get("ref");
-    if (!ref) return;
-    try { localStorage.setItem("catalogol:ref", ref); } catch {}
-    setModo("criar");
-    supabaseBrowser().rpc("nome_indicador", { p_slug: ref }).then(({ data }: { data: string | null }) => setIndicador(data ?? ""), () => {});
+    const q = new URLSearchParams(window.location.search);
+    const ref = q.get("ref"), forn = q.get("f"), plano = q.get("plano");
+    try {
+      if (ref) localStorage.setItem("catalogol:ref", ref);
+      if (forn) localStorage.setItem("catalogol:forn", forn.toLowerCase().slice(0, 40));
+      if (plano === "mensal" || plano === "anual") localStorage.setItem("catalogol:plano", plano);
+    } catch {}
+    if (q.get("modo") === "criar" || ref || forn) setModo("criar");
+    if (ref) supabaseBrowser().rpc("nome_indicador", { p_slug: ref }).then(({ data }: { data: string | null }) => setIndicador(data ?? ""), () => {});
   }, []);
 
   async function enviar(e: React.FormEvent) {
