@@ -109,7 +109,7 @@ export default function Configuracoes() {
           <input className={`${campo} mt-1`} value={whats} onChange={(e) => setWhats(e.target.value)} placeholder="21999999999" inputMode="tel" />
         </label>
         <label className="block text-sm">
-          Endereço do catálogo
+          Endereço da loja
           <div className="mt-1 flex items-center rounded-xl border border-zinc-300 bg-white">
             <input className="min-w-0 flex-1 rounded-xl bg-transparent px-3 py-2 outline-none" value={slug} onChange={(e) => setSlug(slugify(e.target.value))} required />
             <span className="pr-3 text-zinc-400">.catalogol.com</span>
@@ -123,51 +123,55 @@ export default function Configuracoes() {
         <p className="text-xs text-zinc-500">Logo, cores, banners e avisos ficam em <Link href="/painel/aparencia" className="underline">Layout da Loja</Link>.</p>
       </form>
 
-      <section className={`${card} space-y-3 text-sm`}>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Receber pagamentos online</h2>
-          {mp !== null && <Selo cor={mp ? "verde" : "cinza"}>{mp ? "Conectado" : "Desconectado"}</Selo>}
+      <section className={`${card} space-y-4 text-sm`}>
+        <div>
+          <h2 className="font-semibold">Receber pagamentos</h2>
+          <p className="mt-1 text-zinc-500">O cliente paga por Pix ou cartão direto na sua loja. O dinheiro cai na sua conta e o pedido é marcado como <b>Pago</b> sozinho. A loja usa <b>um provedor por vez</b>.</p>
         </div>
-        <p className="text-zinc-500">Conecte a sua conta do Mercado Pago e seus clientes passam a poder pagar por <b>Pix</b> ou <b>cartão de crédito</b> direto no catálogo. O dinheiro cai na sua conta do Mercado Pago, não passa pelo Catalogol, e o pedido é marcado como <b>Pago</b> automaticamente.</p>
-        {mp ? (
+
+        <div className="space-y-2 rounded-xl border border-zinc-200 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">Mercado Pago</h3>
+            {mp !== null && <Selo cor={mp ? "verde" : "cinza"}>{mp ? "Conectado" : "Desconectado"}</Selo>}
+          </div>
+          <p className="text-xs text-zinc-500">Pix e cartão de crédito. Basta entrar na sua conta do Mercado Pago.</p>
+          {mp ? (
           <button type="button" disabled={mpOcupado} onClick={() => confirm("Desconectar o Mercado Pago? Os clientes deixam de ver o botão de pagar agora.") && chamaMp("desconectar")} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50">Desconectar</button>
-        ) : (
+          ) : (
           <button type="button" disabled={mpOcupado || mp === null} onClick={() => chamaMp("conectar")} className={btnPreto}>{mpOcupado ? "Abrindo..." : "Conectar Mercado Pago"}</button>
-        )}
-      </section>
-
-      <section className={`${card} space-y-3 text-sm`}>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Receber pela InfinitePay</h2>
-          <Selo cor={ip ? "verde" : "cinza"}>{ip ? `Conectado · $${ip}` : "Desconectado"}</Selo>
+          )}
         </div>
-        <p className="text-zinc-500">Já usa a InfinitePay? Informe a sua <b>InfiniteTag</b> e o cliente paga por <b>Pix</b> ou <b>cartão em até 12x</b> numa página segura da InfinitePay. O dinheiro cai direto na sua conta deles e o pedido é marcado como <b>Pago</b> automaticamente. A loja usa <b>um provedor por vez</b>: ao conectar a InfinitePay, ela passa a ser a usada no lugar do Mercado Pago.</p>
-        <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-500">
-          <li>No app da InfinitePay, abra <b>Checkout</b> e ligue <b>Habilitar checkout integrado</b> (sem isso não funciona).</li>
-          <li>Digite abaixo só o nome da sua InfiniteTag (o que vem depois do $). Não precisa de link: se colar um link da InfinitePay, a gente tenta achar o nome sozinho.</li>
-        </ol>
-        <div className="flex flex-wrap gap-2">
-          <input value={ipTag} onChange={(e) => setIpTag(e.target.value)} placeholder="sualoja" className={`${campo} max-w-xs`} />
-          <button type="button" disabled={ipOcupado || !ipTag.trim()} onClick={() => chamaIp("conectar")} className={btnPreto}>{ipOcupado ? "Conferindo..." : ip ? "Atualizar" : "Conectar InfinitePay"}</button>
-          {ip && <button type="button" disabled={ipOcupado} onClick={() => confirm("Desconectar a InfinitePay? Os clientes deixam de ver o botão de pagar agora.") && chamaIp("desconectar")} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50">Desconectar</button>}
+
+        <div className="space-y-2 rounded-xl border border-zinc-200 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">InfinitePay</h3>
+            <Selo cor={ip ? "verde" : "cinza"}>{ip ? `Conectado · $${ip}` : "Desconectado"}</Selo>
+          </div>
+          <p className="text-xs text-zinc-500">Pix e cartão em até 12x. Ao conectar, ela passa a ser usada no lugar do Mercado Pago.</p>
+          <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-500">
+            <li>No app da InfinitePay, abra <b>Checkout</b> e ligue <b>Habilitar checkout integrado</b> (sem isso não funciona).</li>
+            <li>Digite abaixo só o nome da sua InfiniteTag (o que vem depois do $). Se colar um link, a gente acha o nome sozinho.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <input value={ipTag} onChange={(e) => setIpTag(e.target.value)} placeholder="sualoja" className={`${campo} max-w-xs`} />
+            <button type="button" disabled={ipOcupado || !ipTag.trim()} onClick={() => chamaIp("conectar")} className={btnPreto}>{ipOcupado ? "Conferindo..." : ip ? "Atualizar" : "Conectar InfinitePay"}</button>
+            {ip && <button type="button" disabled={ipOcupado} onClick={() => confirm("Desconectar a InfinitePay? Os clientes deixam de ver o botão de pagar agora.") && chamaIp("desconectar")} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50">Desconectar</button>}
+          </div>
         </div>
       </section>
 
-      <section className={`${card} space-y-2 text-sm`}>
-        <h2 className="font-semibold">Plano</h2>
-        <p>Plano {loja.plano} {loja.ativa ? <Selo cor="verde">Ativo</Selo> : <Selo cor="vermelho">Desativado</Selo>}</p>
-        {vence && <p className="text-zinc-600">Pago até {vence.toLocaleDateString("pt-BR")}{dias != null && dias >= 0 ? ` (${dias} dia(s) restantes)` : " (vencido)"}</p>}
-      </section>
-
-      <section className={`${card} space-y-2 text-sm`}>
-        <h2 className="font-semibold">Conta</h2>
-        <p className="text-zinc-600">Login: {email}</p>
-        <button className="rounded-lg border border-zinc-300 px-3 py-1.5 font-semibold" onClick={async () => { await db.auth.signOut(); router.replace("/entrar"); }}>Sair</button>
-      </section>
-
-      <section className={`${card} space-y-3 text-sm`}>
-        <h2 className="font-semibold">Alterar senha</h2>
-        <form onSubmit={trocaSenha} className="space-y-2">
+      <section className={`${card} space-y-4 text-sm`}>
+        <h2 className="font-semibold">Plano e conta</h2>
+        <div className="space-y-1">
+          <p>Plano {loja.plano} {loja.ativa ? <Selo cor="verde">Ativo</Selo> : <Selo cor="vermelho">Desativado</Selo>}</p>
+          {vence && <p className="text-zinc-600">Pago até {vence.toLocaleDateString("pt-BR")}{dias != null && dias >= 0 ? ` (${dias} dia(s) restantes)` : " (vencido)"}</p>}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+          <p className="text-zinc-600">Login: {email}</p>
+          <button className="rounded-lg border border-zinc-300 px-3 py-1.5 font-semibold" onClick={async () => { await db.auth.signOut(); router.replace("/entrar"); }}>Sair</button>
+        </div>
+        <form onSubmit={trocaSenha} className="space-y-2 border-t border-zinc-100 pt-3">
+          <h3 className="font-semibold">Alterar senha</h3>
           <input name="senha" type="password" autoComplete="new-password" placeholder="Nova senha (mínimo 8 caracteres)" className={campo} required />
           <input name="repete" type="password" autoComplete="new-password" placeholder="Repita a nova senha" className={campo} required />
           <button className={btnPreto} disabled={salvandoSenha}>{salvandoSenha ? "Salvando..." : "Salvar nova senha"}</button>
