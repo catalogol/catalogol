@@ -147,7 +147,7 @@ function Checkout() {
               <p className="text-2xl font-extrabold">{brl(valor)}</p>
             </div>
             <ul className="space-y-2.5 text-sm text-zinc-700">
-              {["Catálogo com ligas e escudos prontos", "Importação de produtos (Yupoo e CSV)", "Pedido direto no seu WhatsApp", "Pagamento online no catálogo (Pix e cartão)", "Painel simples, sem código"].map((t) => (
+              {["Catálogo com ligas e escudos prontos", "Importação de produtos (Yupoo e CSV)", "Pagamento online na loja (Pix e cartão)", "Aviso de cada venda no seu celular", "Painel simples, sem código"].map((t) => (
                 <li key={t} className="flex gap-2.5"><span className="font-bold text-[#0A5CFF]">✓</span>{t}</li>
               ))}
             </ul>

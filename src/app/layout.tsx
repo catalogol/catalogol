@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Catalogol",
-  description: "Catálogo digital de camisas de time com pedido direto no WhatsApp.",
+  description: "Crie sua loja online de camisas de time em minutos, com pagamento por Pix e cartão.",
   applicationName: "Catalogol",
 };
 

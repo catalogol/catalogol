@@ -7,7 +7,7 @@ const PASSOS = [
   { n: "02", t: "Põe a sua cara.", d: "Logo, cor e banners no painel. Ligas, escudos e categorias já estão lá.", chip: "Sua marca" },
   { n: "03", t: "Monta o catálogo.", d: "Escolha as camisas e defina os preços. A loja se organiza sozinha.", chip: "Catálogo" },
   { n: "04", t: "Manda o link.", d: "No status, na bio, nos grupos. catalogol.com/sualoja", chip: "No Instagram" },
-  { n: "05", t: "O pedido chega.", d: "O cliente escolhe e o pedido chega pronto no seu WhatsApp.", chip: "No celular do cliente" },
+  { n: "05", t: "O cliente compra.", d: "Ele escolhe, paga por Pix ou cartão e o pedido já cai pago no seu painel.", chip: "No celular do cliente" },
   { n: "06", t: "E a venda avisa.", d: "Cada venda vira uma notificação no seu celular, na hora.", chip: "No seu celular" },
 ];
 const FOTOS = [
@@ -93,11 +93,16 @@ function Tela({ i, t }: { i: number; t: number }) {
       </div>
 
       <div className={cls(4)}>
-        <div className="mt-1 flex items-center gap-2 border-b border-white/10 pb-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#16A34A] text-xs">C</span><div><p className="text-[11px] font-semibold">Catalogol</p><p className="text-[9px] text-[#16A34A]">online</p></div></div>
-        <div className={`max-w-[88%] rounded-2xl rounded-tl-sm bg-white/10 p-2.5 text-[10.5px] leading-snug transition-all duration-500 ${t > 0.08 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Olá! Quero fazer um pedido:<br />1x Camisa Flamengo I — M<br />1x Camisa Palmeiras — G<br /><b>Total: R$ 299,80</b></div>
-        <div className={`flex gap-1 pl-2 ${t > 0.4 && t < 0.55 ? "opacity-100" : "hidden"}`}>{[0, 1, 2].map((d) => (<span key={d} style={{ animation: `dots 1s ${d * 0.2}s infinite` }} className="h-1.5 w-1.5 rounded-full bg-white" />))}</div>
-        <div className={`ml-auto max-w-[78%] rounded-2xl rounded-tr-sm bg-[#16A34A] p-2.5 text-[10.5px] transition-all duration-500 ${t > 0.55 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>Pedido recebido! Já te passo o Pix 🙌</div>
-        <div className={`mt-auto rounded-xl border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3 py-2 text-center text-[11px] font-semibold text-[#00D4FF] transition-all duration-500 ${t > 0.8 ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}>✓ Pedido #1 confirmado</div>
+        <div className="mt-1 flex items-center justify-between border-b border-white/10 pb-2"><p className="text-[11px] font-semibold">Finalizar compra</p><span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] text-white/70">🔒 Seguro</span></div>
+        <div className={`rounded-xl bg-white/10 p-2.5 text-[10.5px] leading-snug transition-all duration-500 ${t > 0.08 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>1x Camisa Flamengo I — M<br />1x Camisa Palmeiras — G<br /><b>Total: R$ 299,80</b></div>
+        <div className={`flex gap-2 transition-all duration-500 ${t > 0.3 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>
+          <span className={`flex-1 rounded-lg border px-2 py-1.5 text-center text-[10px] font-semibold ${t > 0.45 ? "border-[#00D4FF] bg-[#00D4FF]/15 text-[#00D4FF]" : "border-white/15 text-white/70"}`}>Pix</span>
+          <span className="flex-1 rounded-lg border border-white/15 px-2 py-1.5 text-center text-[10px] font-semibold text-white/70">Cartão</span>
+        </div>
+        <div className={`mx-auto grid h-24 w-24 place-items-center rounded-xl bg-white p-1.5 transition-all duration-500 ${t > 0.5 && t < 0.8 ? "scale-100 opacity-100" : "hidden"}`}>
+          <div className="h-full w-full" style={{ backgroundImage: "linear-gradient(90deg,#111 50%,transparent 50%),linear-gradient(#111 50%,transparent 50%)", backgroundSize: "10px 10px", opacity: 0.85 }} />
+        </div>
+        <div className={`mt-auto rounded-xl border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3 py-2 text-center text-[11px] font-semibold text-[#00D4FF] transition-all duration-500 ${t > 0.8 ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}>✓ Pagamento confirmado · Pedido #1</div>
       </div>
       <div className={`${base} !px-0 ${i === 5 ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`} style={{ background: "linear-gradient(180deg,#0E3B22 0%,#071A12 55%,#04070D 100%)" }}>
         <div className="mt-6 text-center"><p className="text-[34px] font-semibold leading-none tracking-tight">9:41</p><p className="mt-1 text-[9px] text-white/70">quinta-feira, 3 de dezembro</p></div>

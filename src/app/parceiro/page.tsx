@@ -88,7 +88,7 @@ export default function Parceiro() {
   const ativas = r.lojas.filter((l) => l.status === "ativa").length;
   const mensal = ativas * 47 * (r.pct / 100);
   const mensagens = [
-    ["Mensagem curta", `Quer ter seu catálogo digital de camisas de time, com pedido no WhatsApp e pagamento por Pix e cartão? Crie sua loja no Catalogol por aqui: ${link}`],
+    ["Mensagem curta", `Quer ter sua loja online de camisas de time, com pagamento por Pix e cartão? Crie sua loja no Catalogol por aqui: ${link}`],
     ["Para lojista que já vende", `Fala! Se você já vende camisa de time, dá pra ter um site profissional em minutos, sem pagar mensalidade de plataforma cara. ${r.tipo === "fornecedor" ? "Os produtos já vêm cadastrados e atualizados automaticamente. " : ""}Cria a sua pelo meu link: ${link}`],
   ];
 

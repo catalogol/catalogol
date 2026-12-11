@@ -78,7 +78,7 @@ export default function Entrar() {
           </div>
         ))}
         <div className="absolute inset-x-10 bottom-10 rounded-2xl bg-black/25 px-6 py-4 text-lg font-bold text-white backdrop-blur-md">
-          Seu site de camisas de time, pronto para vender no WhatsApp.
+          Sua loja de camisas de time, pronta para vender online.
         </div>
       </div>
 
