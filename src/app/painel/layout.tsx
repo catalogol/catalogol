@@ -156,6 +156,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   async function confirmaModo(modo: Modo | null) {
     if (modo && loja) await salvaModoVenda(db, loja.id, modo);
     setEscolheVenda(0);
+    router.replace("/painel/assinatura");
   }
 
   async function confirmaJaVende(itens: string[] | null) {
