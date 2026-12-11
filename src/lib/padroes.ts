@@ -31,6 +31,8 @@ export type ConfigVitrine = {
   politicasExtras: { id: string; t: string; x: string }[];
   /** Como a loja vende: só pedido pelo WhatsApp (catalogo), só pagamento na loja (site) ou os dois (ambos, padrão). */
   modoVenda: "catalogo" | "site" | "ambos";
+  /** Mostra o WhatsApp da loja no site (botão flutuante, rodapé, avisos). false = nenhum WhatsApp aparece; vale com pagamento online. */
+  mostrarWhats: boolean;
   /** Onde o lojista já vende (resposta do cadastro): instagram, whatsapp, plataforma, ou comecando. */
   jaVende: string[];
   /** Título e descrição que aparecem no Google e na prévia do link (WhatsApp, Instagram). null = automático. */
@@ -39,7 +41,7 @@ export type ConfigVitrine = {
   /** De onde vêm os produtos: estoque próprio, dropshipping (fornecedor envia) ou os dois. null = não informado. */
   origemProdutos: "estoque" | "dropshipping" | "ambos" | null;
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
@@ -60,6 +62,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
+    mostrarWhats: (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
     modoVenda: (() => { const m = (o as { modoVenda?: unknown }).modoVenda; return m === "catalogo" || m === "site" ? m : "ambos"; })(),
     jaVende: (() => { const x = (o as { jaVende?: unknown }).jaVende; return Array.isArray(x) ? x.filter((n): n is string => ["instagram", "whatsapp", "plataforma", "comecando"].includes(String(n))) : []; })(),
     origemProdutos: (() => { const m = (o as { origemProdutos?: unknown }).origemProdutos; return m === "estoque" || m === "dropshipping" || m === "ambos" ? m : null; })(),
@@ -153,7 +156,26 @@ export const POLITICAS_IDS: { id: string; t: string }[] = [
   { id: "pagamento", t: "Formas de pagamento" },
   { id: "duvidas", t: "Tirar dúvidas" },
 ];
-export function politicaPadrao(id: string, nome: string): string {
+/** Versão do FAQ padrão para lojas que não mostram o WhatsApp. */
+export const FAQ_PADRAO_SEM_ZAP: PerguntaFaq[] = [
+  { p: "Qual o prazo de entrega?", r: "O prazo depende do tipo de envio e do seu endereço. Você vê o prazo certinho para a sua região na hora de finalizar a compra." },
+  { p: "Como faço para comprar?", r: "Escolha a camisa e o tamanho, adicione ao pedido e toque em Finalizar compra. Você paga direto na loja, por Pix ou cartão, e acompanha o envio pelo rastreio." },
+  { p: "As camisas são de qualidade?", r: "Sim. Trabalhamos com camisas de boa qualidade, com acabamento e tecido próprios para o uso no dia a dia." },
+  { p: "Posso trocar se o tamanho não servir?", r: "Pode. Se o tamanho não servir, entre em contato pelo e-mail da loja e combinamos a troca. Use o provador virtual na página do produto para acertar de primeira." },
+  { p: "Quais as formas de pagamento?", r: "Você paga direto na loja, por Pix ou cartão de crédito, de forma segura." },
+];
+export const faqPadrao = (semZap: boolean) => (semZap ? FAQ_PADRAO_SEM_ZAP : FAQ_PADRAO);
+
+export function politicaPadrao(id: string, nome: string, semZap = false): string {
+  if (semZap) {
+    switch (id) {
+      case "sobre": return `A ${nome} trabalha com camisas de time de alta qualidade, com envio para todo o Brasil.`;
+      case "trocas": return "Se o tamanho não servir ou houver algum problema, entre em contato em até 7 dias após o recebimento que resolvemos a troca.";
+      case "prazo": return "Enviamos para todo o Brasil com código de rastreio. O prazo depende do tipo de envio escolhido e da sua região, e você vê o prazo na hora de finalizar a compra.";
+      case "pagamento": return "Aceitamos Pix e cartão de crédito, com pagamento seguro direto na loja.";
+      default: return "Ficou com alguma dúvida? Entre em contato pelo e-mail da loja e respondemos rapidinho.";
+    }
+  }
   switch (id) {
     case "sobre": return `A ${nome} trabalha com camisas de time de alta qualidade, com atendimento direto pelo WhatsApp do começo ao fim.`;
     case "trocas": return "Se o tamanho não servir ou houver algum problema, chame no WhatsApp em até 7 dias após o recebimento que resolvemos a troca.";

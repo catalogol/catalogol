@@ -7,7 +7,7 @@ export const revalidate = 60;
 export default async function Informacoes({ params }: { params: Promise<{ slug: string }> }) {
   const loja = await getLoja((await params).slug);
   if (!loja) notFound();
-  const blocos = POLITICAS_IDS.map((b) => ({ id: b.id, t: b.t, x: loja.vitrine.politicas[b.id] ?? politicaPadrao(b.id, loja.nome) })).concat(loja.vitrine.politicasExtras.map((b) => ({ id: b.id, t: b.t, x: b.x })));
+  const blocos = POLITICAS_IDS.map((b) => ({ id: b.id, t: b.t, x: loja.vitrine.politicas[b.id] ?? politicaPadrao(b.id, loja.nome, !loja.vitrine.mostrarWhats) })).concat(loja.vitrine.politicasExtras.map((b) => ({ id: b.id, t: b.t, x: b.x })));
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <h1 className="text-3xl font-extrabold tracking-tight">Informações</h1>

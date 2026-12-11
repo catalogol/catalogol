@@ -26,8 +26,9 @@ const mascaraTel = (v: string) => {
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 };
 
-export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagamentos: pagamentosLoja, freteAtivo, modoVenda = "ambos" }: { modoVenda?: "catalogo" | "site" | "ambos"; lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string; pagamentos: boolean; freteAtivo: boolean }) {
+export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagamentos: pagamentosLoja, freteAtivo, modoVenda = "ambos", mostrarWhats = true }: { mostrarWhats?: boolean; modoVenda?: "catalogo" | "site" | "ambos"; lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string; pagamentos: boolean; freteAtivo: boolean }) {
   const pagamentos = pagamentosLoja && modoVenda !== "catalogo";
+  const semZap = !mostrarWhats; // o lojista escondeu o WhatsApp: só pagamento online
   const modo = useRef<"whatsapp" | "pagar">("whatsapp");
   const [pagando, setPagando] = useState(false);
   const chave = `catalogol:pedido:${slug}`;
@@ -117,12 +118,13 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    const pagar = modo.current === "pagar" && pagamentos && !temPrecoFaltando && total > 0 && (!freteAtivo || !!escolhido);
-    if (!whatsapp) return;
+    const pagar = (modo.current === "pagar" || semZap) && pagamentos && !temPrecoFaltando && total > 0 && (!freteAtivo || !!escolhido);
+    if (!semZap && !whatsapp) return;
     if (d.nome.trim().length < 3) return setErro("Informe seu nome completo.");
     if (d.whatsapp.replace(/\D/g, "").length < 10) return setErro("Informe um WhatsApp com DDD.");
     if (d.cep.replace(/\D/g, "").length !== 8 || !d.rua.trim() || !d.numero.trim() || !d.cidade.trim() || !d.uf.trim()) return setErro("Preencha o endereço de entrega completo (CEP, rua, número, cidade e UF).");
     if (freteAtivo && !escolhido && !freteIndisponivel) return setErro("Escolha uma opção de frete para continuar.");
+    if (semZap && !pagar) return setErro("O pagamento online não está disponível para este pedido agora. Tente novamente em instantes.");
     setErro("");
     setErroSistema("");
     try {
@@ -206,7 +208,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
       return setErro(err instanceof Error ? err.message : "Não consegui registrar o pedido.");
     }
     rastreia("Lead", { itens: itens.map((x) => ({ id: x.id, nome: x.nome, preco: x.preco, qtd: x.qtd })), valor: subtotalFinal });
-    window.location.href = `https://wa.me/${whatsappInternacional(whatsapp)}?text=${encodeURIComponent(texto)}`;
+    window.location.href = `https://wa.me/${whatsappInternacional(whatsapp ?? "")}?text=${encodeURIComponent(texto)}`;
   }
 
   const passo = (n: number, t: string) => (
@@ -276,7 +278,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
 
       {itens.length > 0 && etapa === 2 && (
         <form onSubmit={enviar} className="space-y-4">
-          <p className="text-sm text-zinc-600">Preencha seus dados para a loja calcular o frete e confirmar o pedido. Depois você segue para o WhatsApp.</p>
+          <p className="text-sm text-zinc-600">Preencha seus dados para a loja calcular o frete e confirmar o pedido. {semZap ? "Depois você escolhe como pagar." : "Depois você segue para o WhatsApp."}</p>
           <div>
             <label className={rotulo}>Nome completo *</label>
             <input className={campo} value={d.nome} onChange={(e) => set("nome", e.target.value)} autoComplete="name" />
@@ -346,7 +348,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
                   ))}
                 </ul>
               )}
-              {freteIndisponivel && <ErroWhats mensagem={resumo?.erroFrete ?? "Não consegui calcular o frete para este CEP."} whatsapp={whatsapp} nomeLoja={nomeLoja} />}
+              {freteIndisponivel && <ErroWhats mensagem={resumo?.erroFrete ?? "Não consegui calcular o frete para este CEP."} whatsapp={semZap ? null : whatsapp} nomeLoja={nomeLoja} />}
             </div>
           )}
           <div>
@@ -379,15 +381,16 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
             <textarea className={campo} rows={2} value={d.obs} onChange={(e) => set("obs", e.target.value)} />
           </div>
           {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
-          <ErroWhats mensagem={erroSistema} whatsapp={whatsapp} nomeLoja={nomeLoja} />
-          {whatsapp ? (
+          <ErroWhats mensagem={erroSistema} whatsapp={semZap ? null : whatsapp} nomeLoja={nomeLoja} />
+          {semZap || whatsapp ? (
             <div className="space-y-3">
             {podePagar && (
               <button onClick={() => { modo.current = "pagar"; }} disabled={pagando} className="w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest text-white disabled:opacity-60" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>
                 {pagando ? "Abrindo pagamento..." : "Pagar agora (Pix ou cartão)"}
               </button>
             )}
-            {!(podePagar && modoVenda === "site") && <button onClick={() => { modo.current = "whatsapp"; }} disabled={pagando} className={`w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest disabled:opacity-60 ${podePagar ? "border border-[#25d366] text-[#128c4a]" : "bg-[#25d366] text-white"}`}>{podePagar ? "Combinar pelo WhatsApp" : "Enviar pedido pelo WhatsApp"}</button>}
+            {!semZap && !(podePagar && modoVenda === "site") && <button onClick={() => { modo.current = "whatsapp"; }} disabled={pagando} className={`w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest disabled:opacity-60 ${podePagar ? "border border-[#25d366] text-[#128c4a]" : "bg-[#25d366] text-white"}`}>{podePagar ? "Combinar pelo WhatsApp" : "Enviar pedido pelo WhatsApp"}</button>}
+            {semZap && !podePagar && <p className="text-center text-sm font-semibold text-red-600">O pagamento online ainda não está disponível nesta loja.</p>}
             {podePagar && !freteAtivo && <p className="text-center text-xs text-zinc-500">O pagamento online cobra só os produtos. O frete é combinado com a loja.</p>}
             </div>
           ) : (

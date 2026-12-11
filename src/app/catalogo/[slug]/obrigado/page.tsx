@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabasePublico } from "@/lib/supabase/public";
 import { whatsappInternacional } from "@/lib/format";
+import { lerVitrine } from "@/lib/padroes";
 import { clienteAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function Obrigado({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ pedido?: string }> }) {
   const { slug } = await params;
   const { pedido } = await searchParams;
-  const { data: loja } = await supabasePublico().from("lojas").select("nome,whatsapp,cor_principal").eq("slug", slug).maybeSingle();
+  const { data: loja } = await supabasePublico().from("lojas").select("nome,whatsapp,cor_principal,vitrine").eq("slug", slug).maybeSingle();
   if (!loja) notFound();
   let status: string | null = null;
   if (pedido && /^[0-9a-f-]{36}$/i.test(pedido)) {
@@ -26,7 +27,7 @@ export default async function Obrigado({ params, searchParams }: { params: Promi
     : pendente
       ? "Assim que o pagamento for confirmado, a loja é avisada automaticamente. Se pagou por Pix, pode levar alguns minutos."
       : "Se você não concluiu o pagamento, volte ao catálogo e refaça o pedido ou fale com a loja.";
-  const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
+  const whats = loja.whatsapp && lerVitrine((loja as { vitrine?: unknown }).vitrine).mostrarWhats ? whatsappInternacional(loja.whatsapp) : null;
   return (
     <main className="mx-auto max-w-md space-y-5 px-4 py-16 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white" style={{ background: ok ? "#16a34a" : loja.cor_principal }}>{ok ? "✓" : "…"}</div>

@@ -57,7 +57,7 @@ export default async function LojaLayout({ children, params }: { children: React
   // Pixels do lojista (se a coluna ainda não existir, a consulta falha e a loja segue sem pixel).
   const { data: px } = await supabasePublico().from("lojas").select("pixels").eq("id", loja.id).maybeSingle();
   const pixels = lerPixels((px as { pixels?: unknown } | null)?.pixels);
-  const whats = loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null;
+  const whats = loja.whatsapp && loja.vitrine.mostrarWhats ? whatsappInternacional(loja.whatsapp) : null;
 
   return (
     <div className={`loja overflow-x-clip ${loja.vitrine.tema === "escuro" ? "tema-escuro" : ""}`} style={{ ["--cor" as string]: loja.cor_principal, ...(loja.vitrine.corBotao ? { ["--cor-botao" as string]: loja.vitrine.corBotao, ["--cor-botao-texto" as string]: textoSobre(loja.vitrine.corBotao) } : {}) }}>

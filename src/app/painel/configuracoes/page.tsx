@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slugify, soDigitos } from "@/lib/format";
-import { EscolhaModo, lerModoVenda, salvaModoVenda, type Modo } from "../ModoVenda";
+import { EscolhaModo, lerModoVenda, salvaModoVenda, salvaMostrarWhats, type Modo } from "../ModoVenda";
 import { publicaAgora } from "@/lib/revalida";
 import { useLoja } from "../LojaContext";
 import { btnPreto, campo, card, Selo, Titulo } from "../ui";
@@ -17,6 +17,15 @@ export default function Configuracoes() {
   async function mudaModo(m: Modo) {
     setModoVenda(m);
     await salvaModoVenda(db, loja.id, m);
+    publicaAgora();
+  }
+  const [mostrarZap, setMostrarZap] = useState<boolean | null>(null);
+  useEffect(() => {
+    db.from("lojas").select("vitrine").eq("id", loja.id).maybeSingle().then(({ data }: { data: { vitrine?: { mostrarWhats?: unknown } | null } | null }) => setMostrarZap(data?.vitrine?.mostrarWhats !== false));
+  }, [db, loja.id]);
+  async function mudaZap(v: boolean) {
+    setMostrarZap(v);
+    await salvaMostrarWhats(db, loja.id, v);
     publicaAgora();
   }
   const router = useRouter();
@@ -123,6 +132,16 @@ export default function Configuracoes() {
           <p className="mt-1 text-zinc-500">Define como o cliente fecha o pedido na sua loja.</p>
         </div>
         {modoVenda && <EscolhaModo valor={modoVenda} onChange={mudaModo} />}
+        {mostrarZap !== null && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-4">
+            <input type="checkbox" className="mt-1 h-4 w-4" checked={mostrarZap} onChange={(e) => mudaZap(e.target.checked)} />
+            <span>
+              <b>Mostrar o meu WhatsApp no site</b>
+              <span className="mt-1 block text-zinc-500">Desmarcando, o WhatsApp some de toda a loja: botão flutuante, rodapé, páginas de pedido e textos. O cliente só compra pagando online por Pix ou cartão, então conecte o Mercado Pago ou a InfinitePay abaixo antes de desligar.</span>
+              {!mostrarZap && !mp && !ip && <span className="mt-2 block font-semibold text-red-600">Atenção: sem pagamento online conectado, ninguém consegue finalizar um pedido.</span>}
+            </span>
+          </label>
+        )}
       </section>
 
       <section className={`${card} space-y-4 text-sm`}>

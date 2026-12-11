@@ -9,7 +9,7 @@ export type ItemPedido = { id: string; nome: string; preco: number | null; taman
 const BENEFICIOS = [
   { t: "Envio para todo o Brasil", d: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01" },
   { t: "Compra 100% segura", d: "M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z" },
-  { t: "Atendimento no WhatsApp", d: "M4 20l1.3-4A8 8 0 1 1 8 18.7z" },
+  { t: "Atendimento no WhatsApp", d: "M4 20l1.3-4A8 8 0 1 1 8 18.7z", zap: true },
   { t: "Qualidade premium", d: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" },
 ];
 
@@ -28,6 +28,7 @@ export default function AdicionaAoPedido({
   cor,
   personalizacao: valorPers,
   estoque,
+  mostrarWhats = true,
 }: {
   slug: string;
   produto: { id: string; nome: string; preco: number | null; foto?: string };
@@ -37,6 +38,8 @@ export default function AdicionaAoPedido({
   personalizacao: number | null;
   /** null = produto sem controle de estoque; senão, unidades por tamanho */
   estoque?: Record<string, number> | null;
+  /** false = o lojista escondeu o WhatsApp: o benefício vira "Atendimento rápido". */
+  mostrarWhats?: boolean;
 }) {
   const [tamanho, setTamanho] = useState("");
   const [qtd, setQtd] = useState(1);
@@ -175,12 +178,12 @@ export default function AdicionaAoPedido({
       </button>
 
       <div className="grid grid-cols-2 gap-3">
-        {BENEFICIOS.map((b) => (
+        {BENEFICIOS.map((b0) => { const b = b0.zap && !mostrarWhats ? { ...b0, t: "Atendimento rápido" } : b0; return (
           <div key={b.t} className="flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-3 text-xs font-semibold sm:text-sm" >
             <span style={{ color: cor }}><Ico d={b.d} /></span>
             {b.t}
           </div>
-        ))}
+        ); })}
       </div>
     </div>
   );

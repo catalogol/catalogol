@@ -46,7 +46,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   const { data: mj } = await db.from("lojas").select("medidas").eq("id", loja.id).maybeSingle();
   const medidas = lerMedidas((mj as { medidas?: unknown } | null)?.medidas);
 
-  const descricao = p.descricao?.trim() || `${p.nome}. Envio para todo o Brasil — o pedido é finalizado pelo WhatsApp, onde combinamos pagamento e frete.`;
+  const descricao = p.descricao?.trim() || `${p.nome}. ${loja.vitrine.mostrarWhats ? "Envio para todo o Brasil — o pedido é finalizado pelo WhatsApp, onde combinamos pagamento e frete." : "Envio para todo o Brasil, com pagamento seguro por Pix ou cartão."}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
@@ -72,7 +72,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
             )}
           </div>
 
-          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} estoque={p.rastrear_estoque ? ((p.estoque ?? {}) as Record<string, number>) : null} cor={cor} personalizacao={loja.personalizacao_ativa ? Number(loja.personalizacao_valor) : null} />
+          <AdicionaAoPedido slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: fotos[0] }} tamanhos={expandeTamanhos(p.tamanhos)} estoque={p.rastrear_estoque ? ((p.estoque ?? {}) as Record<string, number>) : null} cor={cor} personalizacao={loja.personalizacao_ativa ? Number(loja.personalizacao_valor) : null} mostrarWhats={loja.vitrine.mostrarWhats} />
 
           <details open className="group border-t border-zinc-200 pt-4">
             <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-extrabold">

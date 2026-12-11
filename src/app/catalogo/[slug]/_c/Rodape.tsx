@@ -15,7 +15,7 @@ export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">
             <p className="text-lg font-extrabold">{nome}</p>
-            <p className="mt-2 text-sm leading-relaxed text-white/70">Envio para todo o Brasil com rastreio · atendimento humano no WhatsApp.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">{whats ? "Envio para todo o Brasil com rastreio · atendimento humano no WhatsApp." : "Envio para todo o Brasil com rastreio."}</p>
             <p className="mt-2 text-xs text-white/50">Seg a Sáb, 08h às 18h</p>
             {zap && (
               <a href={zap} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#25d366] px-5 py-2.5 text-sm font-bold text-white">

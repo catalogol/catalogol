@@ -19,6 +19,14 @@ export async function salvaModoVenda(db: SupabaseClient, lojaId: string, modo: M
   return !error;
 }
 
+/** Mostra ou esconde o WhatsApp da loja em todo o site, sem perder o resto da configuração. */
+export async function salvaMostrarWhats(db: SupabaseClient, lojaId: string, mostrar: boolean): Promise<boolean> {
+  const { data } = await db.from("lojas").select("vitrine").eq("id", lojaId).maybeSingle();
+  const atual = (data?.vitrine && typeof data.vitrine === "object" ? data.vitrine : {}) as Record<string, unknown>;
+  const { error } = await db.from("lojas").update({ vitrine: { ...atual, mostrarWhats: mostrar } }).eq("id", lojaId);
+  return !error;
+}
+
 export const JA_VENDE: { id: string; titulo: string; texto: string }[] = [
   { id: "instagram", titulo: "Vendo pelo Instagram", texto: "Ex.: Instagram, Facebook, TikTok" },
   { id: "whatsapp", titulo: "Vendo pelo WhatsApp", texto: "Ex.: lista de clientes, grupos, status" },

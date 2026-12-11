@@ -13,7 +13,7 @@ import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
 import type { Banner } from "@/lib/loja";
 import { BannerFaixa } from "./_c/BannerImg";
-import { FAQ_PADRAO, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
+import { faqPadrao, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
 const POR_PAGINA = 24;
@@ -178,9 +178,9 @@ export default async function Catalogo({ params, searchParams }: Props) {
             <BannerFaixa key={(b.url || b.titulo || "") + k} b={b} padrao={loja.banner_modo} />
           ))}
           <ComoRecebe itens={loja.recebe} />
-          {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? DEPOIMENTOS_PADRAO} />}
+          {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? (vt.mostrarWhats ? DEPOIMENTOS_PADRAO : DEPOIMENTOS_PADRAO.map((d) => ({ ...d, texto: d.texto.replace(" no WhatsApp", "") })))} />}
           <div id="duvidas" className="scroll-mt-24" />
-          <Faq itens={loja.faq ?? FAQ_PADRAO} cor={cor} />
+          <Faq itens={loja.faq ?? faqPadrao(!vt.mostrarWhats)} cor={cor} />
         </>
       )}
 

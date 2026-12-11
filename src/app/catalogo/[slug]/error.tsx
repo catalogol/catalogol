@@ -3,13 +3,14 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import ErroWhats from "./_c/ErroWhats";
+import { lerVitrine } from "@/lib/padroes";
 
 /** Se qualquer página do catálogo quebrar, o cliente é levado ao WhatsApp da loja em vez de ficar sem resposta. */
 export default function ErroCatalogo({ reset }: { error: Error; reset: () => void }) {
   const { slug } = useParams<{ slug: string }>();
   const [loja, setLoja] = useState<{ nome: string; whatsapp: string | null } | null>(null);
   useEffect(() => {
-    supabaseBrowser().from("lojas").select("nome,whatsapp").eq("slug", slug).maybeSingle().then(({ data }: { data: { nome: string; whatsapp: string | null } | null }) => setLoja(data));
+    supabaseBrowser().from("lojas").select("nome,whatsapp,vitrine").eq("slug", slug).maybeSingle().then(({ data }: { data: { nome: string; whatsapp: string | null; vitrine?: unknown } | null }) => setLoja(data ? { nome: data.nome, whatsapp: lerVitrine(data.vitrine).mostrarWhats ? data.whatsapp : null } : null));
   }, [slug]);
   return (
     <main className="mx-auto max-w-md space-y-4 px-4 py-16 text-center">

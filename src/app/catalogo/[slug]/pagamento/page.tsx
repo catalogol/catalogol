@@ -3,6 +3,7 @@ import { supabasePublico } from "@/lib/supabase/public";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { chavePublica } from "@/lib/mercadopago";
 import { whatsappInternacional } from "@/lib/format";
+import { lerVitrine } from "@/lib/padroes";
 import { confirmaPedidoInfinitePay } from "@/lib/infinitepay";
 import Pagamento from "./Pagamento";
 
@@ -14,7 +15,7 @@ const passouDeUmaHora = (iso: string) => Date.now() - new Date(iso).getTime() > 
 export default async function PaginaPagamento({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ pedido?: string; transaction_nsu?: string; slug?: string }> }) {
   const { slug } = await params;
   const { pedido, transaction_nsu: transacao, slug: fatura } = await searchParams;
-  const { data: loja } = await supabasePublico().from("lojas").select("id,nome,whatsapp,cor_principal,pagamento_provedor,infinitepay_handle").eq("slug", slug).maybeSingle();
+  const { data: loja } = await supabasePublico().from("lojas").select("id,nome,whatsapp,cor_principal,pagamento_provedor,infinitepay_handle,vitrine").eq("slug", slug).maybeSingle();
   if (!loja) notFound();
   if (!pedido || !/^[0-9a-f-]{36}$/i.test(pedido)) redirect(`/catalogo/${slug}`);
   const { data: p } = await clienteAdmin().from("pedidos").select("id,numero,total,criado_em,loja_id,pagamento_status,pagamento_meio,pagamento_bandeira,cliente").eq("id", pedido).eq("loja_id", loja.id).maybeSingle();
@@ -31,7 +32,7 @@ export default async function PaginaPagamento({ params, searchParams }: { params
       slug={slug}
       lojaNome={loja.nome}
       cor={loja.cor_principal}
-      whats={loja.whatsapp ? whatsappInternacional(loja.whatsapp) : null}
+      whats={loja.whatsapp && lerVitrine((loja as { vitrine?: unknown }).vitrine).mostrarWhats ? whatsappInternacional(loja.whatsapp) : null}
       pedidoId={p.id}
       numero={p.numero}
       valor={Number(p.total ?? 0)}
