@@ -75,19 +75,12 @@ export default function Indique() {
   return (
     <div className="max-w-3xl space-y-5">
       <Titulo>Indique e Ganhe</Titulo>
-      <div className="p-btn-primario rounded-2xl p-5">
-        {comissao ? (
-          <>
-            <p className="text-lg font-extrabold">Ganhe {Number(saldo?.pct ?? 0).toLocaleString("pt-BR")}% de cada mensalidade dos lojistas que assinarem com o seu link</p>
-            <p className="mt-1 text-sm opacity-90">Você recebe todo mês, enquanto o lojista continuar assinante. Saque por Pix a partir de {brl(saldo?.minimo ?? 100)}, 7 dias depois do pagamento dele.</p>
-          </>
-        ) : (
-          <>
-            <p className="text-lg font-extrabold">Ganhe R$ 100,00 a cada 5 lojas que você trouxer para a plataforma</p>
-            <p className="mt-1 text-sm opacity-90">Vale quando as lojas ativam o plano e continuam ativas por 7 dias. Sem limite de indicações. Vale uma conta por CPF, então cada pessoa conta uma vez.</p>
-          </>
-        )}
-      </div>
+      {comissao && (
+        <div className="p-btn-primario rounded-2xl p-5">
+          <p className="text-lg font-extrabold">Ganhe {Number(saldo?.pct ?? 0).toLocaleString("pt-BR")}% de cada mensalidade dos lojistas que assinarem com o seu link</p>
+          <p className="mt-1 text-sm opacity-90">Você recebe todo mês, enquanto o lojista continuar assinante. Saque por Pix a partir de {brl(saldo?.minimo ?? 100)}, 7 dias depois do pagamento dele.</p>
+        </div>
+      )}
 
       {temCpf === false && (
         <form onSubmit={confirmaCpf} className={`${card} space-y-3 text-sm`}>
