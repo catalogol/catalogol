@@ -1,4 +1,5 @@
 "use client";
+import { EscolhaJaVende, EscolhaModo, salvaJaVende, salvaModoVenda, type Modo } from "./ModoVenda";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -65,6 +66,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   const [aberto, setAberto] = useState(false);
   const [msg, setMsg] = useState("");
   const [pedeSlug, setPedeSlug] = useState(false);
+  const [escolheVenda, setEscolheVenda] = useState(0);
+  const [jaVende, setJaVende] = useState<string[]>([]);
+  const [modoNovo, setModoNovo] = useState<Modo>("ambos");
   const [trocarSenha, setTrocarSenha] = useState(false);
   const [senhaMsg, setSenhaMsg] = useState("");
 
@@ -144,7 +148,18 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     }
     try { localStorage.removeItem("catalogol:ref"); } catch {}
     setMsg("");
+    setEscolheVenda(1);
     carrega();
+  }
+
+  async function confirmaModo(modo: Modo | null) {
+    if (modo && loja) await salvaModoVenda(db, loja.id, modo);
+    setEscolheVenda(0);
+  }
+
+  async function confirmaJaVende(itens: string[] | null) {
+    if (itens && itens.length && loja) await salvaJaVende(db, loja.id, itens);
+    setEscolheVenda(2);
   }
 
   async function sair() {
@@ -193,6 +208,52 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     );
   }
 
+  if (escolheVenda === 1 && loja) {
+    return (
+      <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
+        <div className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.25fr]">
+          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
+            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Você já está vendendo?</h1>
+              <p className="mt-2 text-sm text-zinc-500">Selecione todas as opções que você usa atualmente.</p>
+            </div>
+            <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/2 rounded-full bg-[#0A5CFF]" /></div>
+          </div>
+          <div className="flex flex-col justify-center gap-5 bg-zinc-50 p-8 sm:p-10">
+            <button type="button" onClick={() => confirmaJaVende(null)} className="self-end text-sm font-semibold text-[#0A5CFF]">Pular</button>
+            <EscolhaJaVende valor={jaVende} onChange={setJaVende} />
+            <button type="button" onClick={() => confirmaJaVende(jaVende)} className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Continuar →</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (escolheVenda === 2 && loja) {
+    return (
+      <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
+        <div className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.25fr]">
+          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
+            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Como você vai vender na sua loja?</h1>
+              <p className="mt-2 text-sm text-zinc-500">Isso ajuda a personalizar a sua experiência. Dá pra mudar depois em Configurações.</p>
+            </div>
+            <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-full rounded-full bg-[#0A5CFF]" /></div>
+          </div>
+          <div className="flex flex-col justify-center gap-5 bg-zinc-50 p-8 sm:p-10">
+            <button type="button" onClick={() => confirmaModo(null)} className="self-end text-sm font-semibold text-[#0A5CFF]">Pular</button>
+            <EscolhaModo valor={modoNovo} onChange={setModoNovo} />
+            <button type="button" onClick={() => confirmaModo(modoNovo)} className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Continuar →</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (estado === "sem-loja" || !loja) {
     const f = "mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#0A5CFF] focus:ring-4 focus:ring-[#0A5CFF]/15";
     const rot = "block text-[13px] font-medium text-zinc-600";
@@ -207,7 +268,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Vamos começar a criar sua loja agora mesmo!</h1>
               <p className="mt-2 text-sm text-zinc-500">Leva menos de um minuto. Depois é só importar seus produtos.</p>
             </div>
-            <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/3 rounded-full bg-[#0A5CFF]" /></div>
+            <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/4 rounded-full bg-[#0A5CFF]" /></div>
           </div>
           <div className="flex flex-col justify-center gap-4 bg-zinc-50 p-8 sm:p-10">
             <label className={rot}>Nome da sua marca

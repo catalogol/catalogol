@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slugify, soDigitos } from "@/lib/format";
+import { EscolhaModo, lerModoVenda, salvaModoVenda, type Modo } from "../ModoVenda";
+import { publicaAgora } from "@/lib/revalida";
 import { useLoja } from "../LojaContext";
 import { btnPreto, campo, card, Selo, Titulo } from "../ui";
 
@@ -11,6 +13,13 @@ import { btnPreto, campo, card, Selo, Titulo } from "../ui";
 export default function Configuracoes() {
   const { loja, email, db, recarrega } = useLoja();
   const [salvandoSenha, setSalvandoSenha] = useState(false);
+  const [modoVenda, setModoVenda] = useState<Modo | null>(null);
+  useEffect(() => { lerModoVenda(db, loja.id).then(setModoVenda); }, [db, loja.id]);
+  async function mudaModo(m: Modo) {
+    setModoVenda(m);
+    await salvaModoVenda(db, loja.id, m);
+    publicaAgora();
+  }
   async function trocaSenha(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const form = ev.currentTarget;
@@ -122,6 +131,14 @@ export default function Configuracoes() {
         </div>
         <p className="text-xs text-zinc-500">Logo, cores, banners e avisos ficam em <Link href="/painel/aparencia" className="underline">Layout da Loja</Link>.</p>
       </form>
+
+      <section className={`${card} space-y-3 text-sm`}>
+        <div>
+          <h2 className="font-semibold">Como você vende</h2>
+          <p className="mt-1 text-zinc-500">Define como o cliente fecha o pedido na sua loja.</p>
+        </div>
+        {modoVenda && <EscolhaModo valor={modoVenda} onChange={mudaModo} />}
+      </section>
 
       <section className={`${card} space-y-4 text-sm`}>
         <div>

@@ -26,7 +26,8 @@ const mascaraTel = (v: string) => {
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 };
 
-export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagamentos, freteAtivo }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string; pagamentos: boolean; freteAtivo: boolean }) {
+export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagamentos: pagamentosLoja, freteAtivo, modoVenda = "ambos" }: { modoVenda?: "catalogo" | "site" | "ambos"; lojaId: string; slug: string; nomeLoja: string; whatsapp: string | null; cor: string; pagamentos: boolean; freteAtivo: boolean }) {
+  const pagamentos = pagamentosLoja && modoVenda !== "catalogo";
   const modo = useRef<"whatsapp" | "pagar">("whatsapp");
   const [pagando, setPagando] = useState(false);
   const chave = `catalogol:pedido:${slug}`;
@@ -386,7 +387,7 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
                 {pagando ? "Abrindo pagamento..." : "Pagar agora (Pix ou cartão)"}
               </button>
             )}
-            <button onClick={() => { modo.current = "whatsapp"; }} disabled={pagando} className={`w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest disabled:opacity-60 ${podePagar ? "border border-[#25d366] text-[#128c4a]" : "bg-[#25d366] text-white"}`}>{podePagar ? "Combinar pelo WhatsApp" : "Enviar pedido pelo WhatsApp"}</button>
+            {!(podePagar && modoVenda === "site") && <button onClick={() => { modo.current = "whatsapp"; }} disabled={pagando} className={`w-full rounded-xl py-4 text-sm font-extrabold uppercase tracking-widest disabled:opacity-60 ${podePagar ? "border border-[#25d366] text-[#128c4a]" : "bg-[#25d366] text-white"}`}>{podePagar ? "Combinar pelo WhatsApp" : "Enviar pedido pelo WhatsApp"}</button>}
             {podePagar && !freteAtivo && <p className="text-center text-xs text-zinc-500">O pagamento online cobra só os produtos. O frete é combinado com a loja.</p>}
             </div>
           ) : (
