@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AvisoProvider, useMsg } from "../../painel/Aviso";
 import { btn, btnPreto, card, Selo } from "../../painel/ui";
+import FichaLoja from "./FichaLoja";
 import Conversa, { hora } from "../../painel/suporte/Conversa";
 import { SELO_STATUS, type Chamado } from "../../painel/suporte/dados";
 
-type Linha = Chamado & { lojas: { nome: string; slug: string; whatsapp: string | null } | null };
+type Linha = Chamado & { loja_id: string; lojas: { nome: string; slug: string; whatsapp: string | null } | null };
 
 export default function AdminSuporte() {
   return (
@@ -32,7 +33,7 @@ function Interno() {
     if (!s.session) return router.replace("/entrar");
     const { data: admin } = await db.rpc("eh_admin");
     if (!admin) return setEstado("negado");
-    const { data } = await db.from("chamados").select("id,numero,motivo,status,atualizado_em,lojas(nome,slug,whatsapp)").order("atualizado_em", { ascending: false });
+    const { data } = await db.from("chamados").select("id,loja_id,numero,motivo,status,atualizado_em,lojas(nome,slug,whatsapp)").order("atualizado_em", { ascending: false });
     setLista((data as unknown as Linha[]) ?? []);
     setEstado("ok");
   }, [db, router]);
@@ -92,6 +93,7 @@ function Interno() {
             {atual.status === "resolvido" ? <button className={btn} onClick={() => muda(atual, "aguardando_equipe")}>Reabrir</button> : <button className={btnPreto} onClick={() => muda(atual, "resolvido")}>Marcar como resolvido</button>}
           </div>
         </div>
+        <FichaLoja db={db} lojaId={atual.loja_id} />
         <Conversa db={db} chamadoId={atual.id} souEquipe resolvido={atual.status === "resolvido"} aoMudar={carrega} />
       </div>,
     );
