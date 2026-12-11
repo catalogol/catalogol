@@ -127,7 +127,7 @@ export default function Metricas() {
   const atencao = [
     { n: aguardando, t: "pedidos esperando resposta no WhatsApp", href: "/painel/pedidos?status=novo", cor: "text-sky-700 bg-sky-50" },
     { n: pixNaoPago.length, t: "Pix gerados e ainda não pagos", href: "/painel/pedidos?pagamento=pendente", cor: "text-amber-700 bg-amber-50" },
-    { n: abandonados.length, t: `carrinhos abandonados${valorAband ? ` (${brl(valorAband)} parados)` : ""}`, href: "", cor: "text-rose-700 bg-rose-50" },
+    { n: abandonados.length, t: `carrinhos abandonados${valorAband ? ` (${brl(valorAband)} parados)` : ""}`, href: "/painel/carrinhos", cor: "text-rose-700 bg-rose-50" },
   ];
 
   return (

@@ -65,6 +65,16 @@ export default function Carrinho({ lojaId, slug, nomeLoja, whatsapp, cor, pagame
   }
   const set = (k: keyof Dados, v: string) => setD((x) => ({ ...x, [k]: v }));
 
+  // Guarda o contato no carrinho para o lojista poder chamar quem não terminou a compra.
+  useEffect(() => {
+    if (etapa !== 2 || itens.length === 0) return;
+    if (d.whatsapp.replace(/\D/g, "").length < 10 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return;
+    const t = setTimeout(() => {
+      supabaseBrowser().rpc("salva_contato_carrinho", { p_loja: lojaId, p_visitante: idVisitante(), p_nome: d.nome, p_whatsapp: d.whatsapp, p_email: d.email }).then(() => {}, () => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [etapa, itens.length, d.nome, d.whatsapp, d.email, lojaId]);
+
   async function buscaCep(valor: string) {
     const cep = valor.replace(/\D/g, "");
     if (cep.length !== 8) return;
