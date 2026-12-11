@@ -107,10 +107,10 @@ export default function AtualizacaoAutomatica() {
             {forn.proximo ? `. Próxima: ${new Date(forn.proximo).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}.{" "}
             <Link href="/painel/fornecedor" className="font-semibold underline">Ver ou ajustar na aba Fornecedor</Link>
           </p>
-          <p className="text-xs text-emerald-900/70">A opção abaixo (Yupoo) é só para quem quer acompanhar outro fornecedor por link. Para o catálogo da {forn.nome} você não precisa mexer nela.</p>
         </section>
       )}
 
+      {!forn && (<>
       <section className={`${card} space-y-4`}>
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -172,6 +172,7 @@ export default function AtualizacaoAutomatica() {
         {!quando && e.sync_ativo && <p className="text-zinc-600">Ainda não houve nenhuma checagem. Toque em “Atualizar agora” para começar.</p>}
         <p className="text-xs text-zinc-500">Produtos que saírem do fornecedor ficam escondidos (não são apagados) e voltam sozinhos se o fornecedor recolocar.</p>
       </section>
+      </>)}
     </div>
   );
 }
