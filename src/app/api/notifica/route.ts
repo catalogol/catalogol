@@ -30,8 +30,9 @@ export async function POST(request: Request) {
     // Marca como avisado de forma atômica: cada pedido gera no máximo um e-mail, e só nos primeiros minutos.
     const { data: p } = await db.from("pedidos").update({ notificado_em: new Date().toISOString() }).eq("id", id).is("notificado_em", null).gte("criado_em", desde).select("loja_id,itens,total,numero,cliente").maybeSingle();
     if (!p) return Response.json({ ok: false });
-    const { data: loja } = await db.from("lojas").select("nome,dono_id").eq("id", p.loja_id).maybeSingle();
+    const { data: loja } = await db.from("lojas").select("nome,dono_id,notificacoes").eq("id", p.loja_id).maybeSingle();
     if (!loja) return Response.json({ ok: false });
+    if ((loja.notificacoes as { pedido?: boolean } | null)?.pedido === false) return Response.json({ ok: false, motivo: "desligado" });
     const itens = (p.itens as { qtd: number; nome: string; tamanho: string }[]).map((i) => `${i.qtd}x ${i.nome} (${i.tamanho})`);
     const c = p.cliente as { nome: string; whatsapp: string; cidade: string; uf: string } | null;
     const ok = await enviaEmail({
@@ -51,10 +52,11 @@ export async function POST(request: Request) {
     const { data: m } = await db.from("chamado_mensagens").update({ notificado_em: new Date().toISOString() }).eq("id", id).is("notificado_em", null).gte("criado_em", desde).select("autor,texto,chamado_id").maybeSingle();
     if (!m) return Response.json({ ok: false });
     const { data: c } = await db.from("chamados").select("numero,motivo,loja_id").eq("id", m.chamado_id).maybeSingle();
-    const { data: loja } = c ? await db.from("lojas").select("nome,dono_id").eq("id", c.loja_id).maybeSingle() : { data: null };
+    const { data: loja } = c ? await db.from("lojas").select("nome,dono_id,notificacoes").eq("id", c.loja_id).maybeSingle() : { data: null };
     if (!c || !loja) return Response.json({ ok: false });
     const trecho = m.texto.length > 300 ? m.texto.slice(0, 300) + "…" : m.texto;
     if (m.autor === "equipe") {
+      if ((loja.notificacoes as { suporte?: boolean } | null)?.suporte === false) return Response.json({ ok: false, motivo: "desligado" });
       const ok = await enviaEmail({
         para: await emailDoDono(loja.dono_id),
         assunto: `A equipe respondeu seu chamado #${c.numero}`,
