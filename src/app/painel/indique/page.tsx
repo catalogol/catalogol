@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { ContadorBonus, useBonus } from "../BonusIndique";
 import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { brl } from "@/lib/format";
@@ -25,6 +26,7 @@ export default function Indique() {
   const [saques, setSaques] = useState<Saque[]>([]);
   const [pix, setPix] = useState("");
   const [sacando, setSacando] = useState(false);
+  const { bonus, carrega: carregaBonus } = useBonus();
 
   const carrega = useCallback(async () => {
     setOrigem(window.location.origin);
@@ -111,6 +113,14 @@ export default function Indique() {
               <div key={r} className="rounded-xl bg-zinc-50 p-3"><div className="text-2xl font-extrabold">{v}</div><div className="text-xs text-zinc-500">{r}</div></div>
             ))}
           </div>
+        </section>
+      )}
+
+      {!comissao && temCpf && (
+        <section className={`${card} space-y-3 text-sm`}>
+          <h2 className="font-semibold">Ganhe {brl(100)} a cada 5 lojas</h2>
+          <p className="text-zinc-500">Quando 5 lojas indicadas ativarem o plano e seguirem ativas por 7 dias, o saque é liberado e o Pix cai em até 7 dias.</p>
+          <ContadorBonus bonus={bonus} carrega={carregaBonus} />
         </section>
       )}
 

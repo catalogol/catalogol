@@ -1,4 +1,5 @@
 "use client";
+import { PopupBonus, useBonus } from "./BonusIndique";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { brl } from "@/lib/format";
@@ -62,11 +63,25 @@ export default function Inicio() {
   const hora = new Date().getHours();
   const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
 
+  const [bonusAberto, setBonusAberto] = useState(false);
+  const { comissao: modoComissao } = useBonus();
   return (
     <div className="space-y-6">
       <Titulo sub="Resumo da sua loja nos últimos dias." acoes={<Link href="/painel/produtos/importar" className={btnPreto}>+ Importar produtos</Link>}>
         {saudacao}, <span className="p-texto-marca">{loja.nome}</span>
       </Titulo>
+
+      {!modoComissao && (
+        <button type="button" onClick={() => setBonusAberto(true)} className="flex w-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#0A5CFF] to-[#00B8FF] p-5 text-left text-white shadow-lg shadow-blue-500/25 transition hover:brightness-105">
+          <span>
+            <span className="block text-xs font-bold uppercase tracking-widest opacity-90">Indique e ganhe</span>
+            <span className="block text-2xl font-extrabold">Ganhe R$ 100,00</span>
+            <span className="block text-sm opacity-95">A cada 5 lojas que você trouxer para a plataforma</span>
+          </span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/20 text-xl">→</span>
+        </button>
+      )}
+      <PopupBonus aberto={bonusAberto} onFechar={() => setBonusAberto(false)} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Metrica rotulo="Pedidos (7 dias)" valor={String(ult7.length)} icone="M6 2h12l2 5v14H4V7zM4 7h16M9 11h6" />
