@@ -1,6 +1,6 @@
 "use client";
 import { useMsg } from "../Aviso";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { enviaImagem } from "@/lib/imagem";
@@ -69,12 +69,9 @@ const ABAS: { id: Aba; nome: string; dica: string }[] = [
   { id: "inicial", nome: "Página inicial", dica: "Banners, barra do topo, categorias, ligas e perguntas." },
   { id: "rodape", nome: "Rodapé", dica: "Políticas e termos que aparecem no rodapé." },
 ];
-const AbaAtual = createContext<Aba>("identidade");
 
 function Secao({ titulo, aba, ordem, children }: { titulo: string; aba: Aba; ordem?: number; children: React.ReactNode }) {
   const [aberta, setAberta] = useState(false);
-  const atual = useContext(AbaAtual);
-  if (atual !== aba) return null;
   return (
     <section style={{ order: ordem ?? 0 }} className="rounded-2xl border border-zinc-200/80 bg-white shadow-sm">
       <button type="button" onClick={() => setAberta(!aberta)} aria-expanded={aberta} className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-5">
@@ -87,7 +84,6 @@ function Secao({ titulo, aba, ordem, children }: { titulo: string; aba: Aba; ord
 }
 
 export default function Aparencia() {
-  const [aba, setAba] = useState<Aba>("identidade");
   const router = useRouter();
   const db = supabaseBrowser();
   const [e, setE] = useState<Estado | null>(null);
@@ -254,21 +250,18 @@ export default function Aparencia() {
   const campo = "w-full rounded-lg border border-zinc-300 bg-transparent p-3";
 
   return (
-    <AbaAtual.Provider value={aba}>
     <div className="flex max-w-2xl flex-col gap-5">
       <div className="mb-1">
         <h1 className="text-2xl font-extrabold tracking-tight">Layout da Loja</h1>
         <p className="mt-1 text-sm text-zinc-500">Tema, logo, cores, banners e textos da sua loja.</p>
       </div>
 
-      <div className="sticky top-0 z-10 -mx-1 backdrop-blur bg-[var(--background)] px-1 py-2">
-        <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-200/60 p-1">
-          {ABAS.map((a) => (
-            <button key={a.id} role="tab" aria-selected={aba === a.id} type="button" onClick={() => setAba(a.id)} className={`rounded-xl px-2 py-2.5 text-sm font-bold transition ${aba === a.id ? "bg-white shadow-sm" : "text-zinc-500"}`}>{a.nome}</button>
-          ))}
+      {ABAS.map((a, k) => (
+        <div key={a.id} style={{ order: [0, 10, 20][k] }} className="mt-3 border-b border-zinc-200 pb-2">
+          <h2 className="text-lg font-extrabold tracking-tight">{a.nome}</h2>
+          <p className="text-xs text-zinc-500">{a.dica}</p>
         </div>
-        <p className="mt-2 px-1 text-xs text-zinc-500">{ABAS.find((a) => a.id === aba)?.dica}</p>
-      </div>
+      ))}
 
       <Secao titulo="Tema da loja" aba="identidade" ordem={1}>
         <p className="mb-3 text-sm text-zinc-500">Escolha o fundo do seu catálogo. A mudança vale para toda a loja depois de salvar.</p>
@@ -369,7 +362,7 @@ export default function Aparencia() {
         </div>
       </Secao>
 
-      <Secao titulo="Políticas e termos do rodapé" aba="rodape" ordem={1}>
+      <Secao titulo="Políticas e termos do rodapé" aba="rodape" ordem={21}>
         <p className="text-xs text-zinc-500">Textos das páginas do rodapé (Sobre a loja, Trocas e devoluções, Prazo, Formas de pagamento e Dúvidas). Já vêm com um texto padrão: edite para refletir as regras da sua loja. Apagar o texto volta ao padrão.</p>
         {POLITICAS_IDS.map((b) => (
           <label key={b.id} className="block text-sm font-semibold">{b.t}
@@ -400,7 +393,7 @@ export default function Aparencia() {
         </div>
       </Secao>
 
-      <Secao titulo="Barra rotativa no topo" aba="inicial" ordem={2}>
+      <Secao titulo="Barra rotativa no topo" aba="inicial" ordem={12}>
         <p className="text-xs text-zinc-500">Frases que passam uma de cada vez, uma depois da outra (ex.: “Parcele em até 3x sem juros”, “Frete grátis acima de R$ 299”). Deixe vazio para esconder a barra.</p>
         {frases.map((f, i) => (
           <div key={i} className="flex gap-2">
@@ -454,7 +447,7 @@ export default function Aparencia() {
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Para editar feedbacks, ligas e categorias, falta rodar a migração <b>migracao-vitrine.sql</b> no Supabase. Enquanto isso, essas opções ficam desativadas.</p>
       )}
 
-      <Secao titulo="Ligas (campeonatos)" aba="inicial" ordem={4}>
+      <Secao titulo="Ligas (campeonatos)" aba="inicial" ordem={14}>
         <p className="text-xs text-zinc-500">Os cartões de campeonato da página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da liga. Escolha as ligas que quer mostrar e, se quiser, envie a arte de cada uma em “Trocar imagem”, no tamanho no tamanho <b>800 × 500 px</b> (proporção 8:5, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.ligas.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, visivel: v } } })} rotulo={e.vitrine.ligas.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 ${e.vitrine.ligas.visivel ? "" : "pointer-events-none opacity-40"}`}>
@@ -477,7 +470,7 @@ export default function Aparencia() {
         </div>
       </Secao>
 
-      <Secao titulo="Categorias" aba="inicial" ordem={3}>
+      <Secao titulo="Categorias" aba="inicial" ordem={13}>
         <p className="text-xs text-zinc-500">Os cartões “Compre por Categoria” e as fileiras de produtos por categoria na página inicial. Ela vem desligada e sem imagens. Ao ligar, cada cartão aparece só com o nome da categoria. Desmarque as que não quer mostrar. Categorias novas, que chegarem depois, aparecem sozinhas. Em “Trocar imagem”, envie a arte de cada categoria no tamanho <b>800 × 500 px</b> (proporção 8:5, horizontal, JPG, PNG ou WebP).</p>
         <Interruptor ligado={e.vitrine.categorias.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, categorias: { ...e.vitrine.categorias, visivel: v } } })} rotulo={e.vitrine.categorias.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className="flex flex-wrap gap-2">
@@ -519,7 +512,7 @@ export default function Aparencia() {
         )}
       </Secao>
 
-      <Secao titulo="Feedbacks de clientes" aba="inicial" ordem={5}>
+      <Secao titulo="Feedbacks de clientes" aba="inicial" ordem={15}>
         <p className="text-xs text-zinc-500">“Quem já comprou e recebeu”: fotos e comentários que passam sozinhos na página inicial. Troque pelos da sua loja (use só feedbacks reais). Se apagar todos, a seção fica escondida.</p>
         <Interruptor ligado={e.vitrine.depoimentos.visivel} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, depoimentos: { visivel: v } } })} rotulo={e.vitrine.depoimentos.visivel ? "Seção visível na loja" : "Seção escondida"} />
         <div className={`space-y-3 ${e.vitrine.depoimentos.visivel ? "" : "pointer-events-none opacity-40"}`}>
@@ -555,7 +548,7 @@ export default function Aparencia() {
         </div>
       </Secao>
 
-      <Secao titulo="Como o cliente recebe" aba="inicial" ordem={6}>
+      <Secao titulo="Como o cliente recebe" aba="inicial" ordem={16}>
         <p className="text-xs text-zinc-500">Marque o(s) tipo(s) de envio que a sua loja trabalha. Só os marcados aparecem na página inicial, na seção “Como você recebe”. Se não marcar nenhum, a seção fica escondida. Você pode editar o texto de cada um.</p>
         {TIPOS_RECEBE.map((t) => {
           const item = e.recebe.find((r) => r.tipo === t.tipo);
@@ -583,7 +576,7 @@ export default function Aparencia() {
         })}
       </Secao>
 
-      <Secao titulo="Perguntas frequentes" aba="inicial" ordem={7}>
+      <Secao titulo="Perguntas frequentes" aba="inicial" ordem={17}>
         <p className="text-xs text-zinc-500">Aparecem no final da página inicial. Troque as respostas pelas da sua loja (prazo, pagamento, troca...). Se apagar todas, a seção fica escondida.</p>
         {e.faq.map((q, i) => (
           <div key={i} className="space-y-2 rounded-lg border border-zinc-200 p-3">
@@ -602,7 +595,7 @@ export default function Aparencia() {
         </div>
       </Secao>
 
-      <Secao titulo="Banners" aba="inicial" ordem={1}>
+      <Secao titulo="Banners" aba="inicial" ordem={11}>
         <p className="text-xs text-zinc-500">Escolha o tamanho de cada banner abaixo: pequeno (dentro da largura do site) ou tela inteira (de ponta a ponta). Tamanho ideal no computador: 1920 × 720 px. Para o celular, o ideal é uma imagem mais alta (ex.: 1080 × 1080 px). Sem a versão mobile, o banner aparece inteiro no celular, sem cortar.</p>
         {e.banners.map((b, i) => {
           const pos = b.posicao ?? "topo";
@@ -732,6 +725,5 @@ export default function Aparencia() {
       </button>
       {msg && <p style={{ order: 100 }} className="text-sm text-zinc-600">{msg}</p>}
     </div>
-    </AbaAtual.Provider>
   );
 }
