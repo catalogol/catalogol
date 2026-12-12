@@ -3,7 +3,7 @@ import { supabasePublico } from "@/lib/supabase/public";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { chavePublica } from "@/lib/mercadopago";
 import { whatsappInternacional } from "@/lib/format";
-import { lerVitrine } from "@/lib/padroes";
+import { lerVitrine, LOJA_DEMO } from "@/lib/padroes";
 import { confirmaPedidoInfinitePay } from "@/lib/infinitepay";
 import Pagamento from "./Pagamento";
 
@@ -32,7 +32,7 @@ export default async function PaginaPagamento({ params, searchParams }: { params
       slug={slug}
       lojaNome={loja.nome}
       cor={loja.cor_principal}
-      whats={loja.whatsapp && lerVitrine((loja as { vitrine?: unknown }).vitrine).mostrarWhats ? whatsappInternacional(loja.whatsapp) : null}
+      whats={loja.whatsapp && lerVitrine((loja as { vitrine?: unknown }).vitrine, false, slug === LOJA_DEMO).mostrarWhats ? whatsappInternacional(loja.whatsapp) : null}
       pedidoId={p.id}
       numero={p.numero}
       valor={Number(p.total ?? 0)}

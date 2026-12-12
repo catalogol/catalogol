@@ -56,7 +56,7 @@ export const getLoja = cache(async (slug: string): Promise<Loja | null> => {
     recebe: Array.isArray(d.recebe) ? d.recebe : [],
     faq: Array.isArray(d.faq) ? d.faq : null,
     depoimentos: Array.isArray(d.depoimentos) ? d.depoimentos : null,
-    vitrine: lerVitrine(d.vitrine, slug === LOJA_DEMO),
+    vitrine: lerVitrine(d.vitrine, slug === LOJA_DEMO, slug === LOJA_DEMO),
   } as unknown as Loja;
 });
 

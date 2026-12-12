@@ -44,7 +44,8 @@ export type ConfigVitrine = {
 export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
-export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
+/** `demo`: a loja de demonstração nunca mostra o WhatsApp, mesmo que o número esteja no cadastro. */
+export function lerVitrine(v: unknown, secoesLigadas = false, demo = false): ConfigVitrine {
   const o = (v && typeof v === "object" ? v : {}) as Partial<Record<"ligas" | "categorias" | "depoimentos", { visivel?: unknown; ocultas?: unknown; extras?: unknown }>> & { imagens?: unknown; favicon?: unknown; tema?: unknown };
   const imagens: Record<string, string> = {};
   if (o.imagens && typeof o.imagens === "object") for (const [k, u] of Object.entries(o.imagens)) if (typeof u === "string" && u) imagens[k] = u;
@@ -62,7 +63,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false): ConfigVitrine {
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
-    mostrarWhats: (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
+    mostrarWhats: !demo && (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
     modoVenda: (() => { const m = (o as { modoVenda?: unknown }).modoVenda; return m === "catalogo" || m === "site" ? m : "ambos"; })(),
     jaVende: (() => { const x = (o as { jaVende?: unknown }).jaVende; return Array.isArray(x) ? x.filter((n): n is string => ["instagram", "whatsapp", "plataforma", "comecando"].includes(String(n))) : []; })(),
     origemProdutos: (() => { const m = (o as { origemProdutos?: unknown }).origemProdutos; return m === "estoque" || m === "dropshipping" || m === "ambos" ? m : null; })(),
