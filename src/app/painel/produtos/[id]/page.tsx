@@ -126,13 +126,13 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
       </Titulo>
       {msg && <p className="rounded-lg bg-white p-3 text-sm shadow-sm">{msg}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
           <section className={`${card} space-y-3`}>
             <label className="block text-sm font-medium">Nome
               <input required className={`${campo} mt-1`} value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Flamengo 2025/26 Home Torcedor" />
             </label>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">Time
                 <input className={`${campo} mt-1`} value={f.time_nome} onChange={(e) => set("time_nome", e.target.value)} placeholder="Flamengo" />
               </label>
@@ -192,7 +192,7 @@ export default function EditaProduto({ params }: { params: Promise<{ id: string 
           </section>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <section className={`${card} space-y-3`}>
             <p className="text-sm font-medium">Valor do produto</p>
             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
