@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import IconeWhats from "./IconeWhats";
 
 type Item = { nome: string; href: string };

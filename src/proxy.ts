@@ -58,6 +58,12 @@ export async function proxy(req: NextRequest) {
   return NextResponse.rewrite(url);
 }
 
+// Só roda para domínio próprio de loja. Os subdomínios *.catalogol.com são resolvidos no next.config (sem invocar função).
 export const config = {
-  matcher: ["/((?!_next/|logo/|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/|logo/|api/|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)",
+      missing: [{ type: "header", key: "host", value: "(.*\\.)?catalogol\\.com(:\\d+)?|localhost(:\\d+)?|.*\\.vercel\\.app" }],
+    },
+  ],
 };

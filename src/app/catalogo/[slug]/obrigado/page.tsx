@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { supabasePublico } from "@/lib/supabase/public";
 import { whatsappInternacional } from "@/lib/format";
 import { lerVitrine, LOJA_DEMO } from "@/lib/padroes";

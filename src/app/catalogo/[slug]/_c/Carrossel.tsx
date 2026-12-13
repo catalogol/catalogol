@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/loja";
 import { BannerImg } from "./BannerImg";

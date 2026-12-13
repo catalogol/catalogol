@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import type { Banner } from "@/lib/loja";
 
 /** Imagem de banner: usa a versão mobile se existir. A altura acompanha a proporção da arte, sem cortar em nenhum tamanho de tela. */

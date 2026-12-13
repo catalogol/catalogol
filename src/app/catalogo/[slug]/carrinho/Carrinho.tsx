@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { rastreia } from "@/lib/pixel";
 import { useEffect, useRef, useState } from "react";
 import { brl, whatsappInternacional } from "@/lib/format";

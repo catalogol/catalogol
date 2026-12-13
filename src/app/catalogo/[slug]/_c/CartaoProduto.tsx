@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { brl } from "@/lib/format";
 
 export type ProdutoCard = { id: string; nome: string; preco: number | null; categoria: string | null; foto: string | null };

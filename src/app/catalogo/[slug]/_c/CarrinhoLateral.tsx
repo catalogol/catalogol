@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { useCallback, useEffect, useState } from "react";
 import { brl } from "@/lib/format";
 import type { ItemPedido } from "../produto/[id]/AdicionaAoPedido";

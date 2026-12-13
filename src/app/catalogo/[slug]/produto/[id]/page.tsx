@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { notFound } from "next/navigation";
 import { supabasePublico } from "@/lib/supabase/public";
 import { brl } from "@/lib/format";

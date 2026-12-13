@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { textoSobre } from "@/lib/cores";

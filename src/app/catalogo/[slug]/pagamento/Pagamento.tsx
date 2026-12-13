@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { rastreia, compraJaContada } from "@/lib/pixel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { brl } from "@/lib/format";

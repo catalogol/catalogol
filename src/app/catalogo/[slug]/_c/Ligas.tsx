@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { Trilho } from "./Trilho";
 
 export type CartaoSecao = { nome: string; href: string; img?: string | null };
