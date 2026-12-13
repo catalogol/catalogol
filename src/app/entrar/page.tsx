@@ -92,19 +92,20 @@ export default function Entrar() {
             <button type="button" onClick={() => { setEtapa("inicio"); setMsg(""); }} aria-label="Voltar" className="mb-6 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-xl backdrop-blur-sm transition hover:bg-white/20">‹</button>
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="h-11 w-auto brightness-0 invert" />
+          <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="mx-auto h-9 w-auto brightness-0 invert lg:mx-0 lg:h-11" />
         </div>
 
         {etapa === "inicio" && (
-          <div className="mx-auto flex items-center justify-center gap-3 lg:hidden" aria-hidden>
-            {camisas.slice(0, 2).map(([f, c, pr], k) => (
-              <div key={f} className={`w-36 rounded-2xl bg-white/95 p-2 shadow-2xl shadow-black/30 ${k === 0 ? "-rotate-6" : "mt-8 rotate-3"}`}>
-                <div className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
+          <div className="relative mx-auto h-[340px] w-full max-w-[340px] lg:hidden" aria-hidden>
+            <div className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00D4FF]/35 blur-3xl" />
+            {([["real-madrid", "Retrô", "R$ 139,90", "left-0 top-14 -rotate-[11deg]"], ["palmeiras", "Torcedor", "R$ 149,90", "right-0 top-14 rotate-[11deg]"], ["liverpool", "Torcedor", "R$ 149,90", "left-1/2 top-0 z-10 -translate-x-1/2 scale-110"]] as const).map(([f, c, pr, pos]) => (
+              <div key={f} className={`absolute w-[156px] rounded-[22px] bg-white p-2 shadow-2xl shadow-black/40 ${pos}`}>
+                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-zinc-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/camisas/${f}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-2 py-0.5 text-[9px] font-bold text-white">{c}</span>
                 </div>
-                <p className="mt-1.5 px-1 text-xs font-extrabold text-[#0A5CFF]">{pr}</p>
+                <p className="mt-1.5 px-1 text-sm font-extrabold text-[#0A5CFF]">{pr}</p>
               </div>
             ))}
           </div>
