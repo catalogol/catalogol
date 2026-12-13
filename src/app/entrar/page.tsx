@@ -20,6 +20,7 @@ export default function Entrar() {
   const [carregando, setCarregando] = useState(false);
   const [ver, setVer] = useState(false);
   const [indicador, setIndicador] = useState("");
+  const [etapa, setEtapa] = useState<"inicio" | "form">("inicio");
 
   // Links de indicação, de fornecedor (/f/...) e de "criar loja": guarda de onde veio e abre direto na criação de conta.
   useEffect(() => {
@@ -30,7 +31,7 @@ export default function Entrar() {
       if (forn) localStorage.setItem("catalogol:forn", forn.toLowerCase().slice(0, 40));
       if (plano === "mensal" || plano === "anual") localStorage.setItem("catalogol:plano", plano);
     } catch {}
-    if (q.get("modo") === "criar" || ref || forn) setModo("criar");
+    if (q.get("modo") === "criar" || ref || forn) { setModo("criar"); setEtapa("form"); }
     if (ref) supabaseBrowser().rpc("nome_indicador", { p_slug: ref }).then(({ data }: { data: string | null }) => setIndicador(data ?? ""), () => {});
   }, []);
 
@@ -53,7 +54,8 @@ export default function Entrar() {
   }
 
   const entrar = modo === "entrar";
-  const campo = "w-full rounded-full border border-zinc-300 bg-white px-5 py-3 text-[15px] outline-none transition focus:border-[#0A5CFF] focus:ring-4 focus:ring-[#0A5CFF]/15";
+  const campo = "w-full rounded-full border border-white/25 bg-white/10 px-5 py-3.5 text-[15px] text-white outline-none backdrop-blur-sm transition placeholder:text-white/55 focus:border-white focus:bg-white/15";
+  const botao = "flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[15px] font-bold transition disabled:opacity-60";
 
   const camisas: [string, string, string, string][] = [
     ["liverpool", "Torcedor", "R$ 149,90", "left-[4%] top-[8%] w-56 -rotate-6"],
@@ -62,9 +64,9 @@ export default function Entrar() {
     ["palmeiras", "Torcedor", "R$ 149,90", "right-[10%] top-[50%] w-52 -rotate-3"],
   ];
   return (
-    <main className="ui-marca relative min-h-screen overflow-hidden bg-[#031a4d] text-zinc-900" style={{ colorScheme: "light" }}>
+    <main className="ui-marca relative min-h-screen overflow-hidden bg-[#031a4d] text-white" style={{ colorScheme: "light" }}>
       {/* fundo: azul da marca, linhas de campo e camisas */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0A5CFF] via-[#0646c9] to-[#031a4d]" />
       <svg className="absolute inset-0 h-full w-full opacity-[0.12]" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <g fill="none" stroke="#fff" strokeWidth="2"><line x1="0" y1="350" x2="1000" y2="350" /><circle cx="640" cy="350" r="120" /><rect x="820" y="190" width="200" height="320" /><rect x="920" y="280" width="100" height="140" /></g>
       </svg>
@@ -81,46 +83,63 @@ export default function Entrar() {
             <p className="mt-2 px-1 text-sm font-extrabold text-[#0A5CFF]">{pr}</p>
           </div>
         ))}
-        <div className="absolute inset-x-10 bottom-10 rounded-2xl bg-black/25 px-6 py-4 text-lg font-bold text-white backdrop-blur-md">
-          Sua loja de camisas de time, pronta para vender online.
-        </div>
       </div>
 
-      {/* cartão do login, flutuando à esquerda como na Nuvemshop */}
-      <div className="relative z-10 flex min-h-screen items-center px-4 py-8 sm:px-8 lg:pl-[7%]">
-        <div className="flex w-full max-w-[460px] flex-col rounded-[28px] bg-white p-8 shadow-2xl shadow-black/30 sm:p-10 lg:min-h-[640px]">
+      {/* sem cartão e sem texto: logo e botões direto sobre o fundo */}
+      <div className="relative z-10 flex min-h-screen flex-col justify-between px-6 pb-10 pt-12 lg:pl-[7%] lg:pr-0">
+        <div className="mx-auto w-full max-w-[380px] lg:mx-0">
+          {etapa === "form" && (
+            <button type="button" onClick={() => { setEtapa("inicio"); setMsg(""); }} aria-label="Voltar" className="mb-6 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-xl backdrop-blur-sm transition hover:bg-white/20">‹</button>
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
+          <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="h-11 w-auto brightness-0 invert" />
+        </div>
 
-          <div className="mt-auto pt-12">
-            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{entrar ? "Que bom ter você aqui!" : "Criar loja grátis"}</h1>
-            <p className="mt-1.5 text-[15px] text-zinc-500">{entrar ? "Entre para gerenciar sua loja e seus pedidos." : "Tudo o que você precisa para vender suas camisas."}</p>
+        {etapa === "inicio" && (
+          <div className="mx-auto flex items-center justify-center gap-3 lg:hidden" aria-hidden>
+            {camisas.slice(0, 2).map(([f, c, pr], k) => (
+              <div key={f} className={`w-36 rounded-2xl bg-white/95 p-2 shadow-2xl shadow-black/30 ${k === 0 ? "-rotate-6" : "mt-8 rotate-3"}`}>
+                <div className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/camisas/${f}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/80 px-2 py-0.5 text-[9px] font-bold text-white">{c}</span>
+                </div>
+                <p className="mt-1.5 px-1 text-xs font-extrabold text-[#0A5CFF]">{pr}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
-            {indicador && !entrar && <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">🎁 Você foi indicado por <b>{indicador}</b>.</p>}
+        <div className="mx-auto w-full max-w-[380px] lg:mx-0">
+          {indicador && !entrar && <p className="mb-4 rounded-2xl bg-white/15 px-4 py-3 text-sm font-semibold backdrop-blur-sm">🎁 Você foi indicado por <b>{indicador}</b>.</p>}
 
-            <form onSubmit={enviar} className="mt-6 space-y-3.5">
-              <input className={campo} type="email" required autoComplete="email" aria-label="E-mail" placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
+          {etapa === "inicio" ? (
+            <div className="space-y-3">
+              <button type="button" onClick={() => { setModo("entrar"); setEtapa("form"); }} className={`${botao} bg-white text-[#0646c9] shadow-lg shadow-black/20 hover:bg-white/90`}>
+                Entrar com e-mail
+              </button>
+              <button type="button" onClick={() => { setModo("criar"); setEtapa("form"); }} className={`${botao} border border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20`}>
+                Criar loja grátis
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={enviar} className="space-y-3">
+              <input className={campo} type="email" required autoFocus autoComplete="email" aria-label="E-mail" placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
               <div className="relative">
                 <input className={`${campo} pr-20`} type={ver ? "text" : "password"} required minLength={6} autoComplete={entrar ? "current-password" : "new-password"} aria-label="Senha" placeholder={entrar ? "Sua senha" : "Crie uma senha (mínimo 6 caracteres)"} value={senha} onChange={(e) => setSenha(e.target.value)} />
-                <button type="button" onClick={() => setVer(!ver)} className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-500 hover:text-zinc-800">
+                <button type="button" onClick={() => setVer(!ver)} className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-white/70 hover:text-white">
                   {ver ? "Ocultar" : "Mostrar"}
                 </button>
               </div>
-
-              {msg && <p className={`rounded-xl px-4 py-3 text-sm ${/Conta criada/.test(msg) ? "bg-sky-50 text-sky-800" : "bg-red-50 text-red-700"}`}>{msg}</p>}
-
-              <button disabled={carregando} className="w-full rounded-full bg-[#0A5CFF] py-3.5 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc] disabled:opacity-60">
-                {carregando ? "Aguarde..." : entrar ? "Entrar no painel" : "Criar minha conta"}
+              {msg && <p className={`rounded-2xl px-4 py-3 text-sm ${/Conta criada/.test(msg) ? "bg-sky-50 text-sky-800" : "bg-red-50 text-red-700"}`}>{msg}</p>}
+              <button disabled={carregando} className={`${botao} bg-white text-[#0646c9] shadow-lg shadow-black/20 hover:bg-white/90`}>
+                {carregando ? "Aguarde..." : entrar ? "Entrar" : "Criar minha conta"}
+              </button>
+              <button type="button" onClick={() => { setModo(entrar ? "criar" : "entrar"); setMsg(""); }} className="w-full pt-2 text-center text-sm font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline">
+                {entrar ? "Criar loja grátis" : "Já tenho conta"}
               </button>
             </form>
-          </div>
-
-          <p className="mt-auto pt-12 text-center text-sm text-[#0A5CFF]">
-            {entrar ? "Ainda não tem uma loja? " : "Já tem uma loja? "}
-            <button className="font-semibold underline-offset-2 hover:underline" onClick={() => { setModo(entrar ? "criar" : "entrar"); setMsg(""); }}>
-              {entrar ? "Criar agora ›" : "Acessar agora ›"}
-            </button>
-          </p>
+          )}
         </div>
       </div>
     </main>
