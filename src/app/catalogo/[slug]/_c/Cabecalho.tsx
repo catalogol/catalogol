@@ -119,8 +119,9 @@ export default function Cabecalho({ slug, nome, logo, logoAltura = 44, cor, fund
         </nav>
       )}
       {busca && (
-        <form onSubmit={envia} className="mx-auto w-full max-w-[2200px] px-4 pb-3 lg:px-10 xl:px-14">
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar camisa ou time..." className="w-full rounded-full border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 outline-none focus:border-zinc-900" />
+        <form onSubmit={envia} role="search" className="mx-auto flex w-full max-w-[2200px] items-center gap-2 px-4 pb-3 lg:px-10 xl:px-14">
+          <input type="search" enterKeyHint="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar camisa ou time..." className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-900 outline-none focus:border-zinc-900 sm:text-sm" />
+          <button type="submit" className="shrink-0 rounded-full px-5 py-3 text-sm font-bold" style={{ background: cor, color: textoSobre(cor) }}>Buscar</button>
         </form>
       )}
     </header>
