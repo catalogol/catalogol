@@ -8,7 +8,7 @@ import { publicaAgora } from "@/lib/revalida";
 import type { Banner } from "@/lib/loja";
 import { Acao } from "../ui";
 import { BannerTexto } from "@/app/catalogo/[slug]/_c/BannerImg";
-import { POLITICAS_IDS, politicaPadrao, faqPadrao, TIPOS_RECEBE, DEPOIMENTOS_PADRAO, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
+import { POLITICAS_IDS, politicaPadrao, faqPadrao, TIPOS_RECEBE, lerVitrine, type ConfigVitrine, type Depoimento, type ItemRecebe, type PerguntaFaq } from "@/lib/padroes";
 import { LIGAS_PRINCIPAIS } from "@/lib/times";
 
 type Estado = { id: string; slug: string; nome: string; logo_url: string | null; aviso: string; cor_principal: string; cor_secundaria: string; banners: Banner[]; banner_modo: "contido" | "tela_cheia"; header_cor: string; recebe: ItemRecebe[]; faq: PerguntaFaq[]; depoimentos: Depoimento[]; vitrine: ConfigVitrine };
@@ -113,7 +113,7 @@ export default function Aparencia() {
     const cont = new Map<string, number>();
     for (const c of cats ?? []) if (c.categoria) cont.set(c.categoria, (cont.get(c.categoria) ?? 0) + 1);
     setCategorias([...cont.entries()].sort((a, b) => b[1] - a[1]));
-    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111", recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : faqPadrao(false), depoimentos: Array.isArray(d.depoimentos) ? (d.depoimentos as Depoimento[]) : DEPOIMENTOS_PADRAO, vitrine: lerVitrine(d.vitrine) } as Estado);
+    setE({ ...data, aviso: data.aviso ?? "", banners: Array.isArray(data.banners) ? data.banners : [], banner_modo: data.banner_modo ?? "contido", header_cor: data.header_cor ?? "#111111", recebe: Array.isArray(data.recebe) ? data.recebe : [], faq: Array.isArray(data.faq) ? data.faq : faqPadrao(false), depoimentos: Array.isArray(d.depoimentos) ? (d.depoimentos as Depoimento[]) : [], vitrine: lerVitrine(d.vitrine) } as Estado);
   }, [db, router]);
 
   useEffect(() => {
@@ -568,7 +568,6 @@ export default function Aparencia() {
           ))}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setE({ ...e, depoimentos: [...e.depoimentos, { nome: "", cidade: "", texto: "", foto: "" }] })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">+ Adicionar feedback</button>
-            <button type="button" onClick={() => setE({ ...e, depoimentos: DEPOIMENTOS_PADRAO })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50">Usar exemplos</button>
           </div>
         </div>
       </Secao>

@@ -74,7 +74,7 @@ function Tela({ i, t }: { i: number; t: number }) {
         <div className="flex items-center justify-between px-3 pt-1"><p className="text-[12px] font-bold">catalogol</p><span className="text-[11px]">⊕ ☰</span></div>
         <div className="flex items-center gap-3 px-3">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-[#F59E0B] via-[#E11D48] to-[#A21CAF] p-[2px]"><span className="grid h-full w-full place-items-center rounded-full bg-white p-[2px]">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo/catalogol-icone.png" alt="" className="h-full w-full rounded-full object-contain" /></span></span>
-          <div className="flex flex-1 justify-around text-center text-[9px]">{[["86", "posts"], ["2.418", "seguidores"], ["312", "seguindo"]].map(([a, b]) => (<div key={b}><p className="text-[12px] font-bold leading-tight">{a}</p>{b}</div>))}</div>
+          <div className="flex flex-1 justify-around text-center text-[9px]">{[["86", "posts"], ["1.376", "seguidores"], ["312", "seguindo"]].map(([a, b]) => (<div key={b}><p className="text-[12px] font-bold leading-tight">{a}</p>{b}</div>))}</div>
         </div>
         <div className="px-3 text-[9.5px] leading-snug">
           <p className="font-bold">Catalogol</p>
@@ -107,7 +107,7 @@ function Tela({ i, t }: { i: number; t: number }) {
       <div className={`${base} !px-0 ${i === 5 ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`} style={{ background: "linear-gradient(180deg,#0E3B22 0%,#071A12 55%,#04070D 100%)" }}>
         <div className="mt-6 text-center"><p className="text-[34px] font-semibold leading-none tracking-tight">9:41</p><p className="mt-1 text-[9px] text-white/70">quinta-feira, 3 de dezembro</p></div>
         <div className="mt-4 space-y-2 px-3">
-          {[["R$ 149,90", "Liverpool I 24/25 · M", "#8QX2M", 0.12], ["R$ 299,80", "2 itens · Palmeiras Retrô e mais", "#7KP4D", 0.5]].map(([v, d, id, at]) => (
+          {[["R$ 149,90", "Liverpool I 24/25 · M", "#4TN7R", 0.12], ["R$ 299,80", "2 itens · Palmeiras Retrô e mais", "#2WM9C", 0.5]].map(([v, d, id, at]) => (
             <div key={id as string} style={{ animation: t > (at as number) ? "pop .5s both" : undefined }} className={`rounded-2xl bg-white/90 p-2.5 text-[#111] shadow-lg ${t > (at as number) ? "" : "hidden"}`}>
               <div className="flex items-center gap-1.5 text-[8.5px] font-semibold text-black/50">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo/catalogol-icone.png" alt="" className="h-4 w-4 rounded" />CATALOGOL<span className="ml-auto font-normal">agora</span></div>
               <p className="mt-1 text-[10.5px] font-bold">Nova venda paga · {v as string} · PIX</p>

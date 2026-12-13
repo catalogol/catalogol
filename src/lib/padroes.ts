@@ -88,7 +88,6 @@ export const FAQ_PADRAO: PerguntaFaq[] = [
   { p: "Quais as formas de pagamento?", r: "As formas de pagamento são combinadas direto com a loja pelo WhatsApp, na hora de fechar o pedido." },
 ];
 
-const CDN = "https://catalogolab.com.br/cdn";
 /** Artes das ligas e categorias usadas SÓ na loja de demonstração. As outras lojas começam sem arte e o lojista envia as próprias em Aparência. */
 export const IMG_LIGAS: Record<string, string> = {
   "Seleções": "/banners/ligas/selecoes.webp",
@@ -135,19 +134,8 @@ export const IMG_CATEGORIAS: Record<string, string> = {
 };
 
 export type Depoimento = { nome: string; cidade: string; texto: string; foto: string };
-const FOTO = `${CDN}/w400/clientes/vertexmantos`;
-/** Depoimentos temporários (lojista troca depois). */
-export const DEPOIMENTOS_PADRAO: Depoimento[] = [
-  { nome: "Luca Marletta", cidade: "Rio de Janeiro, RJ", texto: "Qualidade 10/10, a entrega foi muito rápida e a camisa é idêntica à original.", foto: `${FOTO}/1784746737523-e8e85441.webp` },
-  { nome: "Daniela Dias", cidade: "Rio de Janeiro, RJ", texto: "Camisa linda, tecido ótimo e chegou certinho. Já quero a próxima!", foto: `${FOTO}/1784747192805-238ebcdd.webp` },
-  { nome: "Mariana Dias", cidade: "Rio de Janeiro, RJ", texto: "Atendimento excelente no WhatsApp e produto exatamente como nas fotos.", foto: `${FOTO}/1784775353119-a46e5a5a.webp` },
-  { nome: "Lukas Cayana", cidade: "Rio de Janeiro, RJ", texto: "Acabamento perfeito, vale cada centavo. Recomendo demais.", foto: `${FOTO}/1784924154048-3ef78b16.webp` },
-  { nome: "João Vitor Osawa", cidade: "Osasco, SP", texto: "Comprei pra presentear e a pessoa amou. Entrega no prazo.", foto: `${FOTO}/1784924291006-9e6032f8.webp` },
-  { nome: "Roberto Vilela", cidade: "Rio de Janeiro, RJ", texto: "Segunda compra aqui e a qualidade segue incrível.", foto: `${FOTO}/1784982184211-90e29cf9.webp` },
-  { nome: "Camila da Fonseca", cidade: "Rio de Janeiro, RJ", texto: "Muito bem embalada e o tamanho veio certinho.", foto: `${FOTO}/1784999806500-3a1d2ab1.webp` },
-  { nome: "Ricardo Fontoura", cidade: "Pelotas, RS", texto: "Moro longe e chegou rápido, com rastreio. Nota 10.", foto: `${FOTO}/1785085462686-ad2e95ba.webp` },
-  { nome: "Leonardo Carvalho", cidade: "Rio de Janeiro, RJ", texto: "Camisa top, material de primeira. Voltarei a comprar.", foto: `${FOTO}/1785341514052-df3347ed.webp` },
-];
+/** Sem depoimentos de exemplo: cada loja cadastra os feedbacks reais dos próprios clientes. Vazio = a seção fica escondida. */
+export const DEPOIMENTOS_PADRAO: Depoimento[] = [];
 
 /** Blocos das páginas de informações do rodapé, com o texto padrão (o lojista pode trocar cada um). */
 export const POLITICAS_IDS: { id: string; t: string }[] = [
