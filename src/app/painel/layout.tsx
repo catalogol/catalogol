@@ -81,9 +81,13 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     setEmail(sessao.session.user.email ?? "");
     // Senha provisória (conta criada pelo admin): no primeiro acesso o cliente cria a própria senha. O admin dentro do painel dele não é barrado.
     try { setTrocarSenha(sessao.session.user.user_metadata?.trocar_senha === true && !localStorage.getItem("catalogol:admin-sessao")); } catch {}
-    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id,so_parceiro").eq("dono_id", sessao.session.user.id).maybeSingle();
     db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     db.rpc("forn_integrado").then((r: { data: unknown }) => setFornInteg(!!r.data));
+    // Conta marcada como "só parceiro": não usa o painel da loja, vai direto para a área do parceiro (o admin dentro do painel dele não é barrado).
+    let comoAdmin = false;
+    try { comoAdmin = !!localStorage.getItem("catalogol:admin-sessao"); } catch {}
+    if ((l as { so_parceiro?: boolean } | null)?.so_parceiro && !comoAdmin) return router.replace("/parceiro");
     setLoja((l as LojaPainel) ?? null);
     setEstado(l ? "ok" : "sem-loja");
   }, [db, router]);
