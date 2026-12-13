@@ -261,7 +261,7 @@ export default function Aparencia() {
         <p className="mt-1 text-sm text-zinc-500">Tema, logo, cores, banners e textos da sua loja.</p>
       </div>
 
-      <div className="sticky top-0 z-10 -mx-1 backdrop-blur bg-[var(--background)] px-1 py-2">
+      <div className="sticky top-0 z-10 -mx-1 backdrop-blur bg-[#f3f6fc] px-1 py-2">
         <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-200/60 p-1">
           {ABAS.map((a) => (
             <button key={a.id} role="tab" aria-selected={aba === a.id} type="button" onClick={() => setAba(a.id)} className={`rounded-xl px-2 py-2.5 text-sm font-bold transition ${aba === a.id ? "bg-white shadow-sm" : "text-zinc-500"}`}>{a.nome}</button>
