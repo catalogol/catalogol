@@ -64,7 +64,7 @@ export default function Entrar() {
     ["palmeiras", "Torcedor", "R$ 149,90", "right-[10%] top-[50%] w-52 -rotate-3"],
   ];
   return (
-    <main className="ui-marca relative min-h-screen overflow-hidden bg-[#031a4d] text-white" style={{ colorScheme: "light" }}>
+    <main className="ui-marca fixed inset-0 h-dvh overflow-hidden bg-[#031a4d] text-white" style={{ colorScheme: "light" }}>
       {/* fundo: azul da marca, linhas de campo e camisas */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#0A5CFF] via-[#0646c9] to-[#031a4d]" />
       <svg className="absolute inset-0 h-full w-full opacity-[0.12]" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden>
@@ -86,17 +86,17 @@ export default function Entrar() {
       </div>
 
       {/* sem cartão e sem texto: logo e botões direto sobre o fundo */}
-      <div className="relative z-10 flex min-h-screen flex-col justify-between px-6 pb-10 pt-12 lg:pl-[7%] lg:pr-0">
+      <div className={`relative z-10 flex h-full flex-col px-6 pb-8 pt-10 lg:pl-[7%] lg:pr-0 ${etapa === "inicio" ? "justify-between" : "justify-center gap-10"}`}>
+        {etapa === "form" && (
+          <button type="button" onClick={() => { setEtapa("inicio"); setMsg(""); }} aria-label="Voltar" className="absolute left-6 top-10 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-xl backdrop-blur-sm transition hover:bg-white/20">‹</button>
+        )}
         <div className="mx-auto w-full max-w-[380px] lg:mx-0">
-          {etapa === "form" && (
-            <button type="button" onClick={() => { setEtapa("inicio"); setMsg(""); }} aria-label="Voltar" className="mb-6 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-xl backdrop-blur-sm transition hover:bg-white/20">‹</button>
-          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="mx-auto h-9 w-auto brightness-0 invert lg:mx-0 lg:h-11" />
+          <img src="/logo/wordmark-branco.png" alt="Catalogol" className="mx-auto h-9 w-auto lg:mx-0 lg:h-11" />
         </div>
 
         {etapa === "inicio" && (
-          <div className="relative mx-auto h-[340px] w-full max-w-[340px] lg:hidden" aria-hidden>
+          <div className="relative mx-auto h-[340px] w-full max-w-[340px] lg:hidden [@media(max-height:760px)]:h-[250px] [@media(max-height:760px)]:scale-[.74]" aria-hidden>
             <div className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00D4FF]/35 blur-3xl" />
             {([["real-madrid", "Retrô", "R$ 139,90", "left-0 top-14 -rotate-[11deg]"], ["palmeiras", "Torcedor", "R$ 149,90", "right-0 top-14 rotate-[11deg]"], ["liverpool", "Torcedor", "R$ 149,90", "left-1/2 top-0 z-10 -translate-x-1/2 scale-110"]] as const).map(([f, c, pr, pos]) => (
               <div key={f} className={`absolute w-[156px] rounded-[22px] bg-white p-2 shadow-2xl shadow-black/40 ${pos}`}>
