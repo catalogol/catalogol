@@ -27,6 +27,21 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+  // Cabeçalhos de segurança (resolvidos na rede da Vercel, sem chamar função).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
+        ],
+      },
+      // Painel e admin nunca devem aparecer dentro de outro site (clickjacking). O catálogo pode: a landing mostra a demonstração num quadro.
+      ...["/painel/:path*", "/admin/:path*", "/entrar"].map((source) => ({ source, headers: [{ key: "X-Frame-Options", value: "DENY" }] })),
+    ];
+  },
   async redirects() {
     // links internos são /catalogo/slug/...: no subdomínio mostramos o endereço limpo.
     // (a raiz /catalogo/slug não redireciona: o destino "/" sai com Location vazio no Next e gera loop)
