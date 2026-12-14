@@ -44,9 +44,6 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
   const [cobrando, setCobrando] = useState(false);
   const [cartaoId, setCartaoId] = useState("");
   const [subId, setSubId] = useState("");
-  const [recorrente, setRecorrente] = useState(true);
-  const recRef = useRef(true);
-  useEffect(() => { recRef.current = recorrente; }, [recorrente]);
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
   const concluir = useCallback(() => { setPago(true); setTimeout(onPago, 1800); }, [onPago]);
 
@@ -86,7 +83,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
             onError: () => setErro("Confira os dados do cartão e tente de novo."),
             onSubmit: (formData: unknown) => new Promise<void>((resolve, reject) => {
               setErro("");
-              cabecalho().then((h) => fetch("/api/assinatura/cartao", { method: "POST", headers: h, body: JSON.stringify({ plano, formData, recorrente: recRef.current }) }))
+              cabecalho().then((h) => fetch("/api/assinatura/cartao", { method: "POST", headers: h, body: JSON.stringify({ plano, formData }) }))
                 .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
                 .then(({ ok, d }) => {
                   if (!ok) throw new Error(d.erro ?? "Não consegui processar o cartão.");
@@ -180,7 +177,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
         </div>
       ) : (
         <div className="rounded-xl bg-zinc-50 p-4">
-          <p className="mb-2 text-sm font-bold text-zinc-900">Cartão de crédito · {brl(valor)} à vista</p>
+          <p className="mb-2 text-sm font-bold text-zinc-900">Cartão de crédito · {brl(valor)} {plano === "anual" ? "por ano" : "por mês"} (recorrente)</p>
           {cartao === "syncpay" ? (
             cobrando ? <p className="rounded-lg bg-white px-3 py-4 text-center text-sm font-semibold text-zinc-700">Processando o pagamento… não feche esta tela.</p> : (
               <iframe key={quadroKey} ref={quadro} title="Pagamento por cartão" allow="payment" style={{ width: "100%", height: altQuadro, border: 0 }}
@@ -189,10 +186,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
           ) : (<>
             {!pronto && !erro && <p className="text-sm text-zinc-500">Carregando formulário seguro…</p>}
             <div id="brick-assinatura" />
-            <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-zinc-700">
-              <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} className="mt-0.5 h-4 w-4" />
-              <span><b>Renovar automaticamente {plano === "anual" ? "todo ano" : "todo mês"}</b> neste cartão. Você pode cancelar quando quiser aqui no painel.</span>
-            </label>
+            <p className="mt-3 rounded-lg bg-white px-3 py-2.5 text-sm text-zinc-700">Ao pagar, você ativa a <b>mensalidade</b> do Catalogol: {plano === "anual" ? "a cobrança é feita todo ano" : "a cobrança é feita automaticamente todo mês"} neste cartão, até você cancelar aqui no painel.</p>
           </>)}
         </div>
       )}
