@@ -4,7 +4,8 @@ import { aplicaPagamentoAssinatura, refExterna, type PlanoAss, valorDoPlano } fr
 import type { PagamentoMp } from "@/lib/mercadopago";
 
 const BASE = "https://api.syncpayments.com.br/api/partner";
-export const temSyncPay = () => !!process.env.SYNCPAY_CLIENT_ID && !!process.env.SYNCPAY_CLIENT_SECRET;
+/** ASSINATURA_PROVEDOR=mp desliga a Sync Pay e cobra Pix e cartão pelo Mercado Pago. */
+export const temSyncPay = () => process.env.ASSINATURA_PROVEDOR !== "mp" && !!process.env.SYNCPAY_CLIENT_ID && !!process.env.SYNCPAY_CLIENT_SECRET;
 /** Chave pública (pk_live_...) do formulário de cartão da Sync Pay; sem ela o cartão não aparece por esse caminho. */
 export const chaveCartaoSyncPay = () => (temSyncPay() ? (process.env.SYNCPAY_PUBLIC_KEY ?? "") : "");
 
