@@ -17,11 +17,11 @@ function traduz(m: string): string {
   return m;
 }
 
-const camisas: [string, string, string, string][] = [
-  ["liverpool", "Torcedor", "R$ 149,90", "left-[5%] top-[0%] w-[33%] -rotate-6"],
-  ["argentina", "Jogador", "R$ 169,90", "right-[6%] top-[3%] w-[34%] rotate-3"],
-  ["real-madrid", "Retrô", "R$ 139,90", "left-[14%] top-[60%] w-[33%] rotate-2"],
-  ["palmeiras", "Torcedor", "R$ 149,90", "right-[10%] top-[62%] w-[31%] -rotate-3"],
+const recursos: [string, string][] = [
+  ["Catálogo pronto com ligas e escudos", "Cadastre seus produtos e organize por time, liga e categoria."],
+  ["Pix e cartão direto no seu site", "Seu cliente paga na hora e você acompanha tudo pelo painel."],
+  ["Pedidos, cupons e frete em um só lugar", "Gerencie a loja inteira sem precisar de programador."],
+  ["Seu endereço próprio", "seunome.catalogol.com com a sua marca, cores e banners."],
 ];
 
 const IconeGoogle = () => (
@@ -103,18 +103,19 @@ export default function Entrar() {
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-[#00D4FF]/25 blur-3xl" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo/wordmark-branco.png" alt="Catalogol" className="absolute left-9 top-9 h-9 w-auto" />
-        <div className="absolute inset-x-0 top-[11%] h-[60%]" aria-hidden>
-          {camisas.map(([f, c, pr, pos]) => (
-            <div key={f} className={`absolute rounded-3xl bg-white/95 p-2.5 shadow-2xl shadow-black/30 ${pos}`}>
-              <div className="relative aspect-square overflow-hidden rounded-2xl bg-zinc-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/camisas/${f}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                <span className="absolute left-2 top-2 rounded-full bg-black/80 px-2.5 py-1 text-[10px] font-bold text-white">{c}</span>
+        <ul className="absolute inset-x-9 top-[24%] space-y-7">
+          {recursos.map(([t, d]) => (
+            <li key={t} className="flex gap-4">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              </span>
+              <div>
+                <p className="text-[17px] font-bold leading-snug">{t}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-white/70">{d}</p>
               </div>
-              <p className="mt-2 px-1 text-sm font-extrabold text-[#0A5CFF]">{pr}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
         <div className="absolute inset-x-9 bottom-9">
           <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-tight">Sua loja online de camisas, pronta em minutos.</h2>
           <p className="mt-3 max-w-md text-[15px] text-white/75">Catálogo, pedidos e pagamento por Pix e cartão no seu próprio site.</p>
