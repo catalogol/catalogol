@@ -26,7 +26,8 @@ const carregaSdk = () => new Promise<void>((ok, falha) => {
 });
 
 /** Pix com QR Code (a tela confere sozinha até cair o pagamento) ou cartão, direto pelo Mercado Pago. */
-function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; onPago: () => void }) {
+type Cfg = { pix: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
+function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; onPago: () => void }) {
   const db = supabaseBrowser();
   const [aba, setAba] = useState<"pix" | "cartao">("pix");
   const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
@@ -37,6 +38,11 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
   const [pronto, setPronto] = useState(false);
   const [pago, setPago] = useState(false);
   const brick = useRef<MpBrick | null>(null);
+  const quadro = useRef<HTMLIFrameElement | null>(null);
+  const [quadroKey, setQuadroKey] = useState(0);
+  const [altQuadro, setAltQuadro] = useState(440);
+  const [cobrando, setCobrando] = useState(false);
+  const [cartaoId, setCartaoId] = useState("");
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
   const concluir = useCallback(() => { setPago(true); setTimeout(onPago, 1800); }, [onPago]);
 
@@ -62,7 +68,7 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
 
   // Formulário de cartão: os dados vão direto ao Mercado Pago, nunca ao nosso servidor.
   useEffect(() => {
-    if (aba !== "cartao" || pago) return;
+    if (aba !== "cartao" || pago || cartao !== "mp") return;
     let vivo = true;
     (async () => {
       try {
@@ -96,14 +102,47 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
       }
     })();
     return () => { vivo = false; brick.current?.unmount(); brick.current = null; };
-  }, [aba, plano, valor, email, pago, cabecalho, concluir]);
+  }, [aba, plano, valor, email, pago, cabecalho, concluir, cartao]);
+
+  // Cartão pela Sync Pay: o formulário (iframe deles) devolve só um token; quem cobra é o nosso servidor.
+  useEffect(() => {
+    if (aba !== "cartao" || pago || cartao !== "syncpay") return;
+    async function aoMensagem(ev: MessageEvent) {
+      if (ev.origin !== "https://app.syncpayments.com.br" || ev.source !== quadro.current?.contentWindow) return;
+      const m = ev.data as { source?: string; type?: string; height?: number; token?: string; code?: string };
+      if (m?.source !== "syncpay-embed") return;
+      if (m.type === "resize" && m.height) setAltQuadro(Math.min(Math.max(Math.round(m.height), 300), 900));
+      if (m.type === "error") setErro(m.code === "tokenize_failed" ? "Confira os dados do cartão e tente de novo." : "O pagamento por cartão não está disponível agora. Use o Pix.");
+      if (m.type === "token" && m.token && !cobrando) {
+        setErro(""); setCobrando(true);
+        const r = await fetch("/api/assinatura/cartao-sp", { method: "POST", headers: await cabecalho(), body: JSON.stringify({ plano, token: m.token }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { setErro(d.erro ?? "Não consegui processar o cartão."); setCobrando(false); return setQuadroKey((k) => k + 1); }
+        if (d.status === "approved") return concluir();
+        if (d.status === "cancelled" || d.status === "refunded") { setErro("O pagamento foi recusado. Confira os dados ou use outro cartão."); setCobrando(false); return setQuadroKey((k) => k + 1); }
+        setCartaoId(d.id); // em análise: a tela confere sozinha
+      }
+    }
+    window.addEventListener("message", aoMensagem);
+    return () => window.removeEventListener("message", aoMensagem);
+  }, [aba, pago, cartao, plano, cobrando, cabecalho, concluir]);
+
+  useEffect(() => {
+    if (!cartaoId || pago) return;
+    const t = setInterval(async () => {
+      const r = await fetch(`/api/assinatura/status?id=${cartaoId}`, { headers: await cabecalho(), cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (r?.status === "approved") concluir();
+      if (r?.status === "cancelled" || r?.status === "refunded") { setCartaoId(""); setCobrando(false); setErro("O pagamento foi recusado. Confira os dados ou use outro cartão."); setQuadroKey((k) => k + 1); }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [cartaoId, pago, cabecalho, concluir]);
 
   if (pago) return <div className="rounded-xl bg-emerald-50 p-5 text-center text-emerald-900"><p className="text-lg font-extrabold">Pagamento confirmado!</p><p className="text-sm">Sua loja está liberada. Já vamos te levar para o painel.</p></div>;
 
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        {(["pix", "cartao"] as const).map((a) => (
+        {(cartao ? (["pix", "cartao"] as const) : (["pix"] as const)).map((a) => (
           <button key={a} onClick={() => setAba(a)} className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition ${aba === a ? "border-zinc-900 bg-zinc-50" : "border-zinc-200 text-zinc-500"}`}>{a === "pix" ? "Pix (QR Code)" : "Cartão de crédito"}</button>
         ))}
       </div>
@@ -127,8 +166,15 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
       ) : (
         <div className="rounded-xl bg-zinc-50 p-4">
           <p className="mb-2 text-sm font-bold text-zinc-900">Cartão de crédito · {brl(valor)} à vista</p>
-          {!pronto && !erro && <p className="text-sm text-zinc-500">Carregando formulário seguro…</p>}
-          <div id="brick-assinatura" />
+          {cartao === "syncpay" ? (
+            cobrando ? <p className="rounded-lg bg-white px-3 py-4 text-center text-sm font-semibold text-zinc-700">Processando o pagamento… não feche esta tela.</p> : (
+              <iframe key={quadroKey} ref={quadro} title="Pagamento por cartão" allow="payment" style={{ width: "100%", height: altQuadro, border: 0 }}
+                src={`https://app.syncpayments.com.br/embed/${spChave}?amount=${Math.round(valor * 100)}&parent_origin=${encodeURIComponent(window.location.origin)}`} />
+            )
+          ) : (<>
+            {!pronto && !erro && <p className="text-sm text-zinc-500">Carregando formulário seguro…</p>}
+            <div id="brick-assinatura" />
+          </>)}
         </div>
       )}
       {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{erro}</p>}
@@ -182,6 +228,8 @@ export default function Assinatura() {
   const [email, setEmail] = useState("");
   useEffect(() => { supabaseBrowser().auth.getUser().then(({ data }: { data: { user: { email?: string } | null } }) => setEmail(data.user?.email ?? "")); }, []);
   const [, setMsg] = useMsg();
+  const [cfg, setCfg] = useState<Cfg | null>(null);
+  useEffect(() => { fetch("/api/assinatura/config", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => setCfg({ pix: false, cartao: null, spChave: null })); }, []);
   const [plano, setPlano] = useState<"mensal" | "anual">(loja.plano === "anual" ? "anual" : "mensal");
   const h = hoje();
   const pendente = !loja.ativa;
@@ -199,7 +247,7 @@ export default function Assinatura() {
       {pendente && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : loja.pago_ate ? "Sua loja está desativada. Pague para reativar." : "Sua loja ainda não foi liberada."}</p>
-          <p className="mt-1">{CHAVE_PUBLICA ? "Pague abaixo por Pix ou cartão. A liberação é automática." : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
+          <p className="mt-1">{cfg?.pix ? (cfg.cartao ? "Pague abaixo por Pix ou cartão. A liberação é automática." : "Pague abaixo por Pix. A liberação é automática.") : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
         </div>
       )}
 
@@ -222,7 +270,7 @@ export default function Assinatura() {
           ))}
         </div>
 
-        {CHAVE_PUBLICA ? <PagarAuto plano={plano} valor={valor} email={email} onPago={() => window.location.assign("/painel")} /> : (
+        {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} onPago={() => window.location.assign("/painel")} /> : (
           <div className="space-y-6">
             <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
             <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>

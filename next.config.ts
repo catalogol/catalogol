@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
+          { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://app.syncpayments.com.br")' },
         ],
       },
       // Painel e admin nunca devem aparecer dentro de outro site (clickjacking). O catálogo pode: a landing mostra a demonstração num quadro.
