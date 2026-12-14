@@ -45,7 +45,12 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
   const [cartaoId, setCartaoId] = useState("");
   const [subId, setSubId] = useState("");
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
-  const concluir = useCallback(() => { setPago(true); setTimeout(onPago, 1800); }, [onPago]);
+  // onPago vem inline do pai e muda a cada render; guardar em ref evita remontar o formulário do cartão sem querer.
+  const onPagoRef = useRef(onPago);
+  useEffect(() => { onPagoRef.current = onPago; }, [onPago]);
+  const concluir = useCallback(() => { setPago(true); setTimeout(() => onPagoRef.current(), 1800); }, []);
+  const emailRef = useRef(email);
+  useEffect(() => { emailRef.current = email; }, [email]);
 
   const gerar = useCallback(async () => {
     setErro(""); setOcupado(true); setPix(null);
@@ -76,7 +81,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
         await carregaSdk();
         const mp = new window.MercadoPago!(CHAVE_PUBLICA, { locale: "pt-BR" });
         const b = await mp.bricks().create("cardPayment", "brick-assinatura", {
-          initialization: { amount: valor, ...(email ? { payer: { email } } : {}) },
+          initialization: { amount: valor, ...(emailRef.current ? { payer: { email: emailRef.current } } : {}) },
           customization: { visual: { hideFormTitle: true }, paymentMethods: { maxInstallments: 1 } },
           callbacks: {
             onReady: () => {},
@@ -96,15 +101,15 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
             }),
           },
         });
-        if (!vivo) return b.unmount();
+        if (!vivo) { try { b.unmount(); } catch {} return; }
         brick.current = b;
         setPronto(true);
       } catch (e) {
-        setErro(e instanceof Error ? e.message : "Não consegui abrir o pagamento por cartão.");
+        if (vivo) setErro(e instanceof Error ? e.message : "Não consegui abrir o pagamento por cartão.");
       }
     })();
-    return () => { vivo = false; brick.current?.unmount(); brick.current = null; };
-  }, [aba, plano, valor, email, pago, cabecalho, concluir, cartao]);
+    return () => { vivo = false; try { brick.current?.unmount(); } catch {} brick.current = null; };
+  }, [aba, plano, valor, pago, cabecalho, concluir, cartao]);
 
   // Cartão pela Sync Pay: o formulário (iframe deles) devolve só um token; quem cobra é o nosso servidor.
   useEffect(() => {
