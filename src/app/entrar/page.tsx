@@ -174,6 +174,7 @@ export default function Entrar() {
               </div>
             </>
           )}
+          {criar && <p className="mt-4 text-center text-xs text-zinc-400">Ao criar a conta, você concorda com os <a href="/termos" target="_blank" className="underline hover:text-zinc-600">Termos de Serviço</a> e a <a href="/privacidade" target="_blank" className="underline hover:text-zinc-600">Política de Privacidade</a>.</p>}
           {!esqueci && (
             <p className="mt-6 text-center text-sm text-zinc-500">
               {entrar ? "Ainda não possui uma conta? " : "Já tem conta? "}
