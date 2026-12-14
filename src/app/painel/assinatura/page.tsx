@@ -43,6 +43,10 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
   const [altQuadro, setAltQuadro] = useState(440);
   const [cobrando, setCobrando] = useState(false);
   const [cartaoId, setCartaoId] = useState("");
+  const [subId, setSubId] = useState("");
+  const [recorrente, setRecorrente] = useState(true);
+  const recRef = useRef(true);
+  useEffect(() => { recRef.current = recorrente; }, [recorrente]);
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
   const concluir = useCallback(() => { setPago(true); setTimeout(onPago, 1800); }, [onPago]);
 
@@ -82,11 +86,12 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
             onError: () => setErro("Confira os dados do cartão e tente de novo."),
             onSubmit: (formData: unknown) => new Promise<void>((resolve, reject) => {
               setErro("");
-              cabecalho().then((h) => fetch("/api/assinatura/cartao", { method: "POST", headers: h, body: JSON.stringify({ plano, formData }) }))
+              cabecalho().then((h) => fetch("/api/assinatura/cartao", { method: "POST", headers: h, body: JSON.stringify({ plano, formData, recorrente: recRef.current }) }))
                 .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
                 .then(({ ok, d }) => {
                   if (!ok) throw new Error(d.erro ?? "Não consegui processar o cartão.");
                   if (d.status === "approved") { resolve(); return concluir(); }
+                  if (d.sub && (d.status === "in_process" || d.status === "pending")) { resolve(); setErro("Cartão aprovado! Confirmando a primeira cobrança… não feche esta tela."); return setSubId(d.sub); }
                   if (d.status === "in_process" || d.status === "pending") { resolve(); return setErro("Pagamento em análise. Assim que o Mercado Pago aprovar, sua loja é liberada sozinha."); }
                   throw new Error(d.motivo ?? "O pagamento foi recusado.");
                 })
@@ -126,6 +131,16 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
     window.addEventListener("message", aoMensagem);
     return () => window.removeEventListener("message", aoMensagem);
   }, [aba, pago, cartao, plano, cobrando, cabecalho, concluir]);
+
+  useEffect(() => {
+    if (!subId || pago) return;
+    const t = setInterval(async () => {
+      const r = await fetch(`/api/assinatura/status?sub=${subId}`, { headers: await cabecalho(), cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (r?.status === "approved") concluir();
+      if (r?.status === "cancelled") { setSubId(""); setErro("A assinatura foi recusada. Tente outro cartão ou pague por Pix."); }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [subId, pago, cabecalho, concluir]);
 
   useEffect(() => {
     if (!cartaoId || pago) return;
@@ -174,6 +189,10 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
           ) : (<>
             {!pronto && !erro && <p className="text-sm text-zinc-500">Carregando formulário seguro…</p>}
             <div id="brick-assinatura" />
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-zinc-700">
+              <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} className="mt-0.5 h-4 w-4" />
+              <span><b>Renovar automaticamente {plano === "anual" ? "todo ano" : "todo mês"}</b> neste cartão. Você pode cancelar quando quiser aqui no painel.</span>
+            </label>
           </>)}
         </div>
       )}
@@ -230,6 +249,20 @@ export default function Assinatura() {
   const [, setMsg] = useMsg();
   const [cfg, setCfg] = useState<Cfg | null>(null);
   useEffect(() => { fetch("/api/assinatura/config", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => setCfg({ pix: false, cartao: null, spChave: null })); }, []);
+  const [auto, setAuto] = useState<{ ativa: boolean; plano?: string } | null>(null);
+  const [cancelando, setCancelando] = useState(false);
+  const cab = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await supabaseBrowser().auth.getSession()).data.session!.access_token}` }), []);
+  useEffect(() => { cab().then((h) => fetch("/api/assinatura/recorrente", { headers: h, cache: "no-store" })).then((r) => r.json()).then(setAuto).catch(() => setAuto({ ativa: false })); }, [cab]);
+  const cancelaAuto = async () => {
+    if (!window.confirm("Cancelar a renovação automática? Sua loja continua ativa até o fim do período já pago.")) return;
+    setCancelando(true);
+    const r = await fetch("/api/assinatura/recorrente", { method: "DELETE", headers: await cab() });
+    const d = await r.json().catch(() => ({}));
+    setCancelando(false);
+    if (!r.ok) return setMsg(d.erro ?? "Não consegui cancelar agora.");
+    setAuto({ ativa: false });
+    setMsg("Renovação automática cancelada.");
+  };
   const [plano, setPlano] = useState<"mensal" | "anual">(loja.plano === "anual" ? "anual" : "mensal");
   const h = hoje();
   const pendente = !loja.ativa;
@@ -257,6 +290,12 @@ export default function Assinatura() {
           {!venc ? <Selo cor="cinza">Sem pagamento registrado</Selo> : emDia ? <Selo cor={dias! <= 5 ? "amarelo" : "verde"}>{dias === 0 ? "Vence hoje" : dias! <= 5 ? `Vence em ${dias} dia(s)` : "Em dia"}</Selo> : <Selo cor="vermelho">Vencida</Selo>}
         </div>
         {venc && <p className="text-sm text-zinc-600">{emDia ? "Seu plano vale até" : "Seu plano venceu em"} <b>{fmt(venc)}</b> (plano {loja.plano}).</p>}
+        {auto?.ativa && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
+            <span><b>Renovação automática ativa</b> no cartão ({auto.plano}). A cobrança acontece sozinha na data certa.</span>
+            <button onClick={cancelaAuto} disabled={cancelando} className="text-xs font-bold text-red-700 underline disabled:opacity-50">{cancelando ? "Cancelando…" : "Cancelar renovação"}</button>
+          </div>
+        )}
       </div>
 
       <div className={`${card} space-y-4`}>

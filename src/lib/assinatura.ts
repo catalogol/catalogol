@@ -74,3 +74,73 @@ export async function aplicaPagamentoAssinatura(pg: PagamentoMp): Promise<{ apli
   }
   return { aplicado: true, status: pg.status };
 }
+
+/* ───────── Renovação automática no cartão (Preapproval do Mercado Pago) ───────── */
+
+async function mp(caminho: string, init?: RequestInit) {
+  const r = await fetch(`${API}${caminho}`, { ...init, headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenPlataforma()}`, ...(init?.headers ?? {}) }, cache: "no-store" });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, d };
+}
+
+type Assinatura = { id: string; status: string; external_reference?: string };
+
+/** Cria a assinatura com o token do cartão: o Mercado Pago cobra agora e repete a cada 1 ou 12 meses. */
+export async function criaAssinaturaMp(p: { lojaId: string; plano: PlanoAss; nome: string; email: string; cardToken: string; origem: string }): Promise<Assinatura> {
+  const { ok, d } = await mp("/preapproval", {
+    method: "POST",
+    headers: { "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({
+      reason: `Catalogol ${p.plano} - ${p.nome}`.slice(0, 200),
+      external_reference: refExterna(p.lojaId, p.plano),
+      payer_email: p.email,
+      card_token_id: p.cardToken,
+      auto_recurring: { frequency: p.plano === "anual" ? 12 : 1, frequency_type: "months", transaction_amount: valorDoPlano(p.plano), currency_id: "BRL" },
+      back_url: `${p.origem}/painel/assinatura`,
+      status: "authorized",
+    }),
+  });
+  if (!ok || !d.id) throw new Error("Não consegui ativar a renovação automática com esse cartão. Tente outro cartão ou pague por Pix.");
+  return d as Assinatura;
+}
+
+export async function buscaAssinaturaMp(id: string): Promise<Assinatura | null> {
+  const { ok, d } = await mp(`/preapproval/${encodeURIComponent(id)}`);
+  return ok ? (d as Assinatura) : null;
+}
+
+export async function cancelaAssinaturaMp(id: string) {
+  const { ok } = await mp(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+  if (!ok) throw new Error("Não consegui cancelar agora. Tente de novo em instantes.");
+}
+
+/** Guarda a assinatura da loja (uma só: a nova substitui a antiga). */
+export async function guardaAssinatura(lojaId: string, plano: PlanoAss, mpId: string, status: string) {
+  const { error } = await clienteAdmin().from("assinatura_recorrente").upsert({ loja_id: lojaId, plano, mp_id: mpId, status, atualizado_em: new Date().toISOString() }, { onConflict: "loja_id" });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Confere a assinatura direto na API do Mercado Pago (nunca confia no aviso), atualiza o status
+ * e renova a loja por cada cobrança aprovada ainda não aplicada. Seguro para rodar várias vezes.
+ */
+export async function confereAssinaturaMp(preId: string): Promise<{ lojaId: string | null; status: string; pago: boolean }> {
+  const pre = await buscaAssinaturaMp(preId);
+  const ref = lerRef(pre?.external_reference);
+  if (!pre || !ref) return { lojaId: null, status: "desconhecida", pago: false };
+  const db = clienteAdmin();
+  await db.from("assinatura_recorrente").update({ status: pre.status, atualizado_em: new Date().toISOString() }).eq("mp_id", preId);
+  const { ok, d } = await mp(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preId)}`);
+  let pago = false;
+  if (ok) {
+    for (const c of (d.results ?? []) as { payment?: { id?: number | string } }[]) {
+      if (!c.payment?.id) continue;
+      const pg = await buscaPagamentoPlataforma(c.payment.id);
+      if (!pg) continue;
+      const r = await aplicaPagamentoAssinatura({ ...pg, external_reference: pg.external_reference || pre.external_reference });
+      if (pg.status === "approved") pago = true;
+      void r;
+    }
+  }
+  return { lojaId: ref.lojaId, status: pre.status, pago };
+}
