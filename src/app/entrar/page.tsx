@@ -133,8 +133,8 @@ export default function Entrar() {
             </div>
           )}
 
-          <h1 className="text-center text-[28px] font-extrabold tracking-tight">{esqueci ? "Nova senha" : entrar ? "Bem-vindo(a)!" : "Crie sua loja grátis"}</h1>
-          <p className="mb-8 mt-1.5 text-center text-[15px] text-zinc-500">{esqueci ? "Digite seu e-mail e enviamos um link para criar uma nova senha." : entrar ? "Faça o login para acessar a sua conta" : "Crie sua conta para começar a montar a sua loja"}</p>
+          <h1 className="text-center text-[28px] font-extrabold tracking-tight">{esqueci ? "Nova senha" : entrar ? "Bem-vindo(a)!" : "Crie sua conta"}</h1>
+          <p className="mb-8 mt-1.5 text-center text-[15px] text-zinc-500">{esqueci ? "Digite seu e-mail e enviamos um link para criar uma nova senha." : entrar ? "Faça o login para acessar a sua conta" : "Crie sua conta e monte a sua loja online"}</p>
 
           {indicador && criar && <p className="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-800">🎁 Você foi indicado por <b>{indicador}</b>.</p>}
 
