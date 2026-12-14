@@ -29,7 +29,7 @@ const carregaSdk = () => new Promise<void>((ok, falha) => {
 type Cfg = { pix: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
 function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; onPago: () => void }) {
   const db = supabaseBrowser();
-  const [aba, setAba] = useState<"pix" | "cartao">("pix");
+  const [aba, setAba] = useState<"pix" | "cartao">(cartao ? "cartao" : "pix");
   const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
   const pix = pixBruto && pixBruto.plano === plano ? pixBruto : null; // trocou de plano: o QR Code antigo some
   const [ocupado, setOcupado] = useState(false);
@@ -157,46 +157,51 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
   if (pago) return <div className="rounded-xl bg-emerald-50 p-5 text-center text-emerald-900"><p className="text-lg font-extrabold">Pagamento confirmado!</p><p className="text-sm">Sua loja está liberada. Já vamos te levar para o painel.</p></div>;
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        {(cartao ? (["pix", "cartao"] as const) : (["pix"] as const)).map((a) => (
-          <button key={a} onClick={() => setAba(a)} className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition ${aba === a ? "border-zinc-900 bg-zinc-50" : "border-zinc-200 text-zinc-500"}`}>{a === "pix" ? "Pix (QR Code)" : "Cartão de crédito"}</button>
-        ))}
-      </div>
+    <div className="space-y-4">
       {aba === "pix" ? (
-        <div className="rounded-xl bg-zinc-50 p-4 text-center text-sm">
-          {!pix ? (
-            <>
-              <p className="font-bold text-zinc-900">Pague {brl(valor)} por Pix</p>
-              <p className="mt-1 text-zinc-600">A liberação é automática, em segundos.</p>
-              <button onClick={gerar} disabled={ocupado} className="p-btn-primario mt-3 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60">{ocupado ? "Gerando…" : "Gerar QR Code Pix"}</button>
-            </>
-          ) : (
-            <>
-              {pix.qr_base64 && <img src={`data:image/png;base64,${pix.qr_base64}`} alt="QR Code Pix" className="mx-auto h-52 w-52" />}
-              <p className="mt-2 font-bold text-zinc-900">{brl(valor)} · escaneie ou copie o código</p>
-              <button onClick={() => navigator.clipboard?.writeText(pix.qr).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); })} className={`${btn} mt-2`}>{copiado ? "Código copiado!" : "Copiar código Pix"}</button>
-              <p className="mt-3 text-xs text-zinc-500">Aguardando o pagamento… esta tela atualiza sozinha. O QR Code vale por 30 minutos.</p>
-            </>
-          )}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-extrabold text-zinc-900">Pagar com Pix</h3>
+            {cartao && <button onClick={() => { setAba("cartao"); setErro(""); }} className="text-sm font-semibold text-[#0A5CFF] hover:underline">← Pagar com cartão</button>}
+          </div>
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 text-center text-sm">
+            {!pix ? (
+              <>
+                <p className="text-lg font-extrabold text-zinc-900">{brl(valor)}</p>
+                <p className="mt-1 text-zinc-600">{plano === "anual" ? "Vale por 12 meses." : "Vale por 1 mês."} A liberação é automática, em segundos.</p>
+                <button onClick={gerar} disabled={ocupado} className="p-btn-primario mt-4 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">{ocupado ? "Gerando…" : "Gerar QR Code Pix"}</button>
+                <p className="mt-3 text-xs text-zinc-500">No Pix não há renovação automática: quando vencer, é só pagar de novo por aqui.</p>
+              </>
+            ) : (
+              <>
+                {pix.qr_base64 && <img src={`data:image/png;base64,${pix.qr_base64}`} alt="QR Code Pix" className="mx-auto h-52 w-52 rounded-xl border border-zinc-200 bg-white p-2" />}
+                <p className="mt-3 font-bold text-zinc-900">{brl(valor)} · escaneie ou copie o código</p>
+                <button onClick={() => navigator.clipboard?.writeText(pix.qr).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); })} className={`${btn} mt-2 w-full`}>{copiado ? "Código copiado!" : "Copiar código Pix"}</button>
+                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-500"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />Aguardando o pagamento… esta tela atualiza sozinha. O QR Code vale por 30 minutos.</p>
+              </>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="rounded-xl bg-zinc-50 p-4">
-          <p className="mb-2 text-sm font-bold text-zinc-900">Cartão de crédito · {brl(valor)} {plano === "anual" ? "por ano" : "por mês"} (recorrente)</p>
-          {cartao === "syncpay" ? (
-            cobrando ? <p className="rounded-lg bg-white px-3 py-4 text-center text-sm font-semibold text-zinc-700">Processando o pagamento… não feche esta tela.</p> : (
-              <iframe key={quadroKey} ref={quadro} title="Pagamento por cartão" allow="payment" style={{ width: "100%", height: altQuadro, border: 0 }}
-                src={`https://app.syncpayments.com.br/embed/${spChave}?amount=${Math.round(valor * 100)}&parent_origin=${encodeURIComponent(window.location.origin)}`} />
-            )
-          ) : (<>
-            {!pronto && !erro && <p className="text-sm text-zinc-500">Carregando formulário seguro…</p>}
-            <div id="brick-assinatura" />
-            <p className="mt-3 rounded-lg bg-white px-3 py-2.5 text-sm text-zinc-700">Ao pagar, você ativa a <b>mensalidade</b> do Catalogol: {plano === "anual" ? "a cobrança é feita todo ano" : "a cobrança é feita automaticamente todo mês"} neste cartão, até você cancelar aqui no painel.</p>
-          </>)}
+        <div className="space-y-4">
+          <h3 className="text-base font-extrabold text-zinc-900">Pagar com cartão de crédito</h3>
+          <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+            {cartao === "syncpay" ? (
+              cobrando ? <p className="rounded-lg bg-zinc-50 px-3 py-4 text-center text-sm font-semibold text-zinc-700">Processando o pagamento… não feche esta tela.</p> : (
+                <iframe key={quadroKey} ref={quadro} title="Pagamento por cartão" allow="payment" style={{ width: "100%", height: altQuadro, border: 0 }}
+                  src={`https://app.syncpayments.com.br/embed/${spChave}?amount=${Math.round(valor * 100)}&parent_origin=${encodeURIComponent(window.location.origin)}`} />
+              )
+            ) : (<>
+              {!pronto && !erro && <p className="py-6 text-center text-sm text-zinc-500">Carregando formulário seguro…</p>}
+              <div id="brick-assinatura" />
+            </>)}
+          </div>
+          <p className="rounded-xl bg-blue-50 px-3.5 py-3 text-[13px] leading-relaxed text-blue-900">Ao pagar, você ativa a <b>mensalidade</b> do Catalogol: {plano === "anual" ? "a cobrança é feita todo ano" : "a cobrança é feita automaticamente todo mês"} neste cartão, até você cancelar aqui no painel.</p>
+          <button onClick={() => { setAba("pix"); setErro(""); }} className="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50">Não tenho cartão de crédito · pagar com Pix</button>
         </div>
       )}
       {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{erro}</p>}
-      <p className="text-center text-xs text-zinc-400">Pagamento processado com segurança. Os dados do cartão não passam pelo Catalogol.</p>
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-zinc-400"><svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Pagamento seguro. Os dados do cartão não passam pelo Catalogol.</p>
     </div>
   );
 }
@@ -272,49 +277,82 @@ export default function Assinatura() {
   const valor = plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL;
   const copia = (t: string, m: string) => navigator.clipboard?.writeText(t).then(() => setMsg(m));
 
+  const economia = Math.round((1 - PRECO_ANUAL / (PRECO_MENSAL * 12)) * 100);
+  const inclui = ["Sua loja online no endereço seunome.catalogol.com", "Painel de produtos, pedidos, cupons e frete", "Pagamento por Pix e cartão na sua loja", "Suporte direto com a equipe do Catalogol"];
+
   return (
-    <div className="max-w-3xl space-y-5">
-      <Titulo sub={pendente ? "Falta só o pagamento para liberar a sua loja." : "Pague por Pix ou cartão e o seu plano é renovado na hora."}>{pendente ? "Pagamento pendente" : "Minha assinatura"}</Titulo>
+    <div className="max-w-5xl space-y-5">
+      <Titulo sub={pendente ? "Falta só o pagamento para liberar a sua loja." : "Escolha o plano e pague com cartão ou Pix. A renovação é registrada na hora."}>{pendente ? "Pagamento pendente" : "Minha assinatura"}</Titulo>
 
       {pendente && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : loja.pago_ate ? "Sua loja está desativada. Pague para reativar." : "Sua loja ainda não foi liberada."}</p>
-          <p className="mt-1">{cfg?.pix ? (cfg.cartao ? "Pague abaixo por Pix ou cartão. A liberação é automática." : "Pague abaixo por Pix. A liberação é automática.") : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
+          <p className="mt-1">{cfg?.pix ? "Pague abaixo com cartão ou Pix. A liberação é automática." : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
         </div>
       )}
 
-      <div className={`${card} space-y-2`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-zinc-800">Situação:</span>
-          {!venc ? <Selo cor="cinza">Sem pagamento registrado</Selo> : emDia ? <Selo cor={dias! <= 5 ? "amarelo" : "verde"}>{dias === 0 ? "Vence hoje" : dias! <= 5 ? `Vence em ${dias} dia(s)` : "Em dia"}</Selo> : <Selo cor="vermelho">Vencida</Selo>}
-        </div>
-        {venc && <p className="text-sm text-zinc-600">{emDia ? "Seu plano vale até" : "Seu plano venceu em"} <b>{fmt(venc)}</b> (plano {loja.plano}).</p>}
-        {auto?.ativa && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
-            <span><b>Renovação automática ativa</b> no cartão ({auto.plano}). A cobrança acontece sozinha na data certa.</span>
-            <button onClick={cancelaAuto} disabled={cancelando} className="text-xs font-bold text-red-700 underline disabled:opacity-50">{cancelando ? "Cancelando…" : "Cancelar renovação"}</button>
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.05fr] lg:items-start">
+        <div className="space-y-5">
+          <div className={`${card} space-y-2`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-zinc-800">Situação:</span>
+              {!venc ? <Selo cor="cinza">Sem pagamento registrado</Selo> : emDia ? <Selo cor={dias! <= 5 ? "amarelo" : "verde"}>{dias === 0 ? "Vence hoje" : dias! <= 5 ? `Vence em ${dias} dia(s)` : "Em dia"}</Selo> : <Selo cor="vermelho">Vencida</Selo>}
+            </div>
+            {venc && <p className="text-sm text-zinc-600">{emDia ? "Seu plano vale até" : "Seu plano venceu em"} <b>{fmt(venc)}</b> (plano {loja.plano}).</p>}
+            {auto?.ativa && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
+                <span><b>Renovação automática ativa</b> no cartão ({auto.plano}). A cobrança acontece sozinha na data certa.</span>
+                <button onClick={cancelaAuto} disabled={cancelando} className="text-xs font-bold text-red-700 underline disabled:opacity-50">{cancelando ? "Cancelando…" : "Cancelar renovação"}</button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className={`${card} space-y-4`}>
-        <div className="flex gap-2">
-          {(["mensal", "anual"] as const).map((p) => (
-            <button key={p} onClick={() => setPlano(p)} className={`flex-1 rounded-xl border-2 px-4 py-3 text-left transition ${plano === p ? "border-zinc-900 bg-zinc-50" : "border-zinc-200"}`}>
-              <span className="block text-sm font-extrabold capitalize text-zinc-900">Plano {p}</span>
-              <span className="block text-lg font-extrabold text-zinc-900">{brl(p === "anual" ? PRECO_ANUAL : PRECO_MENSAL)}<span className="text-xs font-semibold text-zinc-500"> / {p === "anual" ? "ano" : "mês"}</span></span>
-              {p === "anual" && <span className="block text-xs font-semibold text-emerald-700">Equivale a {brl(PRECO_ANUAL / 12)} por mês</span>}
-            </button>
-          ))}
+          <div className={`${card} space-y-4`}>
+            <h2 className="text-base font-extrabold text-zinc-900">Escolha seu plano</h2>
+            <div className="space-y-2.5">
+              {(["mensal", "anual"] as const).map((p) => {
+                const sel = plano === p;
+                return (
+                  <button key={p} type="button" onClick={() => setPlano(p)} aria-pressed={sel} className={`flex w-full items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition ${sel ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 hover:border-zinc-300"}`}>
+                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${sel ? "border-[#0A5CFF] bg-[#0A5CFF]" : "border-zinc-300"}`}>{sel && <span className="h-2 w-2 rounded-full bg-white" />}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2"><span className="text-[15px] font-extrabold capitalize text-zinc-900">Plano {p}</span>{p === "anual" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">Economize {economia}%</span>}</span>
+                      <span className="mt-0.5 block text-xs text-zinc-500">{p === "anual" ? `Equivale a ${brl(PRECO_ANUAL / 12)} por mês` : "Cobrado todo mês, cancele quando quiser"}</span>
+                    </span>
+                    <span className="text-right"><span className="block text-xl font-extrabold text-zinc-900">{brl(p === "anual" ? PRECO_ANUAL : PRECO_MENSAL)}</span><span className="block text-xs font-semibold text-zinc-500">por {p === "anual" ? "ano" : "mês"}</span></span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="border-t border-zinc-100 pt-4">
+              <p className="mb-2.5 text-sm font-bold text-zinc-800">O que está incluído</p>
+              <ul className="space-y-2">
+                {inclui.map((t) => (
+                  <li key={t} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                    <svg className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m5 12 5 5 9-10" /></svg>{t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
 
-        {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} onPago={() => window.location.assign("/painel")} /> : (
-          <div className="space-y-6">
-            <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
-            <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
-            <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
+        <div className={`${card} space-y-5 lg:sticky lg:top-6`}>
+          <div className="flex items-end justify-between gap-3 border-b border-zinc-100 pb-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Total</p>
+              <p className="text-3xl font-extrabold tracking-tight text-zinc-900">{brl(valor)}<span className="ml-1 text-sm font-semibold text-zinc-500">/ {plano === "anual" ? "ano" : "mês"}</span></p>
+            </div>
+            <p className="max-w-[10rem] text-right text-xs text-zinc-500">Plano {plano}. Cancele quando quiser, direto no painel.</p>
           </div>
-        )}
+          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} onPago={() => window.location.assign("/painel")} /> : (
+            <div className="space-y-6">
+              <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
+              <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
+              <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
