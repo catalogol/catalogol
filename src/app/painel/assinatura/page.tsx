@@ -132,7 +132,7 @@ function PagarAuto({ plano, valor, email, onPago }: { plano: "mensal" | "anual";
         </div>
       )}
       {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{erro}</p>}
-      <p className="text-center text-xs text-zinc-400">Pagamento processado pelo Mercado Pago. Os dados do cartão não passam pelo Catalogol.</p>
+      <p className="text-center text-xs text-zinc-400">Pagamento processado com segurança. Os dados do cartão não passam pelo Catalogol.</p>
     </div>
   );
 }

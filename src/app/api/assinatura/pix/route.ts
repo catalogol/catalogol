@@ -1,4 +1,5 @@
 import { aplicaPagamentoAssinatura, criaPagamentoPlataforma, refExterna, temPlataforma, valorDoPlano } from "@/lib/assinatura";
+import { criaPixSyncPay, temSyncPay } from "@/lib/syncpay";
 import { lojaDoUsuario, planoValido } from "../_loja";
 
 export const maxDuration = 20;
@@ -7,10 +8,18 @@ export const maxDuration = 20;
 export async function POST(request: Request) {
   const loja = await lojaDoUsuario(request);
   if (!loja) return Response.json({ erro: "Entre no painel para pagar." }, { status: 401 });
-  if (!temPlataforma()) return Response.json({ erro: "O pagamento automático ainda não foi configurado." }, { status: 503 });
+  if (!temSyncPay() && !temPlataforma()) return Response.json({ erro: "O pagamento automático ainda não foi configurado." }, { status: 503 });
   const c = await request.json().catch(() => null);
   if (!planoValido(c?.plano)) return Response.json({ erro: "Plano inválido." }, { status: 400 });
   if (!/^\S+@\S+\.\S+$/.test(loja.email)) return Response.json({ erro: "Sua conta precisa de um e-mail válido." }, { status: 400 });
+  if (temSyncPay()) {
+    try {
+      const p = await criaPixSyncPay({ lojaId: loja.id, nome: loja.nome, plano: c.plano, origem: new URL(request.url).origin });
+      return Response.json({ ...p, expira_em: null, status: "pending" });
+    } catch (e) {
+      return Response.json({ erro: e instanceof Error ? e.message : "Falha ao gerar o Pix." }, { status: 502 });
+    }
+  }
   try {
     const pg = await criaPagamentoPlataforma({
       transaction_amount: valorDoPlano(c.plano),
