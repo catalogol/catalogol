@@ -4,17 +4,19 @@ import { lerFeed, sincronizaFornecedor } from "@/lib/fornecedor-api";
 import { cpfHash, cpfValido } from "@/lib/cpf";
 import { slugify, soDigitos } from "@/lib/format";
 
-export type DadosLoja = { nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown; forn?: unknown };
+export type DadosLoja = { dono_nome?: unknown; nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown; forn?: unknown };
 type Resultado = { ok: true; lojaId: string } | { ok: false; status: number; erro: string };
 
 /** Valida os dados da loja (sem tocar no banco). Devolve a mensagem de erro ou os dados limpos. */
-export function validaLoja(c: DadosLoja | null): { erro: string } | { nome: string; slug: string; whatsapp: string; cpf: string; plano: "mensal" | "anual" } {
+export function validaLoja(c: DadosLoja | null): { erro: string } | { dono_nome: string; nome: string; slug: string; whatsapp: string; cpf: string; plano: "mensal" | "anual" } {
+  const dono_nome = String(c?.dono_nome ?? "").trim().replace(/\s+/g, " ");
   const nome = String(c?.nome ?? "").trim();
   const slug = slugify(String(c?.slug || nome));
   const whatsapp = soDigitos(String(c?.whatsapp ?? ""));
   if (nome.length < 2 || !slug || whatsapp.length < 10) return { erro: "Preencha o nome da loja, o endereço e o WhatsApp com DDD." };
+  if (dono_nome.length < 5 || !dono_nome.includes(" ")) return { erro: "Informe seu nome completo (nome e sobrenome)." };
   if (!cpfValido(String(c?.cpf ?? ""))) return { erro: "CPF inválido. Confira os números." };
-  return { nome, slug, whatsapp, cpf: String(c?.cpf), plano: c?.plano === "anual" ? "anual" : "mensal" };
+  return { dono_nome, nome, slug, whatsapp, cpf: String(c?.cpf), plano: c?.plano === "anual" ? "anual" : "mensal" };
 }
 
 /**
@@ -42,7 +44,7 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
 
   const { data: loja, error } = await db
     .from("lojas")
-    .insert({ fornecedor_id: forn?.id ?? null, dono_id: donoId, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
+    .insert({ fornecedor_id: forn?.id ?? null, dono_id: donoId, dono_nome: v.dono_nome, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
     .select("id")
     .single();
   if (error) {

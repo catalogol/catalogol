@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { slugify, soDigitos } from "@/lib/format";
+import { PedeNome } from "./PedeNome";
 import { LojaCtx, type LojaPainel } from "./LojaContext";
 import { AvisoProvider } from "./Aviso";
 import BarraPremiacao from "./BarraPremiacao";
@@ -81,7 +82,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     setEmail(sessao.session.user.email ?? "");
     // Senha provisória (conta criada pelo admin): no primeiro acesso o cliente cria a própria senha. O admin dentro do painel dele não é barrado.
     try { setTrocarSenha(sessao.session.user.user_metadata?.trocar_senha === true && !localStorage.getItem("catalogol:admin-sessao")); } catch {}
-    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id,so_parceiro").eq("dono_id", sessao.session.user.id).maybeSingle();
+    const { data: l } = await db.from("lojas").select("id,slug,nome,logo_url,cor_principal,whatsapp,ativa,em_desenvolvimento,plano,pago_ate,banners,fornecedor_id,so_parceiro,dono_nome").eq("dono_id", sessao.session.user.id).maybeSingle();
     db.rpc("eh_admin").then((r: { data: unknown }) => setAdmin(!!r.data));
     db.rpc("forn_integrado").then((r: { data: unknown }) => setFornInteg(!!r.data));
     // Conta marcada como "só parceiro": não usa o painel da loja, vai direto para a área do parceiro (o admin dentro do painel dele não é barrado).
@@ -146,7 +147,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     const r = await fetch("/api/conta/criar-loja", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessao.session!.access_token}` },
-      body: JSON.stringify({ nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref, forn, plano }),
+      body: JSON.stringify({ dono_nome: String(f.get("dono_nome") ?? "").trim(), nome: String(f.get("nome")).trim(), slug: String(f.get("slug") || ""), whatsapp: String(f.get("whatsapp")), cpf: String(f.get("cpf")), ref, forn, plano }),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -307,6 +308,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/4 rounded-full bg-[#0A5CFF]" /></div>
           </div>
           <div className="flex flex-col justify-center gap-4 bg-zinc-50 p-8 sm:p-10">
+            <label className={rot}>Seu nome completo
+              <input name="dono_nome" required autoComplete="name" placeholder="Nome e sobrenome" className={f} />
+            </label>
             <label className={rot}>Nome da sua marca
               <input name="nome" required placeholder="Ex.: Zent Store" className={f} />
             </label>
@@ -473,6 +477,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         </div>
       </div>
       {!modoAdmin && !caminho.startsWith("/painel/assinatura") && !loja.em_desenvolvimento && <RenovaPopup pagoAte={loja.pago_ate} ativa={loja.ativa} nome={loja.nome} />}
+      {!modoAdmin && !loja.dono_nome && !loja.em_desenvolvimento && <PedeNome />}
       </AvisoProvider>
     </LojaCtx.Provider>
   );

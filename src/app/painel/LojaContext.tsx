@@ -14,6 +14,7 @@ export type LojaPainel = {
   plano: string;
   pago_ate: string | null;
   banners: unknown;
+  dono_nome?: string | null;
 };
 
 export type Ctx = {

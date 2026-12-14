@@ -93,6 +93,7 @@ export default function FichaLoja({ db, lojaId }: { db: SupabaseClient; lojaId: 
         <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
           <div>
             <Linha t="Loja"><a href={site} target="_blank" rel="noopener noreferrer" className="text-[#0a5cff] underline">{String(L.slug)}.catalogol.com</a></Linha>
+            <Linha t="Nome do lojista">{L.dono_nome ? String(L.dono_nome) : "não informado"}</Linha>
             <Linha t="E-mail do lojista">{d.email}</Linha>
             <Linha t="WhatsApp">{L.whatsapp ? String(L.whatsapp) : "não informado"}</Linha>
             <Linha t="Criada em">{dia(L.criado_em)}</Linha>
