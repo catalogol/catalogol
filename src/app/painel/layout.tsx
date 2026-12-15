@@ -226,16 +226,16 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     return (
       <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
         <div className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.25fr]">
-          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+          <div className="flex flex-col p-5 sm:p-10 md:min-h-[520px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
-            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+            <div className="my-4 sm:my-8 md:mt-auto md:mb-0 md:pt-16">
               <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Você já está vendendo?</h1>
               <p className="mt-2 text-sm text-zinc-500">Selecione todas as opções que você usa atualmente.</p>
             </div>
             <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-2/4 rounded-full bg-[#0A5CFF]" /></div>
           </div>
-          <div className="flex flex-col justify-center gap-5 bg-zinc-50 p-8 sm:p-10">
+          <div className="flex flex-col justify-center gap-3 bg-zinc-50 p-5 sm:gap-5 sm:p-10">
             <button type="button" onClick={() => confirmaJaVende(null)} className="self-end text-sm font-semibold text-[#0A5CFF]">Pular</button>
             <EscolhaJaVende valor={jaVende} onChange={setJaVende} />
             <button type="button" onClick={() => confirmaJaVende(jaVende)} className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Continuar →</button>
@@ -249,16 +249,16 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     return (
       <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
         <div className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.25fr]">
-          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+          <div className="flex flex-col p-5 sm:p-10 md:min-h-[520px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
-            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+            <div className="my-4 sm:my-8 md:mt-auto md:mb-0 md:pt-16">
               <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">De onde vêm os seus produtos?</h1>
               <p className="mt-2 text-sm text-zinc-500">Assim a gente sabe se você envia ou se o fornecedor envia por você.</p>
             </div>
             <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-3/4 rounded-full bg-[#0A5CFF]" /></div>
           </div>
-          <div className="flex flex-col justify-center gap-5 bg-zinc-50 p-8 sm:p-10">
+          <div className="flex flex-col justify-center gap-3 bg-zinc-50 p-5 sm:gap-5 sm:p-10">
             <button type="button" onClick={() => confirmaOrigem(null)} className="self-end text-sm font-semibold text-[#0A5CFF]">Pular</button>
             <EscolhaOrigem valor={origem} onChange={setOrigem} />
             <button type="button" onClick={() => confirmaOrigem(origem)} className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Continuar →</button>
@@ -272,16 +272,16 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     return (
       <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
         <div className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.25fr]">
-          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+          <div className="flex flex-col p-5 sm:p-10 md:min-h-[520px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
-            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+            <div className="my-4 sm:my-8 md:mt-auto md:mb-0 md:pt-16">
               <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Como você vai vender na sua loja?</h1>
               <p className="mt-2 text-sm text-zinc-500">Isso ajuda a personalizar a sua experiência. Dá pra mudar depois em Configurações.</p>
             </div>
             <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-full rounded-full bg-[#0A5CFF]" /></div>
           </div>
-          <div className="flex flex-col justify-center gap-5 bg-zinc-50 p-8 sm:p-10">
+          <div className="flex flex-col justify-center gap-3 bg-zinc-50 p-5 sm:gap-5 sm:p-10">
             <button type="button" onClick={() => confirmaModo(null)} className="self-end text-sm font-semibold text-[#0A5CFF]">Pular</button>
             <EscolhaModo valor={modoNovo} onChange={setModoNovo} />
             <button type="button" onClick={() => confirmaModo(modoNovo)} className="w-fit rounded-full bg-[#0A5CFF] px-7 py-3 text-[15px] font-bold text-white shadow-lg shadow-[#0A5CFF]/30 transition hover:bg-[#0848cc]">Continuar →</button>
@@ -298,16 +298,16 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
       <div className="painel relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#0A5CFF] via-[#0646c9] to-[#031a4d] p-4">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#00D4FF]/25 blur-3xl" />
         <form onSubmit={criaLoja} className="p-entra relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/30 md:grid-cols-[1fr_1.15fr]">
-          <div className="flex flex-col p-8 sm:p-10 md:min-h-[520px]">
+          <div className="flex flex-col p-5 sm:p-10 md:min-h-[520px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-8 w-auto self-start" />
-            <div className="my-8 md:mt-auto md:mb-0 md:pt-16">
+            <div className="my-4 sm:my-8 md:mt-auto md:mb-0 md:pt-16">
               <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">Vamos começar a criar sua loja agora mesmo!</h1>
               <p className="mt-2 text-sm text-zinc-500">Leva menos de um minuto. Depois é só importar seus produtos.</p>
             </div>
             <div className="mt-auto hidden h-1.5 overflow-hidden rounded-full bg-zinc-200 md:block"><div className="h-full w-1/4 rounded-full bg-[#0A5CFF]" /></div>
           </div>
-          <div className="flex flex-col justify-center gap-4 bg-zinc-50 p-8 sm:p-10">
+          <div className="flex flex-col justify-center gap-3 bg-zinc-50 p-5 sm:gap-4 sm:p-10">
             <label className={rot}>Seu nome completo
               <input name="dono_nome" required autoComplete="name" placeholder="Nome e sobrenome" className={f} />
             </label>
@@ -415,20 +415,23 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
         <div className="min-w-0 max-w-full flex-1 overflow-x-clip">
           {/* barra superior */}
-          <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-200/70 bg-white/80 px-4 py-3 backdrop-blur-md sm:px-6">
-            <button className="grid h-9 w-9 place-items-center rounded-lg border border-zinc-200 bg-white md:hidden" aria-label="Menu" onClick={() => setAberto(true)}>
+          <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:flex-nowrap sm:px-6 sm:py-3">
+            <button className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-zinc-200 bg-white md:hidden" aria-label="Menu" onClick={() => setAberto(true)}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 sm:flex-none">
               <p className="truncate text-sm font-bold text-zinc-900">{loja.nome}</p>
               <p className="hidden truncate text-xs text-zinc-500 sm:block">{loja.slug}.catalogol.com</p>
             </div>
-            {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
-            {loja?.em_desenvolvimento && <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/25">Em desenvolvimento</span>}
-            {pendente && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span>}
-            {modoAdmin && <button onClick={voltaAdmin} className="rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">← Voltar ao admin</button>}
+            {/* avisos e atalhos: no celular ficam numa linha própria, embaixo; no computador seguem inline */}
+            <div className="order-last flex w-full flex-wrap items-center gap-2 empty:hidden sm:contents">
+            {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
+            {loja?.em_desenvolvimento && <span className="whitespace-nowrap rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/25">Em desenvolvimento</span>}
+            {pendente && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span>}
+            {modoAdmin && <button onClick={voltaAdmin} className="whitespace-nowrap rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">← Voltar ao admin</button>}
+            </div>
             <BarraPremiacao />
-            <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario ml-auto sm:ml-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold">
+            <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold sm:ml-0 sm:px-4">
               Ver loja
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </a>
