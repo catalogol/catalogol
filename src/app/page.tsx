@@ -194,6 +194,13 @@ export default function Home() {
             <Link href={ASSINAR_ANUAL_HREF} className={`mt-7 block rounded-full ${GRAD} py-3.5 text-center text-sm font-semibold uppercase tracking-wide shadow-[0_0_40px_-8px_#0A5CFF]`}>Assinar anual</Link>
           </Spot></Reveal>
         </div>
+        <Reveal className="mx-auto mt-8 max-w-3xl">
+          <div className="rounded-2xl border border-[#0A5CFF]/30 bg-[#0A5CFF]/10 p-5 text-center md:p-6">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#00D4FF]">Já tem loja ou catálogo?</p>
+            <p className="mt-2 text-base font-semibold md:text-lg">Quer migrar de outra plataforma ou integrar o catálogo que você já tem?</p>
+            <p className="mt-1.5 text-sm text-white/65">Abra um chamado no suporte, dentro do painel. A nossa equipe analisa o seu caso e vê a melhor forma de ajudar a puxar os seus produtos.</p>
+          </div>
+        </Reveal>
         <p className="mx-auto mt-6 max-w-xl text-center text-xs text-white/40">R$ {brl(porDiaAnual)} por dia é o plano anual (R$ {brl(PRECO_ANUAL)} por ano). No mensal, R$ {brl(PRECO_MENSAL)} (cerca de R$ {brl(porDiaMensal)} por dia).</p>
       </section>
 

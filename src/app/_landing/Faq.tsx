@@ -7,6 +7,7 @@ const ITENS = [
   ["Posso ter minha própria cor e logo?", "Sim. A loja usa a sua marca, as suas cores e os seus banners."],
   ["Tem ligas e escudos prontos?", "Sim. As principais ligas e os clubes já vêm com os escudos, é só escolher."],
   ["E se eu não tiver fornecedor?", "Sem problema. A Catalogol tem um fornecedor internacional de confiança, e o catálogo inteiro dele já fica conectado à sua loja."],
+  ["Já tenho loja ou catálogo. Dá pra trazer meus produtos?", "Dá para analisar. Abra um chamado no suporte, dentro do painel, e conte de onde você vem (outra plataforma, planilha, site do fornecedor). A nossa equipe estuda o seu caso e vê como consegue ajudar a puxar os seus produtos."],
   ["Posso cancelar quando quiser?", "Sim. No plano mensal você cancela quando quiser. No anual, você paga uma vez e economiza."],
   ["Como vejo antes de assinar?", "Abra a loja demonstração e navegue como o seu cliente navegaria."],
 ] as const;
