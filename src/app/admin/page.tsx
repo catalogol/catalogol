@@ -294,6 +294,7 @@ function AdminInterno() {
           <nav className="ml-auto flex gap-2 text-sm font-semibold">
             <Link href="/admin/parceiros" className={btn}>Parceiros</Link>
             <Link href="/admin/numeros" className={btn}>Números</Link>
+            <Link href="/admin/pix-automatico" className={btn}>Pix Automático</Link>
             <Link href="/admin/suporte" className={btn}>Suporte</Link>
             <Link href="/admin/escudos" className={btn}>Escudos</Link>
             <Link href="/painel" className={btn}>Meu painel</Link>
