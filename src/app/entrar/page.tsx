@@ -41,7 +41,7 @@ const FRASES: [string, string][] = [
 ];
 type Pilula = { t: string; tipo?: "claro" | "escuro" };
 const FAIXA_1: Pilula[] = [{ t: "#LojaOnline" }, { t: "#Catálogo" }, { t: "#Pedidos" }, { t: "#Estoque" }, { t: "#MeuSite" }, { t: "#CamisasDeTime" }];
-const FAIXA_2: Pilula[] = [{ t: "Pix", tipo: "claro" }, { t: "#Cartão" }, { t: "Checkout", tipo: "escuro" }, { t: "#Cupons" }, { t: "#Rastreio" }, { t: "Pix", tipo: "claro" }];
+const FAIXA_2: Pilula[] = [{ t: "Pix", tipo: "claro" }, { t: "#Cartão" }, { t: "Checkout", tipo: "escuro" }, { t: "#Cupons" }, { t: "#Rastreio" }, { t: "#Parcelamento" }];
 const FAIXA_3: Pilula[] = [{ t: "#SemComplicação" }, { t: "#PagamentoNoSite" }, { t: "#Banners" }, { t: "#TimesELigas" }, { t: "#Domínio" }, { t: "#Vitrine" }];
 
 /** Faixa que rola sem parar para um lado (r = para a direita, l = para a esquerda). */
