@@ -161,3 +161,9 @@ html { scroll-behavior: smooth; }
 @keyframes flut { 0%,100% { translate: 0 0; } 50% { translate: 0 -14px; } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
 @keyframes dots { 0%,80%,100% { opacity: .25; } 40% { opacity: 1; } }
+
+/* iPhone/iPad: campo com letra menor que 16px faz o Safari dar zoom ao tocar, e o zoom continua nas outras telas
+   (o menu e os cards ficam cortados na lateral). Só no iOS; no computador o tamanho não muda. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+}
