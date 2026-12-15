@@ -60,7 +60,69 @@ async function lerGuigolApi(base: string, chaveEnv: string): Promise<ItemFeed[]>
   });
 }
 
+const htmlParaTexto = (s: string) => s.replace(/&amp;/g, "&").replace(/&#8211;|&#8212;/g, "-").replace(/&#8217;|&#039;/g, "'").replace(/&quot;|&#8220;|&#8221;/g, '"').replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).trim();
+
+/**
+ * Fornecedor com WooCommerce (WordPress): lê produtos, variações (tamanho) e estoque pela API REST.
+ * Usa uma chave só de leitura. As credenciais ficam só no servidor: <chave_env>_KEY e <chave_env>_SECRET.
+ * Em fornecedores.feed_url vai o endereço do site (https://site.com.br).
+ */
+async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]> {
+  const key = process.env[`${prefixo}_KEY`], secret = process.env[`${prefixo}_SECRET`];
+  if (!key || !secret) throw new Error(`Falta configurar a chave do fornecedor no servidor (${prefixo}_KEY e ${prefixo}_SECRET).`);
+  const base = `${site.replace(/\/+$/, "")}/wp-json/wc/v3`;
+  const basic = `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`;
+  const get = async (caminho: string): Promise<{ dados: unknown; paginas: number }> => {
+    const sep = caminho.includes("?") ? "&" : "?";
+    const pede = (url: string, h: Record<string, string>) => fetch(url, { headers: { accept: "application/json", ...h }, cache: "no-store", signal: AbortSignal.timeout(25_000) });
+    let r = await pede(`${base}${caminho}`, { authorization: basic });
+    // Alguns servidores descartam o cabeçalho Authorization: tenta com a chave na URL (HTTPS).
+    if (r.status === 401) r = await pede(`${base}${caminho}${sep}consumer_key=${encodeURIComponent(key)}&consumer_secret=${encodeURIComponent(secret)}`, {});
+    if (r.status === 401 || r.status === 403) throw new Error("O fornecedor recusou a chave de acesso.");
+    if (!r.ok) throw new Error(`A API do fornecedor respondeu ${r.status}.`);
+    return { dados: await r.json(), paginas: Number(r.headers.get("x-wp-totalpages") || 1) };
+  };
+  type Wc = { id: number; name: string; type: string; status?: string; price?: string; stock_status?: string; manage_stock?: boolean | string; stock_quantity?: number | null; categories?: { name: string }[]; images?: { src: string }[] };
+  type Var = { price?: string; stock_status?: string; manage_stock?: boolean | string; stock_quantity?: number | null; attributes?: { name: string; option: string }[] };
+  const prods: Wc[] = [];
+  const p1 = await get("/products?per_page=100&page=1&status=publish");
+  prods.push(...(p1.dados as Wc[]));
+  const resto = await Promise.all(Array.from({ length: Math.max(0, Math.min(p1.paginas, 30) - 1) }, (_, i) => get(`/products?per_page=100&page=${i + 2}&status=publish`)));
+  for (const r of resto) prods.push(...(r.dados as Wc[]));
+  if (!prods.length) throw new Error("O fornecedor devolveu o catálogo vazio.");
+  // Sem controle de quantidade, "em estoque" vale uma quantidade simbólica (o fornecedor deve ativar o controle de estoque por variação).
+  const SIMBOLICO = 5;
+  const qtd = (x: { stock_status?: string; manage_stock?: boolean | string; stock_quantity?: number | null }) =>
+    x.manage_stock === true ? Math.max(0, Number(x.stock_quantity) || 0) : x.stock_status === "instock" || x.stock_status === "onbackorder" ? SIMBOLICO : 0;
+  const itens: ItemFeed[] = new Array(prods.length);
+  const lote = 8;
+  for (let i = 0; i < prods.length; i += lote) {
+    await Promise.all(prods.slice(i, i + lote).map(async (p, k) => {
+      const tamanhos: Record<string, number> = {};
+      let custo = Number(p.price) || 0;
+      if (p.type === "variable") {
+        const vars = (await get(`/products/${p.id}/variations?per_page=100`)).dados as Var[];
+        const precos = vars.map((v) => Number(v.price) || 0).filter((n) => n > 0);
+        if (!custo && precos.length) custo = Math.min(...precos);
+        for (const v of vars) {
+          const a = v.attributes?.find((x) => /tamanho|size|tam\b/i.test(x.name)) ?? v.attributes?.[0];
+          const t = a?.option ? htmlParaTexto(a.option) : "Único";
+          tamanhos[t] = (tamanhos[t] ?? 0) + qtd(v);
+        }
+      } else {
+        tamanhos["Único"] = qtd(p);
+      }
+      itens[i + k] = {
+        id: p.id, nome: htmlParaTexto(p.name), imagem: p.images?.[0]?.src, tamanhos, ativo: p.status !== "private" && p.status !== "draft",
+        categoria: (p.categories ?? []).map((c) => htmlParaTexto(c.name)).join(" "), custo: custo > 0 ? custo : undefined,
+      };
+    }));
+  }
+  return itens;
+}
+
 export async function lerFeed(f: Forn): Promise<ItemFeed[]> {
+  if (f.tipo === "woocommerce") return lerWooCommerce(f.feed_url, f.chave_env || "WOO_FORNECEDOR");
   if (f.tipo === "guigol_api") return lerGuigolApi(f.feed_url, f.chave_env || "GUIGOL_API_KEY");
   const r = await fetch(f.feed_url, { headers: { accept: "application/json", "user-agent": "Catalogol/1.0 (+https://catalogol.com)" }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`O site do fornecedor bloqueou a leitura (${r.status}).`);
