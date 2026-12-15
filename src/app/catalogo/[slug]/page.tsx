@@ -7,7 +7,7 @@ import Carrossel from "./_c/Carrossel";
 import CartaoProduto, { type ProdutoCard } from "./_c/CartaoProduto";
 import CompreTime, { type GrupoTimes } from "./_c/CompreTime";
 import Vitrine from "./_c/Vitrine";
-import { Ligas, PorCategoria } from "./_c/Ligas";
+import { Ligas, PorCategoria, PorPeca } from "./_c/Ligas";
 import Depoimentos from "./_c/Depoimentos";
 import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
@@ -160,7 +160,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {futebol && <CompreTime grupos={grupos} cor={cor} />}
           {bannerApos(1)}
           {futebol && vt.ligas.visivel && <Ligas itens={ligasHome} cor={cor} />}
-          {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} redondo={!futebol} />}
+          {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} />}
+          {!futebol && <PorPeca itens={vt.pecas.map((c) => ({ nome: c.nome, href: href({ categoria: c.categoria }), img: c.img }))} cor={cor} />}
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
               <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>

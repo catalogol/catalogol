@@ -42,8 +42,10 @@ export type ConfigVitrine = {
   origemProdutos: "estoque" | "dropshipping" | "ambos" | null;
   /** Nicho da loja: "futebol" (camisas de time: ligas, times e textos de camisa) ou "geral" (qualquer outro: roupas, tênis, acessórios...). */
   nicho: "futebol" | "geral";
+  /** Ícones redondos "Escolha por peça" (só no nicho geral): nome exibido, categoria que abre e imagem. */
+  pecas: { nome: string; categoria: string; img: string }[];
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol" };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol", pecas: [] };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 /** `demo`: a loja de demonstração nunca mostra o WhatsApp, mesmo que o número esteja no cadastro. */
@@ -66,6 +68,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false, demo = false): Con
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
     nicho: (o as { nicho?: unknown }).nicho === "geral" ? "geral" : "futebol",
+    pecas: (() => { const x = (o as { pecas?: unknown }).pecas; if (!Array.isArray(x)) return []; return x.flatMap((i): { nome: string; categoria: string; img: string }[] => { const r = i as { nome?: unknown; categoria?: unknown; img?: unknown }; return typeof r.nome === "string" && typeof r.categoria === "string" && typeof r.img === "string" && r.nome && r.img ? [{ nome: r.nome.slice(0, 40), categoria: r.categoria.slice(0, 60), img: r.img }] : []; }).slice(0, 12); })(),
     mostrarWhats: !demo && (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
     modoVenda: (() => { const m = (o as { modoVenda?: unknown }).modoVenda; return m === "catalogo" || m === "site" ? m : "ambos"; })(),
     jaVende: (() => { const x = (o as { jaVende?: unknown }).jaVende; return Array.isArray(x) ? x.filter((n): n is string => ["instagram", "whatsapp", "plataforma", "comecando"].includes(String(n))) : []; })(),

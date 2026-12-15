@@ -62,3 +62,19 @@ export function PorCategoria({ itens, cor, redondo = false }: { itens: CartaoSec
     </section>
   );
 }
+
+/** "Escolha por peça": ícones redondos com o nome embaixo (lojas de outros nichos). */
+export function PorPeca({ itens, cor }: { itens: CartaoSecao[]; cor: string }) {
+  if (itens.length === 0) return null;
+  return (
+    <section className="scroll-mt-24">
+      <div className="flex items-center gap-4">
+        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Escolha por Peça</h2>
+        <span className="h-px flex-1 bg-zinc-200" />
+      </div>
+      <div className="mt-4">
+        <Trilho cor={cor}>{itens.map((c) => <CartaoRedondo key={c.nome} c={c} cor={cor} />)}</Trilho>
+      </div>
+    </section>
+  );
+}
