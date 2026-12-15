@@ -192,3 +192,14 @@ export async function cancelaAssinaturaSyncPay(subToken: string) {
   const r = await sp(`/v1/subscriptions/${subToken}/cancel`, { method: "PATCH", body: JSON.stringify({ reason: "Cancelado pelo lojista no painel" }) });
   if (!r.ok && r.status !== 404 && r.status !== 422) throw new Error("Não consegui cancelar agora. Tente de novo em instantes.");
 }
+
+/** Cadastra na Sync Pay os avisos de assinatura (um por evento) apontando para o Catalogol. Só o admin chama. Devolve o resultado do teste de cada um. */
+export async function cadastraAvisosAssinatura(origem: string) {
+  const eventos = ["cobranca_paga", "assinatura_renovada", "assinatura_cancelada", "mandato_cancelado"];
+  const out: { evento: string; ok: boolean; http?: number; erro?: string; teste?: unknown }[] = [];
+  for (const evento of eventos) {
+    const r = await sp("/v1/webhooks", { method: "POST", body: JSON.stringify({ title: `Catalogol ${evento}`, url: `${origem}/api/assinatura/syncpay-assinatura`, event: evento, trigger_all_products: true }) });
+    out.push({ evento, ok: r.ok, http: r.status, erro: r.ok ? undefined : String(r.d?.message ?? r.d?.error ?? "falhou"), teste: r.d?.test_delivery });
+  }
+  return out;
+}
