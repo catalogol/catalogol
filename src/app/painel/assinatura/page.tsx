@@ -26,8 +26,8 @@ const carregaSdk = () => new Promise<void>((ok, falha) => {
 });
 
 /** Pix com QR Code (a tela confere sozinha até cair o pagamento) ou cartão, direto pelo Mercado Pago. */
-type Cfg = { pix: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
-function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; onPago: () => void }) {
+type Cfg = { pix: boolean; pixAuto?: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
+function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; pixAuto: boolean; onPago: () => void }) {
   const db = supabaseBrowser();
   const [aba, setAba] = useState<"pix" | "cartao">(cartao ? "cartao" : "pix");
   const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
@@ -44,6 +44,12 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
   const [cobrando, setCobrando] = useState(false);
   const [cartaoId, setCartaoId] = useState("");
   const [subId, setSubId] = useState("");
+  // Pix Automático: o lojista autoriza uma vez no banco e a renovação é sozinha.
+  const [avulso, setAvulso] = useState(false);
+  const [doc, setDoc] = useState("");
+  const [paBruto, setPa] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null } | null>(null);
+  const pa = paBruto && paBruto.plano === plano ? paBruto : null;
+  const modoAuto = pixAuto && !avulso;
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
   // onPago vem inline do pai e muda a cada render; guardar em ref evita remontar o formulário do cartão sem querer.
   const onPagoRef = useRef(onPago);
@@ -60,6 +66,25 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
     setOcupado(false);
   }, [plano, cabecalho]);
 
+
+  const ativarAuto = useCallback(async () => {
+    setErro(""); setOcupado(true); setPa(null);
+    const r = await fetch("/api/assinatura/pix-auto", { method: "POST", headers: await cabecalho(), body: JSON.stringify({ plano, documento: doc }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) setErro(d.erro ?? "Não consegui criar o Pix Automático."); else setPa({ ...d, plano });
+    setOcupado(false);
+  }, [plano, doc, cabecalho]);
+
+  // Pix Automático: confere a cada 4 segundos até o banco confirmar a autorização e o primeiro pagamento.
+  useEffect(() => {
+    if (!pa || pago) return;
+    const t = setInterval(async () => {
+      const r = await fetch(`/api/assinatura/status?sa=${pa.id}`, { headers: await cabecalho(), cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (r?.status === "approved") concluir();
+      if (r?.status === "cancelled") { setPa(null); setErro("A autorização foi cancelada. Gere um novo QR Code para tentar de novo."); }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [pa, pago, cabecalho, concluir]);
 
   // Confere o pagamento a cada 4 segundos enquanto o QR Code está aberto.
   useEffect(() => {
@@ -161,9 +186,30 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
       {aba === "pix" ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-base font-extrabold text-zinc-900">Pagar com Pix</h3>
+            <h3 className="text-base font-extrabold text-zinc-900">{modoAuto ? "Pix Automático" : "Pagar com Pix"}</h3>
             {cartao && <button onClick={() => { setAba("cartao"); setErro(""); }} className="text-sm font-semibold text-[#0A5CFF] hover:underline">← Pagar com cartão</button>}
           </div>
+          {modoAuto ? (
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 text-center text-sm">
+              {!pa ? (
+                <>
+                  <p className="text-lg font-extrabold text-zinc-900">{brl(valor)} {plano === "anual" ? "por ano" : "por mês"}</p>
+                  <p className="mt-1 text-zinc-600">Você autoriza <b>uma vez</b> no app do seu banco e a renovação acontece sozinha, sem cartão. O banco avisa antes de cada cobrança e você cancela quando quiser.</p>
+                  <input value={doc} onChange={(e) => setDoc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="Seu CPF ou CNPJ" className="mt-4 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-center text-sm outline-none focus:border-[#0A5CFF]" />
+                  <button onClick={ativarAuto} disabled={ocupado || doc.replace(/\D/g, "").length < 11} className="p-btn-primario mt-3 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">{ocupado ? "Gerando…" : "Ativar Pix Automático"}</button>
+                  <p className="mt-3 text-xs text-zinc-500">O CPF ou CNPJ é exigido pelo banco para a autorização e não fica guardado no Catalogol.</p>
+                  <button type="button" onClick={() => { setAvulso(true); setErro(""); }} className="mt-3 text-xs font-semibold text-[#0A5CFF] hover:underline">Prefiro pagar só este {plano === "anual" ? "ano" : "mês"}, sem renovação automática</button>
+                </>
+              ) : (
+                <>
+                  {pa.qr_base64 && <img src={`data:image/png;base64,${pa.qr_base64}`} alt="QR Code de autorização do Pix Automático" className="mx-auto h-52 w-52 rounded-xl border border-zinc-200 bg-white p-2" />}
+                  <p className="mt-3 font-bold text-zinc-900">Abra o app do banco, escolha <b>Pix</b> e leia o QR Code para autorizar</p>
+                  <button onClick={() => navigator.clipboard?.writeText(pa.qr).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); })} className={`${btn} mt-2 w-full`}>{copiado ? "Código copiado!" : "Copiar código Pix"}</button>
+                  <p className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-500"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />Aguardando a autorização… esta tela atualiza sozinha.</p>
+                </>
+              )}
+            </div>
+          ) : (
           <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 text-center text-sm">
             {!pix ? (
               <>
@@ -180,7 +226,9 @@ function PagarAuto({ plano, valor, email, cartao, spChave, onPago }: { plano: "m
                 <p className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-500"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />Aguardando o pagamento… esta tela atualiza sozinha. O QR Code vale por 30 minutos.</p>
               </>
             )}
+            {pixAuto && !pix && <button type="button" onClick={() => { setAvulso(false); setErro(""); }} className="mt-3 text-xs font-semibold text-[#0A5CFF] hover:underline">← Voltar ao Pix Automático (renova sozinho)</button>}
           </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -253,7 +301,7 @@ export default function Assinatura() {
   const [, setMsg] = useMsg();
   const [cfg, setCfg] = useState<Cfg | null>(null);
   useEffect(() => { fetch("/api/assinatura/config", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => setCfg({ pix: false, cartao: null, spChave: null })); }, []);
-  const [auto, setAuto] = useState<{ ativa: boolean; plano?: string } | null>(null);
+  const [auto, setAuto] = useState<{ ativa: boolean; plano?: string; tipo?: string } | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const cab = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await supabaseBrowser().auth.getSession()).data.session!.access_token}` }), []);
   useEffect(() => { cab().then((h) => fetch("/api/assinatura/recorrente", { headers: h, cache: "no-store" })).then((r) => r.json()).then(setAuto).catch(() => setAuto({ ativa: false })); }, [cab]);
@@ -301,7 +349,7 @@ export default function Assinatura() {
             {venc && <p className="text-sm text-zinc-600">{emDia ? "Seu plano vale até" : "Seu plano venceu em"} <b>{fmt(venc)}</b> (plano {loja.plano}).</p>}
             {auto?.ativa && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
-                <span><b>Renovação automática ativa</b> no cartão ({auto.plano}). A cobrança acontece sozinha na data certa.</span>
+                <span><b>Renovação automática ativa</b> {auto.tipo === "pix" ? "no Pix Automático" : "no cartão"} ({auto.plano}). A cobrança acontece sozinha na data certa.</span>
                 <button onClick={cancelaAuto} disabled={cancelando} className="text-xs font-bold text-red-700 underline disabled:opacity-50">{cancelando ? "Cancelando…" : "Cancelar renovação"}</button>
               </div>
             )}
@@ -345,7 +393,7 @@ export default function Assinatura() {
             </div>
             <p className="max-w-[10rem] text-right text-xs text-zinc-500">Plano {plano}. Cancele quando quiser, direto no painel.</p>
           </div>
-          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} onPago={() => window.location.assign("/painel")} /> : (
+          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={!!cfg.pixAuto} onPago={() => window.location.assign("/painel")} /> : (
             <div className="space-y-6">
               <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
               <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>

@@ -1,5 +1,5 @@
 import { aplicaPagamentoAssinatura, buscaPagamentoPlataforma, confereAssinaturaMp, lerRef } from "@/lib/assinatura";
-import { confereSyncPay } from "@/lib/syncpay";
+import { confereAssinaturaSyncPay, confereSyncPay } from "@/lib/syncpay";
 import { lojaDoUsuario } from "../_loja";
 
 export const maxDuration = 20;
@@ -8,6 +8,12 @@ export const maxDuration = 20;
 export async function GET(request: Request) {
   const loja = await lojaDoUsuario(request);
   if (!loja) return Response.json({ erro: "Sem acesso." }, { status: 401 });
+  const sa = new URL(request.url).searchParams.get("sa") ?? "";
+  if (sa) { // Pix Automático (assinatura da Sync Pay)
+    const r = await confereAssinaturaSyncPay(sa).catch(() => null);
+    if (!r || r.lojaId !== loja.id) return Response.json({ erro: "Assinatura não encontrada." }, { status: 404 });
+    return Response.json({ status: r.pago ? "approved" : r.status === "cancelled" ? "cancelled" : "pending" });
+  }
   const sub = new URL(request.url).searchParams.get("sub") ?? "";
   if (sub) {
     const r = /^[0-9a-f]{32}$/i.test(sub) ? await confereAssinaturaMp(sub).catch(() => null) : null;

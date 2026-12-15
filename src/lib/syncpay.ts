@@ -96,3 +96,99 @@ export async function cobraCartaoSyncPay(o: { lojaId: string; nome: string; plan
   const conf = await confereSyncPay(String(id)).catch(() => null);
   return { id: String(id), status: conf?.status ?? "pending" };
 }
+
+/* ───────── Pix Automático (assinatura da Sync Pay): o lojista autoriza uma vez no banco e a renovação é sozinha ───────── */
+
+const UUID = /^[0-9a-f-]{36}$/i;
+async function sp(caminho: string, init?: RequestInit) {
+  const r = await fetch(`${BASE}${caminho}`, { ...init, headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${await token()}`, ...(init?.headers ?? {}) }, cache: "no-store" });
+  const d = (await r.json().catch(() => ({}))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  return { ok: r.ok, status: r.status, d };
+}
+
+/** Token do plano da Sync Pay para esta periodicidade (cria na primeira vez e guarda; refaz se o preço mudou). */
+async function tokenDoPlano(plano: PlanoAss): Promise<string> {
+  const db = clienteAdmin();
+  const valor = valorDoPlano(plano);
+  const { data } = await db.from("syncpay_planos").select("valor,token").eq("plano", plano).maybeSingle();
+  if (data && Number(data.valor) === valor) return data.token as string;
+  const r = await sp("/v1/subscription-plans", {
+    method: "POST",
+    body: JSON.stringify({ name: `Catalogol ${plano}`, amount: valor.toFixed(2), periodicity_days: plano === "anual" ? 365 : 30, billing_methods: ["pix_automatico"], default_billing_method: "pix_automatico" }),
+  });
+  const t = String(r.d?.token ?? r.d?.data?.token ?? "");
+  if (!r.ok || !UUID.test(t)) throw new Error(r.d?.message ?? "A Sync Pay não criou o plano do Pix Automático.");
+  const { error } = await db.from("syncpay_planos").upsert({ plano, valor, token: t });
+  if (error) throw new Error(error.message);
+  return t;
+}
+
+/** Cria a adesão e devolve o QR Code de autorização (o lojista autoriza no app do banco). */
+export async function aderePixAutomatico(o: { lojaId: string; nome: string; email: string; documento: string; plano: PlanoAss }) {
+  const planoToken = await tokenDoPlano(o.plano);
+  const r = await sp(`/v1/subscription-plans/${planoToken}/enroll`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ name: o.nome.slice(0, 120), email: o.email, document: o.documento.replace(/\D/g, ""), billing_method: "pix_automatico" }),
+  });
+  const d = r.d?.data ?? r.d;
+  const sub = String(d?.subscription_token ?? "");
+  if (!r.ok || !UUID.test(sub)) throw new Error(r.status === 422 ? "A Sync Pay não aceitou os dados. Confira o CPF ou CNPJ e o e-mail." : (r.d?.message ?? "A Sync Pay não criou a autorização do Pix Automático."));
+  const db = clienteAdmin();
+  let qr: string | null = d?.payment?.qr_code ? String(d.payment.qr_code) : null;
+  if (!qr) { // adesão repetida enquanto pendente: a Sync Pay não devolve o QR de novo, então usamos o que guardamos
+    const { data: g } = await db.from("assinatura_recorrente").select("qr").eq("loja_id", o.lojaId).eq("mp_id", sub).maybeSingle();
+    qr = (g?.qr as string | null) ?? null;
+  }
+  for (let i = 0; !qr && i < 3; i++) { // o QR pode demorar um instante para ficar pronto
+    await new Promise((x) => setTimeout(x, 1200));
+    const c = await sp(`/v1/subscriptions/${sub}/charges`);
+    const ch = (c.d?.data as { payment?: { qr_code?: string | null; pix_code?: string | null } }[] | undefined)?.[0];
+    qr = ch?.payment?.qr_code ?? ch?.payment?.pix_code ?? null;
+  }
+  if (!qr) throw new Error("A Sync Pay ainda não gerou o QR Code. Tente de novo em instantes.");
+  const { error } = await db.from("assinatura_recorrente").upsert({ loja_id: o.lojaId, plano: o.plano, mp_id: sub, status: "pending", provedor: "syncpay", qr, atualizado_em: new Date().toISOString() }, { onConflict: "loja_id" });
+  if (error) throw new Error(error.message);
+  const png = await QRCode.toDataURL(qr, { margin: 1, width: 420 });
+  return { id: sub, qr, qr_base64: png.replace(/^data:image\/png;base64,/, "") };
+}
+
+/**
+ * Confere a assinatura direto na API da Sync Pay (nunca confia no corpo do aviso), atualiza a situação
+ * e renova a loja por cada cobrança paga ainda não aplicada. Seguro para rodar várias vezes.
+ */
+export async function confereAssinaturaSyncPay(subToken: string): Promise<{ lojaId: string; pago: boolean; status: "authorized" | "pending" | "overdue" | "cancelled" } | null> {
+  if (!UUID.test(subToken)) return null;
+  const db = clienteAdmin();
+  const { data: linha } = await db.from("assinatura_recorrente").select("loja_id,plano").eq("mp_id", subToken).eq("provedor", "syncpay").maybeSingle();
+  if (!linha) return null;
+  const r = await sp(`/v1/subscriptions/${subToken}`);
+  if (!r.ok) throw new Error(`Sync Pay respondeu ${r.status}`);
+  const s = (r.d?.data ?? r.d) as { status?: string; charges?: { cycle_number: number; amount: string; status: string; paid_at: string | null }[] };
+  const lojaId = linha.loja_id as string;
+  const plano = linha.plano as PlanoAss;
+  let pago = false;
+  for (const c of s.charges ?? []) {
+    if (c.status !== "paid") continue;
+    pago = true;
+    await aplicaPagamentoAssinatura({
+      id: `sa:${subToken}:${c.cycle_number}`,
+      status: "approved",
+      payment_type_id: "pix",
+      transaction_amount: Number(c.amount),
+      date_approved: c.paid_at ? new Date(c.paid_at).toISOString() : null,
+      external_reference: refExterna(lojaId, plano),
+    });
+  }
+  const st = s.status ?? "";
+  const status = ["cancelled", "expired", "completed"].includes(st) ? "cancelled" : st === "overdue" ? "overdue" : st === "active" || pago ? "authorized" : "pending";
+  await db.from("assinatura_recorrente").update({ status, atualizado_em: new Date().toISOString() }).eq("mp_id", subToken);
+  return { lojaId, pago, status };
+}
+
+/** Cancela a assinatura na Sync Pay (também encerra a autorização no banco). Se ela já não existe lá, considera cancelada. */
+export async function cancelaAssinaturaSyncPay(subToken: string) {
+  if (!UUID.test(subToken)) return;
+  const r = await sp(`/v1/subscriptions/${subToken}/cancel`, { method: "PATCH", body: JSON.stringify({ reason: "Cancelado pelo lojista no painel" }) });
+  if (!r.ok && r.status !== 404 && r.status !== 422) throw new Error("Não consegui cancelar agora. Tente de novo em instantes.");
+}

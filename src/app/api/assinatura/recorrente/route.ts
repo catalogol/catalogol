@@ -1,4 +1,5 @@
 import { cancelaAssinaturaMp, confereAssinaturaMp, temPlataforma } from "@/lib/assinatura";
+import { cancelaAssinaturaSyncPay, confereAssinaturaSyncPay } from "@/lib/syncpay";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { lojaDoUsuario } from "../_loja";
 
@@ -8,10 +9,14 @@ export const maxDuration = 20;
 export async function GET(request: Request) {
   const loja = await lojaDoUsuario(request);
   if (!loja) return Response.json({ erro: "Sem acesso." }, { status: 401 });
-  if (!temPlataforma()) return Response.json({ ativa: false });
   const db = clienteAdmin();
-  const { data } = await db.from("assinatura_recorrente").select("mp_id,plano,status").eq("loja_id", loja.id).maybeSingle();
+  const { data } = await db.from("assinatura_recorrente").select("mp_id,plano,status,provedor").eq("loja_id", loja.id).maybeSingle();
   if (!data) return Response.json({ ativa: false });
+  if (data.provedor === "syncpay") {
+    const r = await confereAssinaturaSyncPay(data.mp_id).catch(() => null);
+    return Response.json({ ativa: (r?.status ?? data.status) === "authorized", plano: data.plano, tipo: "pix" });
+  }
+  if (!temPlataforma()) return Response.json({ ativa: false });
   const r = await confereAssinaturaMp(data.mp_id).catch(() => null);
   const status = r?.status ?? data.status;
   return Response.json({ ativa: status === "authorized", plano: data.plano });
@@ -22,10 +27,11 @@ export async function DELETE(request: Request) {
   const loja = await lojaDoUsuario(request);
   if (!loja) return Response.json({ erro: "Sem acesso." }, { status: 401 });
   const db = clienteAdmin();
-  const { data } = await db.from("assinatura_recorrente").select("mp_id").eq("loja_id", loja.id).maybeSingle();
+  const { data } = await db.from("assinatura_recorrente").select("mp_id,provedor").eq("loja_id", loja.id).maybeSingle();
   if (!data) return Response.json({ ativa: false });
   try {
-    await cancelaAssinaturaMp(data.mp_id);
+    if (data.provedor === "syncpay") await cancelaAssinaturaSyncPay(data.mp_id);
+    else await cancelaAssinaturaMp(data.mp_id);
     await db.from("assinatura_recorrente").update({ status: "cancelled", atualizado_em: new Date().toISOString() }).eq("loja_id", loja.id);
     return Response.json({ ativa: false });
   } catch (e) {
