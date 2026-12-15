@@ -7,7 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { brl } from "@/lib/format";
 import { btn, btnPreto, campo, card, Selo } from "../painel/ui";
 
-type Resumo = { nome: string; slug: string; pct: number; modo: string; cpf_ok: boolean; codigo: string | null; tipo: "fornecedor" | "lojista"; lojas: { nome: string; status: "ativa" | "aguardando" | "inativa"; criado_em: string }[] };
+type Resumo = { nome: string; slug: string; pct: number; modo: string; cpf_ok: boolean; codigo: string | null; tipo: "fornecedor" | "lojista"; lojas: { nome: string; slug?: string; status: "ativa" | "aguardando" | "inativa"; criado_em: string }[] };
 type Saldo = { disponivel: number; a_liberar: number; em_analise: number; sacado: number; minimo: number; pix: string | null };
 type Comissao = { loja: string; valor: number; pct: number; criado_em: string; liberado_em: string; sacada: boolean };
 type Saque = { id: string; valor: number; status: "pendente" | "pago"; criado_em: string; pago_em: string | null };
@@ -124,7 +124,15 @@ export default function Parceiro() {
               <ul className="divide-y divide-zinc-100">
                 {r.lojas.map((l, i) => (
                   <li key={i} className="flex items-center justify-between gap-3 py-2.5">
-                    <span><b>{l.nome}</b> <span className="text-zinc-500">· criada em {dia(l.criado_em)}</span></span>
+                    <span className="min-w-0">
+                      <b>{l.nome}</b> <span className="text-zinc-500">· criada em {dia(l.criado_em)}</span>
+                      {l.slug && (
+                        <span className="mt-0.5 flex items-center gap-2">
+                          <a href={`https://${l.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="truncate text-[#0A5CFF] hover:underline">{l.slug}.catalogol.com</a>
+                          <button onClick={() => copia(`https://${l.slug}.catalogol.com`, `loja-${i}`)} className="shrink-0 text-xs text-zinc-500 hover:text-zinc-800">{copiado === `loja-${i}` ? "Copiado ✓" : "Copiar"}</button>
+                        </span>
+                      )}
+                    </span>
                     {l.status === "ativa" ? <Selo cor="verde">Ativa</Selo> : l.status === "aguardando" ? <Selo cor="amarelo">Aguardando pagamento</Selo> : <Selo cor="cinza">Inativa</Selo>}
                   </li>
                 ))}
