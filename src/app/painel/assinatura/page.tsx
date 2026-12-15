@@ -58,6 +58,10 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
     (async () => {
       const { data: u } = await db.auth.getUser();
       if (!u.user) return;
+      const sessao = (await db.auth.getSession()).data.session;
+      const cad = sessao ? await fetch("/api/assinatura/pix-auto", { headers: { Authorization: `Bearer ${sessao.access_token}` }, cache: "no-store" }).then((x) => x.json()).catch(() => null) : null;
+      const doCadastro = String(cad?.documento ?? "").replace(/\D/g, "");
+      if (vivo && (doCadastro.length === 11 || doCadastro.length === 14)) { setDoc((atual) => atual || doCadastro); setDocVeio(true); return; }
       const { data } = await db.from("lojas").select("pix_saque,vitrine").eq("dono_id", u.user.id).maybeSingle();
       const l = data as { pix_saque?: string | null; vitrine?: { empresa?: { cnpj?: string } } | null } | null;
       const so = (x?: string | null) => (x ?? "").replace(/\D/g, "");
@@ -219,7 +223,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
                   <p className="mt-1 text-zinc-600">Você autoriza <b>uma vez</b> no app do seu banco e a renovação acontece sozinha, sem cartão. O banco avisa antes de cada cobrança e você cancela quando quiser.</p>
                   <input value={doc} onChange={(e) => setDoc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="Seu CPF ou CNPJ" className="mt-4 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-center text-sm outline-none focus:border-[#0A5CFF]" />
                   <button onClick={ativarAuto} disabled={ocupado || doc.replace(/\D/g, "").length < 11} className="p-btn-primario mt-3 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">{ocupado ? "Gerando…" : "Ativar Pix Automático"}</button>
-                  <p className="mt-3 text-xs text-zinc-500">{docVeio && doc ? "Preenchido com o CPF ou CNPJ do seu cadastro, confira ou troque se precisar. " : ""}O CPF ou CNPJ é exigido pelo banco para a autorização e não fica guardado no Catalogol.</p>
+                  <p className="mt-3 text-xs text-zinc-500">{docVeio && doc ? "Preenchido com o CPF do seu cadastro, confira ou troque se precisar. " : ""}O banco exige o CPF ou CNPJ para a autorização.</p>
                   <button type="button" onClick={() => { setAvulso(true); setErro(""); }} className="mt-3 text-xs font-semibold text-[#0A5CFF] hover:underline">Prefiro pagar só este {plano === "anual" ? "ano" : "mês"}, sem renovação automática</button>
                 </>
               ) : (

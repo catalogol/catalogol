@@ -1,9 +1,17 @@
 import { aderePixAutomatico, cancelaAssinaturaSyncPay, temSyncPay } from "@/lib/syncpay";
 import { cpfValido, soNumeros } from "@/lib/cpf";
 import { clienteAdmin } from "@/lib/supabase/admin";
+import { guardaCpf, lerCpf } from "@/lib/cpf-cofre";
 import { lojaDoUsuario, planoValido } from "../_loja";
 
 export const maxDuration = 30;
+
+/** CPF/CNPJ do cadastro da loja, para pré-preencher o formulário (só o próprio dono recebe). */
+export async function GET(request: Request) {
+  const loja = await lojaDoUsuario(request);
+  if (!loja) return Response.json({ erro: "Sem acesso." }, { status: 401 });
+  return Response.json({ documento: (await lerCpf(loja.id).catch(() => null)) ?? null }, { headers: { "Cache-Control": "no-store" } });
+}
 
 /** Começa o Pix Automático: devolve o QR Code de autorização. A cobrança de cada ciclo é feita pela Sync Pay. */
 export async function POST(request: Request) {
@@ -24,6 +32,7 @@ export async function POST(request: Request) {
   const { data: l } = await db.from("lojas").select("dono_nome").eq("id", loja.id).maybeSingle();
   try {
     const p = await aderePixAutomatico({ lojaId: loja.id, nome: (l?.dono_nome as string | null)?.trim() || loja.nome, email: loja.email, documento: doc, plano: c.plano });
+    await guardaCpf(loja.id, doc).catch(() => {}); // da próxima vez já vem preenchido
     return Response.json({ ...p, status: "pending" });
   } catch (e) {
     return Response.json({ erro: e instanceof Error ? e.message : "Falha ao criar o Pix Automático." }, { status: 502 });

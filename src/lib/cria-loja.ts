@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
 import { lerFeed, sincronizaFornecedor } from "@/lib/fornecedor-api";
 import { cpfHash, cpfValido } from "@/lib/cpf";
+import { guardaCpf } from "@/lib/cpf-cofre";
 import { slugify, soDigitos } from "@/lib/format";
 
 export type DadosLoja = { dono_nome?: unknown; nome?: unknown; slug?: unknown; whatsapp?: unknown; cpf?: unknown; ref?: unknown; plano?: unknown; forn?: unknown };
@@ -51,6 +52,7 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
     if (error.code === "23505") return { ok: false, status: 409, erro: /cpf/i.test(error.message) ? "Já existe uma conta com este CPF. Cada CPF pode ter apenas uma conta." : "Esse endereço já está em uso, escolha outro." };
     return { ok: false, status: 500, erro: error.message };
   }
+  await guardaCpf(loja.id, v.cpf).catch(() => {}); // criptografado, só o servidor lê
   if (valida) await db.from("indicacoes").insert({ indicador_id: indicador.id, indicado_id: loja.id });
   // Ligada a um fornecedor com catálogo: já puxa os produtos agora (em segundo plano), sem esperar o pagamento nem o ciclo automático.
   if (forn?.id) after(() => puxaCatalogo(db, loja.id, forn.id as string));

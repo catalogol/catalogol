@@ -15,7 +15,7 @@ export default function Privacidade() {
       <ul>
         <li><b>Cadastro:</b> nome completo, e-mail, senha (guardada de forma protegida pelo nosso provedor de autenticação) e WhatsApp.</li>
         <li><b>Login com Google:</b> se você entrar com o Google, recebemos seu nome e e-mail. Não recebemos sua senha do Google nem acessamos seus contatos, e-mails ou arquivos.</li>
-        <li><b>CPF:</b> usado apenas para identificar o titular e impedir contas duplicadas. Guardamos somente uma versão criptografada (hash), e não o número em si.</li>
+        <li><b>CPF:</b> usado apenas para identificar o titular e impedir contas duplicadas. Guardamos uma versão irreversível (hash) para essa verificação e, para preencher automaticamente a autorização do Pix Automático, o número também fica armazenado criptografado, acessível apenas pelo sistema.</li>
         <li><b>Dados da loja:</b> nome, endereço, logo, produtos, preços, pedidos e demais informações que você cadastra.</li>
         <li><b>Pagamentos:</b> a cobrança da mensalidade é feita por processadores de pagamento (Mercado Pago e Sync Pay). Os dados do cartão são digitados direto no ambiente deles e <b>não passam pelos nossos servidores</b>. Guardamos apenas o status e o valor do pagamento.</li>
         <li><b>Uso do painel:</b> registros de acesso e dados técnicos básicos (como data e horário de acesso) para segurança e funcionamento.</li>
