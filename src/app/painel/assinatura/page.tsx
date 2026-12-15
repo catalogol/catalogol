@@ -9,6 +9,8 @@ import { brl } from "@/lib/format";
 import QRCode from "qrcode";
 import { pixCopiaECola } from "@/lib/pix-br";
 import { Comprovante } from "./Comprovante";
+import { trackPlataforma } from "@/lib/pixel-plataforma";
+import { compraJaContada } from "@/lib/pixel";
 
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_MP_PLATAFORMA_PUBLIC_KEY ?? "";
@@ -74,6 +76,16 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
   // onPago vem inline do pai e muda a cada render; guardar em ref evita remontar o formulário do cartão sem querer.
   const onPagoRef = useRef(onPago);
   useEffect(() => { onPagoRef.current = onPago; }, [onPago]);
+  // Pixel do Catalogol: assinatura paga (Pix ou cartão aprovado). O id evita contar a mesma compra duas vezes.
+  const compraRef = useRef({ plano, valor, id: "" });
+  useEffect(() => { compraRef.current = { plano, valor, id: pix?.id || pa?.id || subId || cartaoId || "" }; }, [plano, valor, pix, pa, subId, cartaoId]);
+  useEffect(() => {
+    if (!pago) return;
+    const c = compraRef.current;
+    const id = c.id || `${email}:${new Date().toISOString().slice(0, 10)}`;
+    if (compraJaContada(`assinatura:${id}`)) return;
+    trackPlataforma("Purchase", { value: c.valor, currency: "BRL", content_name: `plano_${c.plano}`, content_type: "product" }, `assinatura:${id}`);
+  }, [pago, email]);
   const concluir = useCallback(() => { setPago(true); setTimeout(() => onPagoRef.current(), 1800); }, []);
   const emailRef = useRef(email);
   useEffect(() => { emailRef.current = email; }, [email]);
@@ -354,6 +366,12 @@ export default function Assinatura() {
   const emDia = !!venc && venc >= h;
   const dias = venc ? Math.round((new Date(`${venc}T12:00:00Z`).getTime() - new Date(`${h}T12:00:00Z`).getTime()) / 86400000) : null;
   const valor = plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL;
+  const checkoutEnviado = useRef(false);
+  useEffect(() => {
+    if (!pendente || checkoutEnviado.current) return;
+    checkoutEnviado.current = true;
+    trackPlataforma("InitiateCheckout", { value: valor, currency: "BRL", content_name: `plano_${plano}` });
+  }, [pendente, plano, valor]);
   const copia = (t: string, m: string) => navigator.clipboard?.writeText(t).then(() => setMsg(m));
 
   const economia = Math.round((1 - PRECO_ANUAL / (PRECO_MENSAL * 12)) * 100);

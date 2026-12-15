@@ -70,11 +70,11 @@ export function rastreia(evento: "PageView" | "ViewContent" | "AddToCart" | "Ini
 
     if (cfg.meta && w.fbq) {
       const conteudo = { content_ids: ids, content_type: "product", contents: itens.map((i) => ({ id: i.id, quantity: i.qtd ?? 1, item_price: i.preco ?? 0 })), num_items: itens.reduce((s, i) => s + (i.qtd ?? 1), 0) };
-      if (evento === "PageView") w.fbq("track", "PageView");
-      else if (evento === "Search") w.fbq("track", "Search", { search_string: d.busca ?? "" });
-      else if (evento === "Contact" || evento === "Lead") w.fbq("track", evento, evento === "Lead" && valor ? { ...base } : {});
-      else if (evento === "Purchase") w.fbq("track", "Purchase", { ...base, ...conteudo }, d.pedido ? { eventID: d.pedido } : undefined);
-      else w.fbq("track", evento, { ...base, ...conteudo });
+      if (evento === "PageView") w.fbq("trackSingle", cfg.meta, "PageView");
+      else if (evento === "Search") w.fbq("trackSingle", cfg.meta, "Search", { search_string: d.busca ?? "" });
+      else if (evento === "Contact" || evento === "Lead") w.fbq("trackSingle", cfg.meta, evento, evento === "Lead" && valor ? { ...base } : {});
+      else if (evento === "Purchase") w.fbq("trackSingle", cfg.meta, "Purchase", { ...base, ...conteudo }, d.pedido ? { eventID: d.pedido } : undefined);
+      else w.fbq("trackSingle", cfg.meta, evento, { ...base, ...conteudo });
     }
 
     if (cfg.tiktok && w.ttq) {

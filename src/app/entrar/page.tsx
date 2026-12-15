@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { trackPlataforma } from "@/lib/pixel-plataforma";
 
 /** Login social: ligue cada um aqui só depois de ativar o provedor no Supabase (Authentication → Providers). */
 const LOGIN_GOOGLE = false;
@@ -76,6 +77,9 @@ export default function Entrar() {
     return () => clearInterval(t);
   }, []);
 
+  // Pixel do Catalogol: visita à tela de cadastro/login.
+  useEffect(() => { trackPlataforma("PageView"); }, []);
+
   // Links de indicação, de fornecedor (/f/...) e de "criar loja": guarda de onde veio e abre direto na criação de conta.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -103,8 +107,8 @@ export default function Entrar() {
     } else if (modo === "criar") {
       const { data, error } = await db.auth.signUp({ email, password: senha });
       if (error) setMsg(traduz(error.message));
-      else if (!data.session) setMsg("Conta criada. Confirme pelo e-mail que enviamos e depois entre.");
-      else router.push("/painel");
+      else if (!data.session) { trackPlataforma("CompleteRegistration"); setMsg("Conta criada. Confirme pelo e-mail que enviamos e depois entre."); }
+      else { trackPlataforma("CompleteRegistration", {}, data.user?.id); router.push("/painel"); }
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password: senha });
       if (error) setMsg(traduz(error.message));

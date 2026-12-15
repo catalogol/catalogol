@@ -12,6 +12,7 @@ import { Reveal, Palavras } from "./_landing/Reveal";
 import { DemoFrame } from "./_landing/DemoFrame";
 import { Flutuantes } from "./_landing/Flutuantes";
 import { Spot } from "./_landing/Spot";
+import PixelCatalogol from "./_landing/PixelCatalogol";
 import { ASSINAR_ANUAL_HREF, ASSINAR_HREF, ASSINAR_MENSAL_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
 
 export const metadata = {
@@ -39,6 +40,7 @@ function Cta({ children, className = "" }: { children: React.ReactNode; classNam
 export default function Home() {
   return (
     <main className="relative overflow-x-clip bg-[#05070D] text-white" style={{ fontFamily: "Poppins, sans-serif" }}>
+      <PixelCatalogol />
       <Nav />
 
       {/* HERO */}
