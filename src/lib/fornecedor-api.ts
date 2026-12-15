@@ -70,12 +70,18 @@ const htmlParaTexto = (s: string) => s.replace(/&amp;/g, "&").replace(/&#8211;|&
 async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]> {
   const key = process.env[`${prefixo}_KEY`], secret = process.env[`${prefixo}_SECRET`];
   if (!key || !secret) throw new Error(`Falta configurar a chave do fornecedor no servidor (${prefixo}_KEY e ${prefixo}_SECRET).`);
-  const base = `${site.replace(/\/+$/, "")}/wp-json/wc/v3`;
+  const raiz = site.replace(/\/+$/, "");
+  // Sites com link permanente "simples" não têm /wp-json: a API fica em /index.php/wp-json.
+  let base = `${raiz}/wp-json/wc/v3`;
   const basic = `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`;
   const get = async (caminho: string): Promise<{ dados: unknown; paginas: number }> => {
     const sep = caminho.includes("?") ? "&" : "?";
     const pede = (url: string, h: Record<string, string>) => fetch(url, { headers: { accept: "application/json", ...h }, cache: "no-store", signal: AbortSignal.timeout(25_000) });
     let r = await pede(`${base}${caminho}`, { authorization: basic });
+    if (r.status === 404 && base.includes("/wp-json/") && !base.includes("/index.php/")) {
+      base = `${raiz}/index.php/wp-json/wc/v3`;
+      r = await pede(`${base}${caminho}`, { authorization: basic });
+    }
     // Alguns servidores descartam o cabeçalho Authorization: tenta com a chave na URL (HTTPS).
     if (r.status === 401) r = await pede(`${base}${caminho}${sep}consumer_key=${encodeURIComponent(key)}&consumer_secret=${encodeURIComponent(secret)}`, {});
     if (r.status === 401 || r.status === 403) throw new Error("O fornecedor recusou a chave de acesso.");
