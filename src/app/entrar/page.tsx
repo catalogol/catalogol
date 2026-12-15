@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 /** Login social: ligue cada um aqui só depois de ativar o provedor no Supabase (Authentication → Providers). */
-const LOGIN_GOOGLE = false;
+const LOGIN_GOOGLE = true;
 const LOGIN_APPLE = false;
 
 function traduz(m: string): string {
