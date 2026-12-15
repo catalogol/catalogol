@@ -85,6 +85,11 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
     if (!r.ok) setErro(d.erro ?? "Não consegui gerar o Pix."); else setPix({ ...d, plano });
     setOcupado(false);
   }, [plano, cabecalho]);
+  // O Pix já abre pronto, com QR Code e código para copiar (a maioria cola no app do banco).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (aba === "pix" && !modoAuto && !pix && !ocupado && !erro && !pago) gerar();
+  }, [aba, modoAuto, pix, ocupado, erro, pago, gerar]);
 
 
   const ativarAuto = useCallback(async () => {
@@ -241,14 +246,15 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
               <>
                 <p className="text-lg font-extrabold text-zinc-900">{brl(valor)}</p>
                 <p className="mt-1 text-zinc-600">{plano === "anual" ? "Vale por 12 meses." : "Vale por 1 mês."} A liberação é automática, em segundos.</p>
-                <button onClick={gerar} disabled={ocupado} className="p-btn-primario mt-4 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">{ocupado ? "Gerando…" : "Gerar QR Code Pix"}</button>
+                {erro ? <button onClick={gerar} disabled={ocupado} className="p-btn-primario mt-4 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">Tentar de novo</button> : <p className="mt-4 text-sm font-semibold text-zinc-500">Gerando seu QR Code…</p>}
                 <p className="mt-3 text-xs text-zinc-500">No Pix não há renovação automática: quando vencer, é só pagar de novo por aqui.</p>
               </>
             ) : (
               <>
                 {pix.qr_base64 && <img src={`data:image/png;base64,${pix.qr_base64}`} alt="QR Code Pix" className="mx-auto h-52 w-52 rounded-xl border border-zinc-200 bg-white p-2" />}
                 <p className="mt-3 font-bold text-zinc-900">{brl(valor)} · escaneie ou copie o código</p>
-                <button onClick={() => navigator.clipboard?.writeText(pix.qr).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); })} className={`${btn} mt-2 w-full`}>{copiado ? "Código copiado!" : "Copiar código Pix"}</button>
+                <input readOnly value={pix.qr} onFocus={(e) => e.currentTarget.select()} aria-label="Pix copia e cola" className="mt-3 w-full truncate rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-center text-xs text-zinc-600 outline-none" />
+                <button onClick={() => navigator.clipboard?.writeText(pix.qr).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); })} className="p-btn-primario mt-2 w-full rounded-xl px-5 py-3 text-sm font-bold">{copiado ? "Código copiado!" : "Copiar código Pix"}</button>
                 <p className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-500"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />Aguardando o pagamento… esta tela atualiza sozinha. O QR Code vale por 30 minutos.</p>
               </>
             )}
@@ -418,7 +424,7 @@ export default function Assinatura() {
             </div>
             <p className="max-w-[10rem] text-right text-xs text-zinc-500">Plano {plano}. Cancele quando quiser, direto no painel.</p>
           </div>
-          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={!!cfg.pixAuto} onPago={() => window.location.assign("/painel")} /> : (
+          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={false} onPago={() => window.location.assign("/painel")} /> : (
             <div className="space-y-6">
               <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
               <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
