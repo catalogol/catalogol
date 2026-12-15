@@ -10,6 +10,7 @@ type L = { id: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; 
 type Pg = { loja_id: string; valor: number; status: string; aplicado: boolean; pago_em: string | null; plano: string };
 type Cm = { valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
 type Cp = { loja_id: string; status: string; analisado_em: string | null };
+type Pd = { loja_id: string; total: number | null; status: string | null; pagamento_status: string | null; criado_em: string };
 type Sq = { valor: number; status: "pendente" | "pago" };
 
 const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -73,6 +74,7 @@ export default function Numeros() {
   const [coms, setComs] = useState<Cm[]>([]);
   const [saques, setSaques] = useState<Sq[]>([]);
   const [comps, setComps] = useState<Cp[]>([]);
+  const [peds, setPeds] = useState<Pd[]>([]);
   const [diasGrafico, setDiasGrafico] = useState(30);
   const [novasMes, setNovasMes] = useState<number | null>(null);
   const [churn, setChurn] = useState<number | null>(null);
@@ -95,6 +97,15 @@ export default function Numeros() {
       setComs((c.data as Cm[] | null) ?? []);
       setSaques((d.data as Sq[] | null) ?? []);
       setComps((e.data as Cp[] | null) ?? []);
+      // Pedidos das lojas, em páginas de 1000 (limite do PostgREST).
+      const todos: Pd[] = [];
+      for (let ini = 0; ini < 20000; ini += 1000) {
+        const { data: pg } = await db.from("pedidos").select("loja_id,total,status,pagamento_status,criado_em").order("criado_em", { ascending: false }).range(ini, ini + 999);
+        const r = (pg as Pd[] | null) ?? [];
+        todos.push(...r);
+        if (r.length < 1000) break;
+      }
+      setPeds(todos);
       setEstado("ok");
     })();
   }, [db, router]);
@@ -148,8 +159,25 @@ export default function Numeros() {
     const saquePend = saques.filter((s) => s.status === "pendente").reduce((t, s) => t + Number(s.valor), 0);
     const saquePago = saques.filter((s) => s.status === "pago").reduce((t, s) => t + Number(s.valor), 0);
 
-    return { mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, pagantesDia, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
-  }, [lojas, pags, coms, saques, comps, diasGrafico]);
+    // Total movimentado nas lojas dos clientes: todos os pedidos (sem cancelados e sem contas de teste).
+    const nomeLoja = new Map(lojas.map((l) => [l.id, l]));
+    const vendas = peds.filter((p) => {
+      const l = nomeLoja.get(p.loja_id);
+      return l && !l.conta_teste && p.status !== "cancelado" && !["cancelled", "rejected", "refunded"].includes(p.pagamento_status ?? "");
+    });
+    const movTotal = vendas.reduce((t, p) => t + Number(p.total ?? 0), 0);
+    const mov30 = vendas.filter((p) => dias(h, p.criado_em) <= 30).reduce((t, p) => t + Number(p.total ?? 0), 0);
+    const porLoja = new Map<string, { nome: string; qtd: number; valor: number }>();
+    vendas.forEach((p) => {
+      const l = nomeLoja.get(p.loja_id)!;
+      const x = porLoja.get(p.loja_id) ?? { nome: l.nome, qtd: 0, valor: 0 };
+      x.qtd += 1; x.valor += Number(p.total ?? 0); porLoja.set(p.loja_id, x);
+    });
+    const ranking = [...porLoja.values()].sort((a, b) => b.valor - a.valor);
+    const movPagosSistema = vendas.filter((p) => p.pagamento_status === "approved").reduce((t, p) => t + Number(p.total ?? 0), 0);
+
+    return { movTotal, mov30, ranking, movPedidos: vendas.length, movPagosSistema, mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, pagantesDia, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
+  }, [lojas, pags, coms, saques, comps, peds, diasGrafico]);
 
   // Projeção de 12 meses (cenário ajustável): base atual com perda mensal + novas lojas pagantes por mês.
   const novas = novasMes ?? Math.round(m.novasPagantes3m * 10) / 10;
@@ -200,6 +228,30 @@ export default function Numeros() {
             <Kpi t="Ticket médio por loja" v={brl2(arpu)} nota="MRR ÷ lojas ativas" />
             <Kpi t="Resultado após comissões" v={brl(liquido)} nota="MRR menos o peso das comissões do Indique e Ganhe (estimado)" />
           </div>
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Total movimentado nas lojas</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Kpi t="Faturamento somado das lojas" v={brl2(m.movTotal)} cor="text-emerald-700" nota="Todos os pedidos das lojas dos clientes, sem cancelados e sem contas de teste" />
+            <Kpi t="Últimos 30 dias" v={brl2(m.mov30)} nota="Pedidos feitos nos últimos 30 dias" />
+            <Kpi t="Pedidos" v={String(m.movPedidos)} nota={`${m.ranking.length} loja${m.ranking.length === 1 ? "" : "s"} com pedido`} />
+            <Kpi t="Com pagamento confirmado" v={brl2(m.movPagosSistema)} nota="Só o que o checkout automático confirmou; o resto o lojista recebe por fora" />
+          </div>
+          {m.ranking.length > 0 && (
+            <div className={`${card} mt-3 !p-4`}>
+              <div className="mb-2 text-xs font-semibold text-zinc-500">Faturamento por loja</div>
+              <div className="divide-y divide-zinc-100 text-sm">
+                {m.ranking.map((r) => (
+                  <div key={r.nome} className="flex items-center justify-between gap-3 py-1.5">
+                    <span className="truncate font-semibold text-zinc-800">{r.nome}</span>
+                    <span className="shrink-0 text-xs text-zinc-500">{r.qtd} pedido{r.qtd === 1 ? "" : "s"}</span>
+                    <span className="w-28 shrink-0 text-right font-bold text-zinc-900">{brl2(r.valor)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         <section>
