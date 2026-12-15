@@ -50,6 +50,22 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
   const [paBruto, setPa] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null } | null>(null);
   const pa = paBruto && paBruto.plano === plano ? paBruto : null;
   const modoAuto = pixAuto && !avulso;
+  const [docVeio, setDocVeio] = useState(false);
+  // Pré-preenche com o que o lojista já cadastrou: chave Pix de saque (se for CPF/CNPJ) ou CNPJ da empresa no rodapé da loja.
+  useEffect(() => {
+    if (!pixAuto) return;
+    let vivo = true;
+    (async () => {
+      const { data: u } = await db.auth.getUser();
+      if (!u.user) return;
+      const { data } = await db.from("lojas").select("pix_saque,vitrine").eq("dono_id", u.user.id).maybeSingle();
+      const l = data as { pix_saque?: string | null; vitrine?: { empresa?: { cnpj?: string } } | null } | null;
+      const so = (x?: string | null) => (x ?? "").replace(/\D/g, "");
+      const achado = [so(l?.pix_saque), so(l?.vitrine?.empresa?.cnpj)].find((d) => d.length === 11 || d.length === 14);
+      if (vivo && achado) { setDoc((atual) => atual || achado); setDocVeio(true); }
+    })().catch(() => {});
+    return () => { vivo = false; };
+  }, [db, pixAuto]);
   const cabecalho = useCallback(async () => ({ "Content-Type": "application/json", Authorization: `Bearer ${(await db.auth.getSession()).data.session!.access_token}` }), [db]);
   // onPago vem inline do pai e muda a cada render; guardar em ref evita remontar o formulário do cartão sem querer.
   const onPagoRef = useRef(onPago);
@@ -203,7 +219,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
                   <p className="mt-1 text-zinc-600">Você autoriza <b>uma vez</b> no app do seu banco e a renovação acontece sozinha, sem cartão. O banco avisa antes de cada cobrança e você cancela quando quiser.</p>
                   <input value={doc} onChange={(e) => setDoc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="Seu CPF ou CNPJ" className="mt-4 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-center text-sm outline-none focus:border-[#0A5CFF]" />
                   <button onClick={ativarAuto} disabled={ocupado || doc.replace(/\D/g, "").length < 11} className="p-btn-primario mt-3 w-full rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-60">{ocupado ? "Gerando…" : "Ativar Pix Automático"}</button>
-                  <p className="mt-3 text-xs text-zinc-500">O CPF ou CNPJ é exigido pelo banco para a autorização e não fica guardado no Catalogol.</p>
+                  <p className="mt-3 text-xs text-zinc-500">{docVeio && doc ? "Preenchido com o CPF ou CNPJ do seu cadastro, confira ou troque se precisar. " : ""}O CPF ou CNPJ é exigido pelo banco para a autorização e não fica guardado no Catalogol.</p>
                   <button type="button" onClick={() => { setAvulso(true); setErro(""); }} className="mt-3 text-xs font-semibold text-[#0A5CFF] hover:underline">Prefiro pagar só este {plano === "anual" ? "ano" : "mês"}, sem renovação automática</button>
                 </>
               ) : (
