@@ -29,7 +29,7 @@ const carregaSdk = () => new Promise<void>((ok, falha) => {
 type Cfg = { pix: boolean; pixAuto?: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
 function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; pixAuto: boolean; onPago: () => void }) {
   const db = supabaseBrowser();
-  const [aba, setAba] = useState<"pix" | "cartao">(cartao ? "cartao" : "pix");
+  const [aba, setAba] = useState<"pix" | "cartao">("pix");
   const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
   const pix = pixBruto && pixBruto.plano === plano ? pixBruto : null; // trocou de plano: o QR Code antigo some
   const [ocupado, setOcupado] = useState(false);
@@ -183,11 +183,17 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
 
   return (
     <div className="space-y-4">
+      {cartao && (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-bold">
+          {([["pix", "Pix"], ["cartao", "Cartão de crédito"]] as const).map(([k, t]) => (
+            <button key={k} type="button" onClick={() => { setAba(k); setErro(""); }} className={`rounded-lg px-3 py-2.5 transition ${aba === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>{t}</button>
+          ))}
+        </div>
+      )}
       {aba === "pix" ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-base font-extrabold text-zinc-900">{modoAuto ? "Pix Automático" : "Pagar com Pix"}</h3>
-            {cartao && <button onClick={() => { setAba("cartao"); setErro(""); }} className="text-sm font-semibold text-[#0A5CFF] hover:underline">← Pagar com cartão</button>}
           </div>
           {modoAuto ? (
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 text-center text-sm">
@@ -245,7 +251,6 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
             </>)}
           </div>
           <p className="rounded-xl bg-blue-50 px-3.5 py-3 text-[13px] leading-relaxed text-blue-900">Ao pagar, você ativa a <b>mensalidade</b> do Catalogol: {plano === "anual" ? "a cobrança é feita todo ano" : "a cobrança é feita automaticamente todo mês"} neste cartão, até você cancelar aqui no painel.</p>
-          <button onClick={() => { setAba("pix"); setErro(""); }} className="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50">Não tenho cartão de crédito · pagar com Pix</button>
         </div>
       )}
       {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{erro}</p>}
