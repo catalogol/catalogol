@@ -34,7 +34,20 @@ export function Ligas({ itens, cor }: { itens: CartaoSecao[]; cor: string }) {
   );
 }
 
-export function PorCategoria({ itens, cor }: { itens: CartaoSecao[]; cor: string }) {
+/** Ícone redondo com o nome embaixo (lojas de outros nichos). Centraliza quando cabe e rola quando não cabe. */
+function CartaoRedondo({ c, cor }: { c: CartaoSecao; cor: string }) {
+  return (
+    <Link href={c.href} className="group block w-[34%] shrink-0 snap-start text-center first:ml-auto last:mr-auto sm:w-[19%] lg:w-[14%]">
+      <span className="mx-auto block aspect-square w-full overflow-hidden rounded-full" style={{ background: `linear-gradient(135deg, ${cor}, #111)` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {c.img && <img src={c.img} alt={c.nome} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
+      </span>
+      <span className="mt-2 block text-sm font-bold uppercase tracking-wide">{c.nome}</span>
+    </Link>
+  );
+}
+
+export function PorCategoria({ itens, cor, redondo = false }: { itens: CartaoSecao[]; cor: string; redondo?: boolean }) {
   if (itens.length === 0) return null;
   return (
     <section className="scroll-mt-24">
@@ -44,7 +57,7 @@ export function PorCategoria({ itens, cor }: { itens: CartaoSecao[]; cor: string
       </div>
       <p className="mt-1 text-sm text-zinc-500">Separamos diversas coleções de produtos para você.</p>
       <div className="mt-4">
-        <Trilho cor={cor}>{itens.map((c) => <Cartao key={c.nome} c={c} cor={cor} adapta />)}</Trilho>
+        <Trilho cor={cor}>{itens.map((c) => (redondo ? <CartaoRedondo key={c.nome} c={c} cor={cor} /> : <Cartao key={c.nome} c={c} cor={cor} adapta />))}</Trilho>
       </div>
     </section>
   );

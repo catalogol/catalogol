@@ -160,7 +160,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {futebol && <CompreTime grupos={grupos} cor={cor} />}
           {bannerApos(1)}
           {futebol && vt.ligas.visivel && <Ligas itens={ligasHome} cor={cor} />}
-          {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} />}
+          {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} redondo={!futebol} />}
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
               <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
