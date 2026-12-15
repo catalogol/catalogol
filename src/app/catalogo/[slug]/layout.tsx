@@ -6,6 +6,7 @@ import IconeWhats from "./_c/IconeWhats";
 import { whatsappInternacional } from "@/lib/format";
 import { supabasePublico } from "@/lib/supabase/public";
 import AvisoRotativo from "./_c/AvisoRotativo";
+import { termosNicho } from "@/lib/padroes";
 import Cabecalho from "./_c/Cabecalho";
 import CarrinhoLateral from "./_c/CarrinhoLateral";
 import Rastreio from "./_c/Rastreio";
@@ -40,7 +41,7 @@ export default async function LojaLayout({ children, params }: { children: React
   const nomesTimes = new Set<string>();
   for (const f of filtros ?? []) {
     if (f.categoria) cont.set(f.categoria, (cont.get(f.categoria) ?? 0) + 1);
-    if (f.time_nome) nomesTimes.add(f.time_nome);
+    if (f.time_nome && loja.vitrine.nicho === "futebol") nomesTimes.add(f.time_nome);
   }
   const lnk = (k: string, v: string) => `/catalogo/${slug}?${k}=${encodeURIComponent(v)}#produtos`;
   const extras = await getEscudosExtra();
@@ -62,7 +63,7 @@ export default async function LojaLayout({ children, params }: { children: React
   return (
     <div className={`loja overflow-x-clip ${loja.vitrine.tema === "escuro" ? "tema-escuro" : ""}`} style={{ ["--cor" as string]: loja.cor_principal, ...(loja.vitrine.corBotao ? { ["--cor-botao" as string]: loja.vitrine.corBotao, ["--cor-botao-texto" as string]: textoSobre(loja.vitrine.corBotao) } : {}) }}>
       <AvisoRotativo frases={avisos} fundo={loja.cor_secundaria} texto={loja.vitrine.avisoTexto ?? textoSobre(loja.cor_secundaria)} />
-      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={pretoDoRodape(loja.header_cor)} corMenu={loja.vitrine.corMenu} categorias={categorias} clubes={clubes} selecoes={selecoes} />
+      <Cabecalho slug={slug} nome={loja.nome} logo={loja.logo_url} logoAltura={loja.vitrine.logoAltura} cor={loja.cor_principal} fundo={pretoDoRodape(loja.header_cor)} corMenu={loja.vitrine.corMenu} categorias={categorias} clubes={clubes} selecoes={selecoes} buscar={termosNicho(loja.vitrine.nicho).buscar} />
       {children}
       <Rodape slug={slug} nome={loja.nome} whats={whats} ligas={ligasRodape} extras={loja.vitrine.politicasExtras} />
       <Rastreio lojaId={loja.id} slug={slug} />

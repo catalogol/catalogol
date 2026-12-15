@@ -40,8 +40,10 @@ export type ConfigVitrine = {
   seoDescricao: string | null;
   /** De onde vêm os produtos: estoque próprio, dropshipping (fornecedor envia) ou os dois. null = não informado. */
   origemProdutos: "estoque" | "dropshipping" | "ambos" | null;
+  /** Nicho da loja: "futebol" (camisas de time: ligas, times e textos de camisa) ou "geral" (qualquer outro: roupas, tênis, acessórios...). */
+  nicho: "futebol" | "geral";
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol" };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 /** `demo`: a loja de demonstração nunca mostra o WhatsApp, mesmo que o número esteja no cadastro. */
@@ -63,6 +65,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false, demo = false): Con
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
+    nicho: (o as { nicho?: unknown }).nicho === "geral" ? "geral" : "futebol",
     mostrarWhats: !demo && (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
     modoVenda: (() => { const m = (o as { modoVenda?: unknown }).modoVenda; return m === "catalogo" || m === "site" ? m : "ambos"; })(),
     jaVende: (() => { const x = (o as { jaVende?: unknown }).jaVende; return Array.isArray(x) ? x.filter((n): n is string => ["instagram", "whatsapp", "plataforma", "comecando"].includes(String(n))) : []; })(),
@@ -153,9 +156,20 @@ export const FAQ_PADRAO_SEM_ZAP: PerguntaFaq[] = [
   { p: "Posso trocar se o tamanho não servir?", r: "Pode. Se o tamanho não servir, entre em contato pelo e-mail da loja e combinamos a troca. Use o provador virtual na página do produto para acertar de primeira." },
   { p: "Quais as formas de pagamento?", r: "Você paga direto na loja, por Pix ou cartão de crédito, de forma segura." },
 ];
-export const faqPadrao = (semZap: boolean) => (semZap ? FAQ_PADRAO_SEM_ZAP : FAQ_PADRAO);
+/** Troca os termos de camisa de time pelos de uma loja de qualquer outro nicho. */
+const geral = (t: string) => t.replace(/As camisas são de qualidade\?/g, "As peças são de qualidade?").replace(/Trabalhamos com camisas de boa qualidade, com acabamento e tecido próprios para o uso no dia a dia/g, "Trabalhamos com peças de boa qualidade, com acabamento e material próprios para o uso no dia a dia").replace(/Escolha a camisa e o tamanho/g, "Escolha a peça e o tamanho").replace(/camisas de time de alta qualidade/g, "peças de alta qualidade");
+export const faqPadrao = (semZap: boolean, nicho: "futebol" | "geral" = "futebol") => {
+  const base = semZap ? FAQ_PADRAO_SEM_ZAP : FAQ_PADRAO;
+  return nicho === "geral" ? base.map((f) => ({ p: geral(f.p), r: geral(f.r) })) : base;
+};
+/** Palavras que mudam conforme o nicho da loja. */
+export const termosNicho = (nicho: "futebol" | "geral") => (nicho === "geral" ? { itens: "peças", item: "peça", buscar: "Buscar produto..." } : { itens: "camisas", item: "camisa", buscar: "Buscar camisa ou time..." });
 
-export function politicaPadrao(id: string, nome: string, semZap = false): string {
+export function politicaPadrao(id: string, nome: string, semZap = false, nicho: "futebol" | "geral" = "futebol"): string {
+  const t = politicaBase(id, nome, semZap);
+  return nicho === "geral" ? geral(t) : t;
+}
+function politicaBase(id: string, nome: string, semZap: boolean): string {
   if (semZap) {
     switch (id) {
       case "sobre": return `A ${nome} trabalha com camisas de time de alta qualidade, com envio para todo o Brasil.`;

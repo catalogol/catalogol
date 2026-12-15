@@ -13,7 +13,7 @@ import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
 import type { Banner } from "@/lib/loja";
 import { BannerFaixa } from "./_c/BannerImg";
-import { faqPadrao, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
+import { faqPadrao, termosNicho, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
 
 export const revalidate = 60;
 const POR_PAGINA = 24;
@@ -140,7 +140,9 @@ export default async function Catalogo({ params, searchParams }: Props) {
     pontos.set(n, b);
   });
   const bannerApos = (n: number) => (pontos.has(n) ? <BannerFaixa b={pontos.get(n)!} padrao={loja.banner_modo} /> : null);
-  const tituloGrade = q ? `Resultados para “${q}”` : liga ? liga : time ? time : categoria ? categoria : "Todas as camisas";
+  const tn = termosNicho(vt.nicho);
+  const futebol = vt.nicho === "futebol";
+  const tituloGrade = q ? `Resultados para “${q}”` : liga ? liga : time ? time : categoria ? categoria : `Todas as ${tn.itens}`;
 
   return (
     <main className="mx-auto w-full max-w-[2200px] space-y-10 px-4 py-5 sm:py-8 lg:px-10 xl:px-14">
@@ -148,16 +150,16 @@ export default async function Catalogo({ params, searchParams }: Props) {
         <>
           <Carrossel banners={bannersTopo} padrao={loja.banner_modo} />
           {lancamentos.length > 0 && (
-            <Vitrine titulo="Lançamentos" subtitulo="As camisas que acabaram de chegar na loja.">
+            <Vitrine titulo="Lançamentos" subtitulo={`As ${tn.itens} que acabaram de chegar na loja.`}>
               {lancamentos.map((p) => (
                 <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
               ))}
             </Vitrine>
           )}
           {bannerApos(0)}
-          <CompreTime grupos={grupos} cor={cor} />
+          {futebol && <CompreTime grupos={grupos} cor={cor} />}
           {bannerApos(1)}
-          {vt.ligas.visivel && <Ligas itens={ligasHome} cor={cor} />}
+          {futebol && vt.ligas.visivel && <Ligas itens={ligasHome} cor={cor} />}
           {vt.categorias.visivel && <PorCategoria itens={categoriasHome} cor={cor} />}
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
@@ -171,7 +173,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
           ))}
           <div className="text-center">
             <Link href={href({ todas: "1" })} className="inline-block rounded-full px-6 py-3 text-sm font-bold text-white" style={{ background: cor }}>
-              Ver todas as camisas
+              Ver todas as {tn.itens}
             </Link>
           </div>
           {bannersFim.map((b, k) => (
@@ -180,7 +182,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
           <ComoRecebe itens={loja.recebe} />
           {vt.depoimentos.visivel && <Depoimentos itens={loja.depoimentos ?? (vt.mostrarWhats ? DEPOIMENTOS_PADRAO : DEPOIMENTOS_PADRAO.map((d) => ({ ...d, texto: d.texto.replace(" no WhatsApp", "") })))} />}
           <div id="duvidas" className="scroll-mt-24" />
-          <Faq itens={loja.faq ?? faqPadrao(!vt.mostrarWhats)} cor={cor} />
+          <Faq itens={loja.faq ?? faqPadrao(!vt.mostrarWhats, vt.nicho)} cor={cor} />
         </>
       )}
 
@@ -215,7 +217,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
             <li key={p.id}><CartaoProduto slug={slug} p={p} cor={cor} /></li>
           ))}
         </ul>
-        {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhuma camisa encontrada.</p>}
+        {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhum produto encontrado.</p>}
         {totalPaginas > 1 && (
           <div className="flex items-center justify-center gap-3 py-8 text-sm">
             {pg > 1 && <Link className="rounded-full border border-zinc-300 px-4 py-2 font-semibold" href={href({ categoria, liga, time, q, todas, pagina: String(pg - 1) })}>Anterior</Link>}

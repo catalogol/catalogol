@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   if (!p.success) return Response.json({ erro: "Dados inválidos." }, { status: 400 });
   const o = p.data;
 
-  const { data: loja } = await db.from("lojas").select("id").eq("id", o.lojaId).maybeSingle();
+  const { data: loja } = await db.from("lojas").select("id,vitrine").eq("id", o.lojaId).maybeSingle();
   if (!loja) return Response.json({ erro: "Loja não encontrada." }, { status: 404 });
 
   try {
@@ -85,9 +85,9 @@ export async function POST(request: Request) {
         csv_id: o.idExterno,
         titulo_original: o.nome,
         nome: o.nome,
-        time_nome: o.time ?? null,
-        temporada: o.temporada ?? null,
-        modelo: o.modelo ?? null,
+        time_nome: (loja as { vitrine?: { nicho?: string } } | null)?.vitrine?.nicho === "geral" ? null : (o.time ?? null),
+        temporada: (loja as { vitrine?: { nicho?: string } } | null)?.vitrine?.nicho === "geral" ? null : (o.temporada ?? null),
+        modelo: (loja as { vitrine?: { nicho?: string } } | null)?.vitrine?.nicho === "geral" ? null : (o.modelo ?? null),
         categoria: o.categoria,
         tamanhos: o.tamanhos ?? null,
         preco: o.semValor ? null : (o.preco ?? null),
