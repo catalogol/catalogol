@@ -17,12 +17,7 @@ function traduz(m: string): string {
   return m;
 }
 
-const recursos: [string, string][] = [
-  ["Catálogo pronto com ligas e escudos", "Cadastre seus produtos e organize por time, liga e categoria."],
-  ["Pix e cartão direto no seu site", "Seu cliente paga na hora e você acompanha tudo pelo painel."],
-  ["Pedidos, cupons e frete em um só lugar", "Gerencie a loja inteira sem precisar de programador."],
-  ["Seu endereço próprio", "seunome.catalogol.com com a sua marca, cores e banners."],
-];
+
 
 const IconeGoogle = () => (
   <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
@@ -38,6 +33,31 @@ const IconeApple = () => (
   </svg>
 );
 
+const FRASES: [string, string][] = [
+  ["Tudo pra vender", "em um só lugar."],
+  ["Sua loja online,", "pronta em minutos."],
+  ["Pix e cartão", "direto no seu site."],
+  ["Seu catálogo,", "do seu jeito."],
+];
+type Pilula = { t: string; tipo?: "claro" | "escuro" };
+const FAIXA_1: Pilula[] = [{ t: "#LojaOnline" }, { t: "#Catálogo" }, { t: "#Pedidos" }, { t: "#Estoque" }, { t: "#MeuSite" }, { t: "#CamisasDeTime" }];
+const FAIXA_2: Pilula[] = [{ t: "Pix", tipo: "claro" }, { t: "#Cartão" }, { t: "Checkout", tipo: "escuro" }, { t: "#Cupons" }, { t: "#Rastreio" }, { t: "Pix", tipo: "claro" }];
+const FAIXA_3: Pilula[] = [{ t: "#SemComplicação" }, { t: "#PagamentoNoSite" }, { t: "#Banners" }, { t: "#TimesELigas" }, { t: "#Domínio" }, { t: "#Vitrine" }];
+
+/** Faixa que rola sem parar para um lado (r = para a direita, l = para a esquerda). */
+function Faixa({ itens, dir, seg }: { itens: Pilula[]; dir: "l" | "r"; seg: number }) {
+  const lista = [...itens, ...itens, ...itens, ...itens];
+  return (
+    <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]" aria-hidden>
+      <div className="flex w-max" style={{ animation: `cl-marq ${seg}s linear infinite`, animationDirection: dir === "r" ? "reverse" : "normal" }}>
+        {lista.map((p, i) => (
+          <span key={i} className={`mr-3 whitespace-nowrap rounded-full px-7 py-4 text-lg font-extrabold ${p.tipo === "claro" ? "bg-white text-zinc-900" : p.tipo === "escuro" ? "border border-white/15 bg-black text-white" : "border border-white/10 bg-white/[0.08] text-white/95"}`}>{p.t}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Entrar() {
   const router = useRouter();
   const [modo, setModo] = useState<"entrar" | "criar" | "esqueci">("entrar");
@@ -47,6 +67,14 @@ export default function Entrar() {
   const [carregando, setCarregando] = useState(false);
   const [ver, setVer] = useState(false);
   const [indicador, setIndicador] = useState("");
+  const [etapa, setEtapa] = useState<"inicio" | "form">("inicio");
+  const [frase, setFrase] = useState(0);
+
+  // As frases de baixo se alternam sozinhas.
+  useEffect(() => {
+    const t = setInterval(() => setFrase((f) => (f + 1) % FRASES.length), 3200);
+    return () => clearInterval(t);
+  }, []);
 
   // Links de indicação, de fornecedor (/f/...) e de "criar loja": guarda de onde veio e abre direto na criação de conta.
   useEffect(() => {
@@ -57,7 +85,10 @@ export default function Entrar() {
       if (forn) localStorage.setItem("catalogol:forn", forn.toLowerCase().slice(0, 40));
       if (plano === "mensal" || plano === "anual") localStorage.setItem("catalogol:plano", plano);
     } catch {}
-    if (q.get("modo") === "criar" || ref || forn) setModo("criar");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q.get("modo") === "criar" || ref || forn) { setModo("criar"); setEtapa("form"); }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q.get("modo") === "entrar") setEtapa("form");
     if (ref) supabaseBrowser().rpc("nome_indicador", { p_slug: ref }).then(({ data }: { data: string | null }) => setIndicador(data ?? ""), () => {});
   }, []);
 
@@ -94,43 +125,40 @@ export default function Entrar() {
   const social_ = LOGIN_GOOGLE || LOGIN_APPLE;
 
   return (
-    <main className="fixed inset-0 grid h-dvh overflow-y-auto bg-white text-zinc-900 lg:grid-cols-[1.05fr_1fr] lg:overflow-hidden" style={{ colorScheme: "light" }}>
-      {/* painel da marca (só no computador) */}
-      <section className="relative m-5 hidden overflow-hidden rounded-[32px] bg-gradient-to-b from-[#0A5CFF] via-[#0646c9] to-[#031a4d] text-white lg:block">
-        <svg className="absolute inset-0 h-full w-full opacity-[0.12]" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
-          <g fill="none" stroke="#fff" strokeWidth="2"><line x1="0" y1="450" x2="700" y2="450" /><circle cx="350" cy="450" r="110" /><rect x="-2" y="300" width="130" height="300" /><rect x="572" y="300" width="130" height="300" /></g>
-        </svg>
-        <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-[#00D4FF]/25 blur-3xl" />
+    <main className="fixed inset-0 h-dvh overflow-y-auto bg-[#070b1a] text-white">
+      <style>{`@keyframes cl-marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes cl-frase{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){[style*="cl-marq"]{animation:none!important}}`}</style>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_45%_at_30%_38%,rgba(10,92,255,.45),transparent_70%),radial-gradient(50%_40%_at_85%_80%,rgba(124,58,237,.35),transparent_70%)]" />
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-8 sm:px-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo/wordmark-branco.png" alt="Catalogol" className="absolute left-9 top-9 h-9 w-auto" />
-        <ul className="absolute inset-x-9 top-[24%] space-y-7">
-          {recursos.map(([t, d]) => (
-            <li key={t} className="flex gap-4">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              </span>
-              <div>
-                <p className="text-[17px] font-bold leading-snug">{t}</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-white/70">{d}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="absolute inset-x-9 bottom-9">
-          <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-tight">Sua loja online de camisas, pronta em minutos.</h2>
-          <p className="mt-3 max-w-md text-[15px] text-white/75">Catálogo, pedidos e pagamento por Pix e cartão no seu próprio site.</p>
-        </div>
-      </section>
+        <img src="/logo/wordmark-branco.png" alt="Catalogol" className="h-9 w-auto self-start" />
 
-      {/* formulário */}
-      <section className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
-        <div className="mx-auto w-full max-w-[420px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/wordmark-claro.png" alt="Catalogol" className="mb-8 h-8 w-auto lg:hidden" />
+        {etapa === "inicio" ? (
+          <>
+            <div className="-mx-6 my-auto space-y-3 py-10 sm:-mx-10">
+              <Faixa itens={FAIXA_1} dir="l" seg={38} />
+              <Faixa itens={FAIXA_2} dir="r" seg={44} />
+              <Faixa itens={FAIXA_3} dir="l" seg={50} />
+            </div>
+            <div className="pb-4">
+              <h1 key={frase} className="min-h-[7.5rem] text-[44px] font-extrabold leading-[1.05] tracking-tight sm:min-h-[8.5rem] sm:text-6xl" style={{ animation: "cl-frase .6s ease both" }} aria-live="polite">
+                {FRASES[frase][0]} <span className="text-white/45">{FRASES[frase][1]}</span>
+              </h1>
+              <button type="button" onClick={() => { setModo("criar"); setEtapa("form"); }} className="mt-8 w-full rounded-full bg-[#3b6cff] py-5 text-lg font-bold text-white shadow-lg shadow-[#3b6cff]/30 transition hover:bg-[#2f5de6]">Criar minha loja</button>
+              <button type="button" onClick={() => { setModo("entrar"); setEtapa("form"); }} className="mt-3 w-full rounded-full border border-white/20 bg-transparent py-5 text-lg font-bold text-white transition hover:bg-white/10">Já tenho conta</button>
+              <p className="mt-6 text-center text-xs text-white/40"><a href="/termos" className="hover:text-white/70">Termos</a> · <a href="/privacidade" className="hover:text-white/70">Privacidade</a> · <a href="/cookies" className="hover:text-white/70">Cookies</a></p>
+            </div>
+          </>
+        ) : (
+          <div className="my-auto py-8">
+            <div className="mx-auto w-full max-w-[440px] rounded-3xl bg-white p-7 text-zinc-900 shadow-2xl sm:p-9" style={{ colorScheme: "light" }}>
+              <div className="w-full">
           {!esqueci && (
-            <div className="mb-8 flex justify-end gap-6">
+            <div className="mb-6 flex items-center justify-between">
+              <button type="button" onClick={() => { setEtapa("inicio"); setMsg(""); }} className="text-sm font-semibold text-zinc-400 hover:text-zinc-700">← Voltar</button>
+              <div className="flex gap-6">
               <button type="button" onClick={() => { setModo("entrar"); setMsg(""); }} className={aba(entrar)}>Login</button>
               <button type="button" onClick={() => { setModo("criar"); setMsg(""); }} className={aba(criar)}>Cadastrar</button>
+              </div>
             </div>
           )}
 
@@ -183,7 +211,10 @@ export default function Entrar() {
             </p>
           )}
         </div>
-      </section>
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
