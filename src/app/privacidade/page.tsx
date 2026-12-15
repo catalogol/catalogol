@@ -43,7 +43,7 @@ export default function Privacidade() {
       <p>Usamos conexão criptografada (HTTPS), controle de acesso por conta e provedores reconhecidos. Nenhum sistema é 100% invulnerável, mas trabalhamos para proteger seus dados e corrigir qualquer problema com rapidez.</p>
 
       <h2>8. Cookies</h2>
-      <p>Usamos apenas o armazenamento necessário para manter você conectado e lembrar preferências básicas do painel.</p>
+      <p>Usamos apenas cookies e armazenamento necessários para manter você conectado e lembrar preferências do painel. Detalhes na <a href="/cookies" className="font-semibold text-[#0A5CFF] underline">Política de Cookies</a>.</p>
 
       <h2>9. Mudanças nesta política</h2>
       <p>Podemos atualizar esta política. Quando a mudança for relevante, avisaremos pelo painel ou por e-mail.</p>

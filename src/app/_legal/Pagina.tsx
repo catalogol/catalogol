@@ -22,6 +22,7 @@ export function Pagina({ titulo, atualizado, children }: { titulo: string; atual
         <div className="mt-12 flex flex-wrap gap-5 border-t border-zinc-100 pt-6 text-sm font-semibold text-[#0A5CFF]">
           <Link href="/termos" className="hover:underline">Termos de Serviço</Link>
           <Link href="/privacidade" className="hover:underline">Política de Privacidade</Link>
+          <Link href="/cookies" className="hover:underline">Política de Cookies</Link>
           <Link href="/" className="hover:underline">Voltar ao site</Link>
         </div>
       </article>

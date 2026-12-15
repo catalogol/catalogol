@@ -218,7 +218,7 @@ export default function Home() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo/wordmark-escuro.png" alt="Catalogol" className="mx-auto h-8 w-auto" />
         <p className="mt-3 text-xs text-white/40">catalogol.com · sua loja de camisas, pronta.</p>
-        <p className="mt-2 text-xs text-white/50"><a href="/termos" className="hover:text-white/80 hover:underline">Termos de Serviço</a> · <a href="/privacidade" className="hover:text-white/80 hover:underline">Política de Privacidade</a></p>
+        <p className="mt-2 text-xs text-white/50"><a href="/termos" className="hover:text-white/80 hover:underline">Termos de Serviço</a> · <a href="/privacidade" className="hover:text-white/80 hover:underline">Política de Privacidade</a> · <a href="/cookies" className="hover:text-white/80 hover:underline">Cookies</a></p>
       </footer>
     </main>
   );

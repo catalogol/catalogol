@@ -6,7 +6,9 @@ type Item = { nome: string; href: string };
 const colunaTitulo = "text-xs font-extrabold uppercase tracking-[0.18em] text-white/50";
 const linkCls = "block py-1 text-sm text-white/80 hover:text-white";
 
-export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug: string; nome: string; whats: string | null; ligas: Item[]; extras?: { id: string; t: string }[] }) {
+type Empresa = { razao: string; cnpj: string; email: string; endereco: string };
+
+export default function Rodape({ slug, nome, whats, ligas, extras = [], empresa }: { slug: string; nome: string; whats: string | null; ligas: Item[]; extras?: { id: string; t: string }[]; empresa?: Empresa }) {
   const base = `/catalogo/${slug}`;
   const zap = whats ? `https://wa.me/${whats}` : null;
   return (
@@ -31,6 +33,9 @@ export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug
               <Link className={linkCls} href={`${base}/informacoes#trocas`}>Trocas e devoluções</Link>
               <Link className={linkCls} href={`${base}/informacoes#prazo`}>Prazo de entrega</Link>
               <Link className={linkCls} href={`${base}/informacoes#pagamento`}>Formas de pagamento</Link>
+              <Link className={linkCls} href={`${base}/informacoes#privacidade`}>Política de privacidade</Link>
+              <Link className={linkCls} href={`${base}/informacoes#termos`}>Termos de uso</Link>
+              <Link className={linkCls} href={`${base}/informacoes#cookies`}>Política de cookies</Link>
               {extras.map((e) => <Link key={e.id} className={linkCls} href={`${base}/informacoes#${e.id}`}>{e.t}</Link>)}
             </div>
           </div>
@@ -63,7 +68,12 @@ export default function Rodape({ slug, nome, whats, ligas, extras = [] }: { slug
             </ul>
           </div>
         </div>
-        <p className="mt-10 border-t border-white/10 pt-5 text-center text-xs text-white/40">© {new Date().getFullYear()} {nome} — Todos os direitos reservados · Feito com Catalogol</p>
+        {empresa && (empresa.razao || empresa.cnpj || empresa.email || empresa.endereco) && (
+          <p className="mt-10 text-center text-xs leading-relaxed text-white/60">
+            {[empresa.razao, empresa.cnpj && `CNPJ ${empresa.cnpj}`, empresa.endereco, empresa.email].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <p className={`${empresa && (empresa.razao || empresa.cnpj || empresa.email || empresa.endereco) ? "mt-4" : "mt-10"} border-t border-white/10 pt-5 text-center text-xs text-white/40`}>© {new Date().getFullYear()} {nome} — Todos os direitos reservados · Feito com Catalogol</p>
       </div>
     </footer>
   );

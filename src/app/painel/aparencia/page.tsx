@@ -410,6 +410,15 @@ export default function Aparencia() {
           </label>
         ))}
         <div className="space-y-3 border-t border-zinc-100 pt-4">
+          <p className="text-sm font-semibold">Dados da empresa no rodapé</p>
+          <p className="text-xs text-zinc-500">Aparecem no rodapé da loja (exigência de transparência para loja online). Preencha o que tiver; campos vazios não aparecem.</p>
+          {([["razao", "Razão social ou nome", "Ex.: Minha Loja LTDA"], ["cnpj", "CNPJ ou CPF", "00.000.000/0001-00"], ["email", "E-mail de contato", "contato@minhaloja.com"], ["endereco", "Endereço", "Rua, número, cidade - UF"]] as const).map(([k, rot, ph]) => (
+            <label key={k} className="block text-sm font-semibold">{rot}
+              <input value={e.vitrine.empresa[k]} maxLength={k === "endereco" ? 200 : 120} placeholder={ph} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, empresa: { ...e.vitrine.empresa, [k]: ev.target.value } } })} className={`${campo} mt-1 font-normal`} />
+            </label>
+          ))}
+        </div>
+        <div className="space-y-3 border-t border-zinc-100 pt-4">
           <p className="text-sm font-semibold">Suas páginas</p>
           {e.vitrine.politicasExtras.map((b, i) => (
             <div key={b.id} className="space-y-2 rounded-xl border border-zinc-200 p-3">

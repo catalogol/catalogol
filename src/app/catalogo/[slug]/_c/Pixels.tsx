@@ -1,8 +1,9 @@
 "use client";
 import Script from "next/script";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { rastreia, type Pixels as Cfg } from "@/lib/pixel";
+import AvisoCookies from "./AvisoCookies";
 
 declare global {
   interface Window {
@@ -45,8 +46,17 @@ function Eventos({ cfg }: { cfg: Cfg }) {
 }
 
 /** Instala os pixels configurados pelo lojista e dispara PageView, Search e Contact. Não aparece na tela. */
-export default function Pixels({ cfg }: { cfg: Cfg }) {
-  if (!cfg.meta && !cfg.tiktok && !cfg.ga4 && !cfg.gtm && !cfg.ads) return null;
+export default function Pixels({ cfg, slug, nome }: { cfg: Cfg; slug: string; nome: string }) {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    const le = () => { try { setOk(localStorage.getItem(`cookies-${slug}`) === "sim"); } catch { setOk(false); } };
+    le();
+    window.addEventListener("cookies-escolha", le);
+    return () => window.removeEventListener("cookies-escolha", le);
+  }, [slug]);
+  const temPixel = !!(cfg.meta || cfg.tiktok || cfg.ga4 || cfg.gtm || cfg.ads);
+  if (!temPixel) return null;
+  if (!ok) return <AvisoCookies slug={slug} nome={nome} />;
   const gtagId = cfg.ga4 ?? cfg.ads;
   return (
     <>

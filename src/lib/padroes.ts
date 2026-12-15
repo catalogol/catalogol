@@ -29,6 +29,8 @@ export type ConfigVitrine = {
   politicas: Record<string, string>;
   /** Páginas de política criadas pelo lojista (aparecem no rodapé e em Informações). */
   politicasExtras: { id: string; t: string; x: string }[];
+  /** Dados da empresa que aparecem no rodapé da loja (razão social, CNPJ, contato e endereço). */
+  empresa: { razao: string; cnpj: string; email: string; endereco: string };
   /** Como a loja vende: só pedido pelo WhatsApp (catalogo), só pagamento na loja (site) ou os dois (ambos, padrão). */
   modoVenda: "catalogo" | "site" | "ambos";
   /** Mostra o WhatsApp da loja no site (botão flutuante, rodapé, avisos). false = nenhum WhatsApp aparece; vale com pagamento online. */
@@ -45,7 +47,7 @@ export type ConfigVitrine = {
   /** Ícones redondos "Escolha por peça" (só no nicho geral): nome exibido, categoria que abre e imagem. */
   pecas: { nome: string; categoria: string; img: string }[];
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol", pecas: [] };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], empresa: { razao: "", cnpj: "", email: "", endereco: "" }, modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol", pecas: [] };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 /** `demo`: a loja de demonstração nunca mostra o WhatsApp, mesmo que o número esteja no cadastro. */
@@ -67,6 +69,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false, demo = false): Con
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),
     politicas: (() => { const r: Record<string, string> = {}; const x = (o as { politicas?: unknown }).politicas; if (x && typeof x === "object") for (const [k, t] of Object.entries(x)) if (typeof t === "string" && t.trim() && k.length < 20) r[k] = t.slice(0, 4000); return r; })(),
+    empresa: (() => { const e = ((o as { empresa?: unknown }).empresa ?? {}) as Record<string, unknown>; const t = (k: string, n: number) => (typeof e[k] === "string" ? (e[k] as string).trim().slice(0, n) : ""); return { razao: t("razao", 120), cnpj: t("cnpj", 24), email: t("email", 120), endereco: t("endereco", 200) }; })(),
     nicho: (o as { nicho?: unknown }).nicho === "geral" ? "geral" : "futebol",
     pecas: (() => { const x = (o as { pecas?: unknown }).pecas; if (!Array.isArray(x)) return []; return x.flatMap((i): { nome: string; categoria: string; img: string }[] => { const r = i as { nome?: unknown; categoria?: unknown; img?: unknown }; return typeof r.nome === "string" && typeof r.categoria === "string" && typeof r.img === "string" && r.nome && r.img ? [{ nome: r.nome.slice(0, 40), categoria: r.categoria.slice(0, 60), img: r.img }] : []; }).slice(0, 12); })(),
     mostrarWhats: !demo && (o as { mostrarWhats?: unknown }).mostrarWhats !== false,
@@ -150,6 +153,9 @@ export const POLITICAS_IDS: { id: string; t: string }[] = [
   { id: "prazo", t: "Prazo de entrega" },
   { id: "pagamento", t: "Formas de pagamento" },
   { id: "duvidas", t: "Tirar dúvidas" },
+  { id: "privacidade", t: "Política de privacidade" },
+  { id: "termos", t: "Termos de uso" },
+  { id: "cookies", t: "Política de cookies" },
 ];
 /** Versão do FAQ padrão para lojas que não mostram o WhatsApp. */
 export const FAQ_PADRAO_SEM_ZAP: PerguntaFaq[] = [
@@ -173,6 +179,11 @@ export function politicaPadrao(id: string, nome: string, semZap = false, nicho: 
   return nicho === "geral" ? geral(t) : t;
 }
 function politicaBase(id: string, nome: string, semZap: boolean): string {
+  switch (id) {
+    case "privacidade": return `A ${nome} respeita a sua privacidade e trata seus dados conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).\n\nColetamos apenas o necessário para concluir a sua compra: nome, e-mail, telefone, CPF (quando exigido para o pagamento ou a emissão da nota) e endereço de entrega. Usamos esses dados para processar o pedido, entregar, emitir nota fiscal quando aplicável, falar com você sobre a compra e cumprir obrigações legais.\n\nCompartilhamos dados somente com quem é necessário para a compra acontecer: processadores de pagamento, transportadoras e a plataforma Catalogol, que hospeda a loja. Não vendemos seus dados.\n\nGuardamos as informações pelo tempo necessário para cumprir a finalidade e as obrigações legais. Você pode pedir acesso, correção ou exclusão dos seus dados, ou revogar um consentimento, pelo contato da loja informado no rodapé.`;
+    case "termos": return `Ao comprar na ${nome}, você concorda com estas condições.\n\nOs preços, as imagens e a disponibilidade dos produtos podem mudar sem aviso, e pedidos só são confirmados após a aprovação do pagamento. As imagens são ilustrativas e pequenas diferenças de cor podem ocorrer conforme a tela.\n\nAs condições de entrega, trocas e devoluções estão nas páginas Prazo de entrega e Trocas e devoluções. Em compras feitas pela internet, você tem direito de se arrepender em até 7 dias corridos após o recebimento (art. 49 do Código de Defesa do Consumidor).\n\nOs conteúdos desta loja (textos, imagens e marca) pertencem à ${nome} ou a seus licenciantes e não podem ser copiados sem autorização. Dúvidas ou reclamações: use o contato da loja informado no rodapé.`;
+    case "cookies": return `Cookies são pequenos arquivos guardados no seu aparelho quando você visita um site.\n\nNesta loja usamos cookies necessários, que mantêm o carrinho e o funcionamento básico do site e não podem ser desativados. Quando a loja usa ferramentas de medição e anúncios (como Meta Pixel, TikTok Pixel, Google Analytics ou Google Ads), elas só são ativadas depois que você aceita no aviso de cookies, e servem para entender o uso do site e mostrar anúncios mais relevantes.\n\nVocê pode mudar de ideia a qualquer momento limpando os dados do site no navegador, o que faz o aviso aparecer de novo. Mais informações sobre o tratamento dos seus dados estão na Política de privacidade.`;
+  }
   if (semZap) {
     switch (id) {
       case "sobre": return `A ${nome} trabalha com camisas de time de alta qualidade, com envio para todo o Brasil.`;
