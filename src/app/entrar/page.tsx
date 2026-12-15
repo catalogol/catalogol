@@ -51,7 +51,7 @@ function Faixa({ itens, dir, seg }: { itens: Pilula[]; dir: "l" | "r"; seg: numb
     <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]" aria-hidden>
       <div className="flex w-max" style={{ animation: `cl-marq ${seg}s linear infinite`, animationDirection: dir === "r" ? "reverse" : "normal" }}>
         {lista.map((p, i) => (
-          <span key={i} className={`mr-3 whitespace-nowrap rounded-full px-7 py-4 text-lg font-extrabold ${p.tipo === "claro" ? "bg-white text-zinc-900" : p.tipo === "escuro" ? "border border-white/15 bg-black text-white" : "border border-white/10 bg-white/[0.08] text-white/95"}`}>{p.t}</span>
+          <span key={i} className={`mr-3 whitespace-nowrap rounded-full px-7 py-4 text-lg font-extrabold lg:mr-4 lg:px-10 lg:py-5 lg:text-2xl ${p.tipo === "claro" ? "bg-white text-zinc-900" : p.tipo === "escuro" ? "border border-white/15 bg-black text-white" : "border border-white/10 bg-white/[0.08] text-white/95"}`}>{p.t}</span>
         ))}
       </div>
     </div>
@@ -128,23 +128,23 @@ export default function Entrar() {
     <main className="fixed inset-0 h-dvh overflow-y-auto bg-[#070b1a] text-white">
       <style>{`@keyframes cl-marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes cl-frase{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){[style*="cl-marq"]{animation:none!important}}`}</style>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_45%_at_30%_38%,rgba(10,92,255,.45),transparent_70%),radial-gradient(50%_40%_at_85%_80%,rgba(124,58,237,.35),transparent_70%)]" />
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-8 sm:px-10">
+      <div className={`relative mx-auto flex min-h-dvh w-full flex-col px-6 py-8 sm:px-10 ${etapa === "inicio" ? "max-w-2xl lg:max-w-none lg:px-16 lg:py-10" : "max-w-2xl"}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo/wordmark-branco.png" alt="Catalogol" className="h-9 w-auto self-start" />
+        <img src="/logo/wordmark-branco.png" alt="Catalogol" className="h-9 w-auto self-start lg:h-11" />
 
         {etapa === "inicio" ? (
           <>
-            <div className="-mx-6 my-auto space-y-3 py-10 sm:-mx-10">
+            <div className="-mx-6 my-auto space-y-3 py-10 sm:-mx-10 lg:-mx-16 lg:space-y-5 lg:py-14">
               <Faixa itens={FAIXA_1} dir="l" seg={38} />
               <Faixa itens={FAIXA_2} dir="r" seg={44} />
               <Faixa itens={FAIXA_3} dir="l" seg={50} />
             </div>
-            <div className="pb-4">
-              <h1 key={frase} className="min-h-[7.5rem] text-[44px] font-extrabold leading-[1.05] tracking-tight sm:min-h-[8.5rem] sm:text-6xl" style={{ animation: "cl-frase .6s ease both" }} aria-live="polite">
+            <div className="pb-4 lg:mx-auto lg:w-full lg:max-w-3xl lg:text-center">
+              <h1 key={frase} className="min-h-[7.5rem] text-[44px] font-extrabold leading-[1.05] tracking-tight sm:min-h-[8.5rem] sm:text-6xl lg:min-h-[10rem] lg:text-7xl" style={{ animation: "cl-frase .6s ease both" }} aria-live="polite">
                 {FRASES[frase][0]} <span className="text-white/45">{FRASES[frase][1]}</span>
               </h1>
-              <button type="button" onClick={() => { setModo("criar"); setEtapa("form"); }} className="mt-8 w-full rounded-full bg-[#3b6cff] py-5 text-lg font-bold text-white shadow-lg shadow-[#3b6cff]/30 transition hover:bg-[#2f5de6]">Criar minha loja</button>
-              <button type="button" onClick={() => { setModo("entrar"); setEtapa("form"); }} className="mt-3 w-full rounded-full border border-white/20 bg-transparent py-5 text-lg font-bold text-white transition hover:bg-white/10">Já tenho conta</button>
+              <button type="button" onClick={() => { setModo("criar"); setEtapa("form"); }} className="mt-8 w-full rounded-full bg-[#3b6cff] py-5 text-lg font-bold lg:mt-10 lg:w-72 text-white shadow-lg shadow-[#3b6cff]/30 transition hover:bg-[#2f5de6]">Criar minha loja</button>
+              <button type="button" onClick={() => { setModo("entrar"); setEtapa("form"); }} className="mt-3 w-full rounded-full border border-white/20 bg-transparent py-5 text-lg font-bold lg:ml-4 lg:mt-10 lg:w-72 text-white transition hover:bg-white/10">Já tenho conta</button>
               <p className="mt-6 text-center text-xs text-white/40"><a href="/termos" className="hover:text-white/70">Termos</a> · <a href="/privacidade" className="hover:text-white/70">Privacidade</a> · <a href="/cookies" className="hover:text-white/70">Cookies</a></p>
             </div>
           </>
