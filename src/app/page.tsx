@@ -13,7 +13,8 @@ import { DemoFrame } from "./_landing/DemoFrame";
 import { Flutuantes } from "./_landing/Flutuantes";
 import { Spot } from "./_landing/Spot";
 import PixelCatalogol from "./_landing/PixelCatalogol";
-import { ASSINAR_ANUAL_HREF, ASSINAR_HREF, ASSINAR_MENSAL_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
+import { ZapDuvida } from "./_landing/ZapDuvida";
+import { WHATSAPP_HREF, ASSINAR_ANUAL_HREF, ASSINAR_HREF, ASSINAR_MENSAL_HREF, DEMO_HREF, PRECO_ANUAL, PRECO_MENSAL } from "./_landing/config";
 
 export const metadata = {
   title: "Catalogol — crie sua loja de camisas de time e venda online",
@@ -211,6 +212,7 @@ export default function Home() {
           <Palavras className="text-3xl font-bold md:text-5xl" texto="O que todo lojista" destaque="pergunta antes." />
         </Reveal>
         <Reveal><Faq /></Reveal>
+        <p className="mx-auto mt-10 max-w-md text-center text-sm text-zinc-600">Ficou com alguma dúvida? <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0A5CFF] underline">Chama a gente no WhatsApp</a> e eu te ajudo.</p>
       </section>
 
       {/* CTA FINAL */}
@@ -229,6 +231,7 @@ export default function Home() {
         <p className="mt-3 text-xs text-white/40">catalogol.com · sua loja de camisas, pronta.</p>
         <p className="mt-2 text-xs text-white/50"><a href="/termos" className="hover:text-white/80 hover:underline">Termos de Serviço</a> · <a href="/privacidade" className="hover:text-white/80 hover:underline">Política de Privacidade</a> · <a href="/cookies" className="hover:text-white/80 hover:underline">Cookies</a></p>
       </footer>
+      <ZapDuvida />
     </main>
   );
 }
