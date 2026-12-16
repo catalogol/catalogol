@@ -67,7 +67,7 @@ const htmlParaTexto = (s: string) => s.replace(/&amp;/g, "&").replace(/&#8211;|&
  * Usa uma chave só de leitura. As credenciais ficam só no servidor: <chave_env>_KEY e <chave_env>_SECRET.
  * Em fornecedores.feed_url vai o endereço do site (https://site.com.br).
  */
-async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]> {
+async function lerWooCommerce(site: string, prefixo: string, tabela: Record<string, number> = {}): Promise<ItemFeed[]> {
   const key = process.env[`${prefixo}_KEY`], secret = process.env[`${prefixo}_SECRET`];
   if (!key || !secret) throw new Error(`Falta configurar a chave do fornecedor no servidor (${prefixo}_KEY e ${prefixo}_SECRET).`);
   const raiz = site.replace(/\/+$/, "");
@@ -126,7 +126,7 @@ async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]
       }
       itens[i + k] = {
         id: p.id, nome: htmlParaTexto(p.name), imagem: p.images?.[0]?.src, tamanhos, ativo: p.status !== "private" && p.status !== "draft",
-        categoria: (p.categories ?? []).map((c) => htmlParaTexto(c.name)).join(" "), custo: custo > 0 ? custo : undefined,
+        categoria: (p.categories ?? []).map((c) => htmlParaTexto(c.name)).join(" "), custo: custo > 0 ? (tabela[String(Math.round(custo))] ?? custo) : undefined,
       };
     }));
   }
@@ -134,7 +134,7 @@ async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]
 }
 
 export async function lerFeed(f: Forn): Promise<ItemFeed[]> {
-  if (f.tipo === "woocommerce") return lerWooCommerce(f.feed_url, f.chave_env || "WOO_FORNECEDOR");
+  if (f.tipo === "woocommerce") return lerWooCommerce(f.feed_url, f.chave_env || "WOO_FORNECEDOR", ((f.custos as Record<string, unknown>)?.tabela ?? {}) as Record<string, number>);
   if (f.tipo === "guigol_api") return lerGuigolApi(f.feed_url, f.chave_env || "GUIGOL_API_KEY");
   const r = await fetch(f.feed_url, { headers: { accept: "application/json", "user-agent": "Catalogol/1.0 (+https://catalogol.com)" }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`O site do fornecedor bloqueou a leitura (${r.status}).`);
