@@ -146,6 +146,12 @@ export default async function Catalogo({ params, searchParams }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-[2200px] space-y-10 px-4 py-5 sm:py-8 lg:px-10 xl:px-14">
+      {(filtros ?? []).length === 0 && (
+        <div role="status" className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 px-5 py-6 text-center">
+          <p className="text-lg font-extrabold text-amber-900">Estoque em atualização</p>
+          <p className="mt-1 text-sm text-amber-800">Estamos atualizando o catálogo da loja. Volte em alguns instantes, os produtos já já estão de volta.</p>
+        </div>
+      )}
       {!filtrando && (
         <>
           <Carrossel banners={bannersTopo} padrao={loja.banner_modo} />
