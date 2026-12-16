@@ -32,8 +32,12 @@ type Cfg = { pix: boolean; pixAuto?: boolean; cartao: "syncpay" | "mp" | null; s
 function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; pixAuto: boolean; onPago: () => void }) {
   const db = supabaseBrowser();
   const [aba, setAba] = useState<"pix" | "cartao">("pix");
-  const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
-  const pix = pixBruto && pixBruto.plano === plano ? pixBruto : null; // trocou de plano: o QR Code antigo some
+  // Um Pix por plano: ao alternar entre mensal e anual o QR Code já gerado volta na hora, sem criar outra cobrança na Sync Pay.
+  const [pixes, setPixes] = useState<Record<string, { plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null }>>({});
+  const pix = pixes[plano] ?? null;
+  const setPix = useCallback((v: { plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null, pl?: string) => {
+    setPixes((m) => { const n = { ...m }; if (v) n[v.plano] = v; else if (pl) delete n[pl]; return n; });
+  }, []);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState(false);
@@ -91,16 +95,19 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
   useEffect(() => { emailRef.current = email; }, [email]);
 
   const gerar = useCallback(async () => {
-    setErro(""); setOcupado(true); setPix(null);
+    setErro(""); setOcupado(true);
     const r = await fetch("/api/assinatura/pix", { method: "POST", headers: await cabecalho(), body: JSON.stringify({ plano }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) setErro(d.erro ?? "Não consegui gerar o Pix."); else setPix({ ...d, plano });
     setOcupado(false);
-  }, [plano, cabecalho]);
+  }, [plano, cabecalho, setPix]);
   // O Pix já abre pronto, com QR Code e código para copiar (a maioria cola no app do banco).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (aba === "pix" && !modoAuto && !pix && !ocupado && !erro && !pago) gerar();
+    if (aba !== "pix" || modoAuto || pix || ocupado || erro || pago) return;
+    // Espera um instante: quem fica alternando entre os planos não gera uma cobrança a cada clique.
+    const t = setTimeout(gerar, 900);
+    return () => clearTimeout(t);
   }, [aba, modoAuto, pix, ocupado, erro, pago, gerar]);
 
 
@@ -129,7 +136,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { 
     const t = setInterval(async () => {
       const r = await fetch(`/api/assinatura/status?id=${pix.id}`, { headers: await cabecalho(), cache: "no-store" }).then((x) => x.json()).catch(() => null);
       if (r?.status === "approved") concluir();
-      if (r?.status === "cancelled" || r?.status === "expired") setPix(null);
+      if (r?.status === "cancelled" || r?.status === "expired") setPix(null, pix.plano);
     }, 4000);
     return () => clearInterval(t);
   }, [pix, pago, cabecalho, concluir]);
