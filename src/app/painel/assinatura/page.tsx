@@ -404,19 +404,19 @@ export default function Assinatura() {
             )}
           </div>
 
-          <div className={`${card} order-2 space-y-4`}>
-            <h2 className="text-base font-extrabold text-zinc-900">Escolha seu plano</h2>
-            <div className="space-y-2.5">
+          <div className={`${card} order-2 space-y-3`}>
+            <h2 className="text-sm font-extrabold text-zinc-900">Escolha seu plano</h2>
+            <div className="grid grid-cols-2 gap-2">
               {(["mensal", "anual"] as const).map((p) => {
                 const sel = plano === p;
                 return (
-                  <button key={p} type="button" onClick={() => setPlano(p)} aria-pressed={sel} className={`flex w-full items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition ${sel ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 hover:border-zinc-300"}`}>
-                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${sel ? "border-[#0A5CFF] bg-[#0A5CFF]" : "border-zinc-300"}`}>{sel && <span className="h-2 w-2 rounded-full bg-white" />}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2"><span className="text-[15px] font-extrabold capitalize text-zinc-900">Plano {p}</span>{p === "anual" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">Economize {economia}%</span>}</span>
-                      <span className="mt-0.5 block text-xs text-zinc-500">{p === "anual" ? `Equivale a ${brl(PRECO_ANUAL / 12)} por mês` : "Cobrado todo mês, cancele quando quiser"}</span>
+                  <button key={p} type="button" onClick={() => setPlano(p)} aria-pressed={sel} className={`relative rounded-xl border-2 px-3 py-2.5 text-left transition ${sel ? "border-[#0A5CFF] bg-blue-50/60" : "border-zinc-200 hover:border-zinc-300"}`}>
+                    <span className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-extrabold capitalize text-zinc-900">{p}</span>
+                      {p === "anual" && <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">-{economia}%</span>}
                     </span>
-                    <span className="text-right"><span className="block text-xl font-extrabold text-zinc-900">{brl(p === "anual" ? PRECO_ANUAL : PRECO_MENSAL)}</span><span className="block text-xs font-semibold text-zinc-500">por {p === "anual" ? "ano" : "mês"}</span></span>
+                    <span className="mt-0.5 block text-lg font-extrabold leading-tight text-zinc-900">{brl(p === "anual" ? PRECO_ANUAL : PRECO_MENSAL)}</span>
+                    <span className="block text-[11px] leading-tight text-zinc-500">{p === "anual" ? `por ano · ${brl(PRECO_ANUAL / 12)}/mês` : "por mês"}</span>
                   </button>
                 );
               })}
