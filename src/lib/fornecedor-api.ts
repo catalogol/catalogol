@@ -74,18 +74,24 @@ async function lerWooCommerce(site: string, prefixo: string): Promise<ItemFeed[]
   // Sites com link permanente "simples" não têm /wp-json: a API fica em /index.php/wp-json.
   let base = `${raiz}/wp-json/wc/v3`;
   const basic = `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`;
+  const ua = "Mozilla/5.0 (compatible; Catalogol/1.0; +https://catalogol.com)";
+  const pede = (url: string, h: Record<string, string>) => fetch(url, { headers: { accept: "application/json", "user-agent": ua, ...h }, cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(25_000) });
+  // Descobre uma vez, antes das chamadas em paralelo, qual caminho da API existe nesse site.
+  const candidatos = [`${raiz}/wp-json/wc/v3`, `${raiz}/index.php/wp-json/wc/v3`, `${raiz}/?rest_route=/wc/v3`];
+  let achou = false;
+  for (const c of candidatos) {
+    const t = c.includes("?rest_route=") ? `${c}/products&per_page=1` : `${c}/products?per_page=1`;
+    const r = await pede(t, { authorization: basic });
+    if (r.ok || r.status === 401 || r.status === 403) { base = c; achou = true; break; }
+  }
+  if (!achou) throw new Error(`A API do fornecedor respondeu 404 (nenhum caminho da API WooCommerce encontrado em ${raiz}).`);
   const get = async (caminho: string): Promise<{ dados: unknown; paginas: number }> => {
-    const sep = caminho.includes("?") ? "&" : "?";
-    const pede = (url: string, h: Record<string, string>) => fetch(url, { headers: { accept: "application/json", ...h }, cache: "no-store", signal: AbortSignal.timeout(25_000) });
-    let r = await pede(`${base}${caminho}`, { authorization: basic });
-    if (r.status === 404 && base.includes("/wp-json/") && !base.includes("/index.php/")) {
-      base = `${raiz}/index.php/wp-json/wc/v3`;
-      r = await pede(`${base}${caminho}`, { authorization: basic });
-    }
+    const url = (c: string) => (base.includes("?rest_route=") ? `${base}${c.replace("?", "&")}` : `${base}${c}`);
+    let r = await pede(url(caminho), { authorization: basic });
     // Alguns servidores descartam o cabeçalho Authorization: tenta com a chave na URL (HTTPS).
-    if (r.status === 401) r = await pede(`${base}${caminho}${sep}consumer_key=${encodeURIComponent(key)}&consumer_secret=${encodeURIComponent(secret)}`, {});
+    if (r.status === 401) r = await pede(`${url(caminho)}${url(caminho).includes("?") ? "&" : "?"}consumer_key=${encodeURIComponent(key)}&consumer_secret=${encodeURIComponent(secret)}`, {});
     if (r.status === 401 || r.status === 403) throw new Error("O fornecedor recusou a chave de acesso.");
-    if (!r.ok) throw new Error(`A API do fornecedor respondeu ${r.status}.`);
+    if (!r.ok) throw new Error(`A API do fornecedor respondeu ${r.status} em ${caminho.split("?")[0]}.`);
     return { dados: await r.json(), paginas: Number(r.headers.get("x-wp-totalpages") || 1) };
   };
   type Wc = { id: number; name: string; type: string; status?: string; price?: string; stock_status?: string; manage_stock?: boolean | string; stock_quantity?: number | null; categories?: { name: string }[]; images?: { src: string }[] };
