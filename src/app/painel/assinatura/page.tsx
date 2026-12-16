@@ -389,8 +389,8 @@ export default function Assinatura() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.05fr] lg:items-start">
-        <div className="space-y-5">
-          <div className={`${card} space-y-2`}>
+        <div className="contents lg:block lg:space-y-5">
+          <div className={`${card} order-1 space-y-2 ${pendente && !venc ? "hidden lg:block" : ""}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-zinc-800">Situação:</span>
               {!venc ? <Selo cor="cinza">Sem pagamento registrado</Selo> : emDia ? <Selo cor={dias! <= 5 ? "amarelo" : "verde"}>{dias === 0 ? "Vence hoje" : dias! <= 5 ? `Vence em ${dias} dia(s)` : "Em dia"}</Selo> : <Selo cor="vermelho">Vencida</Selo>}
@@ -404,7 +404,7 @@ export default function Assinatura() {
             )}
           </div>
 
-          <div className={`${card} space-y-4`}>
+          <div className={`${card} order-2 space-y-4`}>
             <h2 className="text-base font-extrabold text-zinc-900">Escolha seu plano</h2>
             <div className="space-y-2.5">
               {(["mensal", "anual"] as const).map((p) => {
@@ -421,7 +421,7 @@ export default function Assinatura() {
                 );
               })}
             </div>
-            <div className="border-t border-zinc-100 pt-4">
+            <div className="hidden border-t border-zinc-100 pt-4 lg:block">
               <p className="mb-2.5 text-sm font-bold text-zinc-800">O que está incluído</p>
               <ul className="space-y-2">
                 {inclui.map((t) => (
@@ -434,7 +434,7 @@ export default function Assinatura() {
           </div>
         </div>
 
-        <div className={`${card} space-y-5 lg:sticky lg:top-6`}>
+        <div className={`${card} order-3 space-y-5 lg:order-none lg:sticky lg:top-6`}>
           <div className="flex items-end justify-between gap-3 border-b border-zinc-100 pb-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Total</p>
@@ -449,6 +449,17 @@ export default function Assinatura() {
               <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
             </div>
           )}
+        </div>
+
+        <div className={`${card} order-4 lg:hidden`}>
+          <p className="mb-2.5 text-sm font-bold text-zinc-800">O que está incluído</p>
+          <ul className="space-y-2">
+            {inclui.map((t) => (
+              <li key={t} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                <svg className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m5 12 5 5 9-10" /></svg>{t}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
