@@ -125,7 +125,7 @@ async function lerWooCommerce(site: string, prefixo: string, tabela: Record<stri
         tamanhos["Único"] = qtd(p);
       }
       itens[i + k] = {
-        id: p.id, nome: htmlParaTexto(p.name), imagem: p.images?.[0]?.src, tamanhos, ativo: p.status !== "private" && p.status !== "draft",
+        id: p.id, nome: htmlParaTexto(p.name), imagem: p.images?.[0]?.src, tamanhos, ativo: p.status !== "private" && p.status !== "draft" && !(p.categories ?? []).some((c) => /caixa misteriosa/i.test(htmlParaTexto(c.name))),
         categoria: (p.categories ?? []).map((c) => htmlParaTexto(c.name)).join(" "), custo: custo > 0 ? (tabela[String(Math.round(custo))] ?? custo) : undefined,
       };
     }));
