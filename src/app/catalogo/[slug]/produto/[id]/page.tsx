@@ -49,9 +49,9 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   const descricao = p.descricao?.trim() || `${p.nome}. ${loja.vitrine.mostrarWhats ? "Envio para todo o Brasil — o pedido é finalizado pelo WhatsApp, onde combinamos pagamento e frete." : "Envio para todo o Brasil, com pagamento seguro por Pix ou cartão."}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
+    <div className="mx-auto w-full max-w-[2200px] px-4 py-5 sm:py-8 lg:px-10 xl:px-14">
       <EventoProduto item={{ id: p.id, nome: p.nome, preco: p.preco, categoria: p.categoria }} />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 xl:gap-16">
         <div className="min-w-0 md:sticky md:top-20 md:self-start">
           <Galeria fotos={fotos} alt={p.nome} cor={cor} />
         </div>
