@@ -133,7 +133,10 @@ export default function Parceiro() {
                         </span>
                       )}
                     </span>
-                    {l.status === "ativa" ? <Selo cor="verde">Ativa</Selo> : l.status === "aguardando" ? <Selo cor="amarelo">Aguardando pagamento</Selo> : <Selo cor="cinza">Inativa</Selo>}
+                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {l.status === "ativa" ? <Selo cor="verde">Ativa</Selo> : l.status === "aguardando" ? <Selo cor="amarelo">Aguardando pagamento</Selo> : <Selo cor="cinza">Inativa</Selo>}
+                      {l.slug && <a href={`https://${l.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className={btn}>Ver loja</a>}
+                    </span>
                   </li>
                 ))}
               </ul>
