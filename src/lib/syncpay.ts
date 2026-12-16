@@ -26,14 +26,17 @@ async function token(): Promise<string> {
 }
 
 /** Gera o Pix da mensalidade e já registra a cobrança (pendente) para o webhook saber de qual loja é. */
-export async function criaPixSyncPay(o: { lojaId: string; nome: string; plano: PlanoAss; origem: string }) {
+export async function criaPixSyncPay(o: { lojaId: string; nome: string; email?: string; plano: PlanoAss; origem: string }) {
   const valor = valorDoPlano(o.plano);
-  const r = await fetch(`${BASE}/v1/cash-in`, {
+  const chama = async (comCliente: boolean) => fetch(`${BASE}/v1/cash-in`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${await token()}` },
-    body: JSON.stringify({ amount: valor, description: `Catalogol ${o.plano} - ${o.nome}`.slice(0, 200), webhook_url: `${o.origem}/api/assinatura/syncpay` }),
+    // O cliente (nome e e-mail do lojista) vai junto: sem isso o painel da Sync Pay mostra a cobrança pendente no nome do dono da conta.
+    body: JSON.stringify({ amount: valor, description: `Catalogol ${o.plano} - ${o.nome}`.slice(0, 200), webhook_url: `${o.origem}/api/assinatura/syncpay`, ...(comCliente ? { client: { name: o.nome.slice(0, 120), ...(o.email ? { email: o.email } : {}) } } : {}) }),
     cache: "no-store",
   });
+  let r = await chama(true);
+  if (!r.ok && r.status >= 400 && r.status < 500) r = await chama(false); // se a Sync Pay recusar os dados do cliente, gera o Pix sem eles
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.identifier || !d.pix_code) throw new Error(d.message ?? "A Sync Pay não gerou o Pix.");
   const { error } = await clienteAdmin().from("assinatura_pagamentos").insert({ loja_id: o.lojaId, plano: o.plano, valor, mp_id: String(d.identifier), status: "pending", meio: "pix", provedor: "syncpay" });

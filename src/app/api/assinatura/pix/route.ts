@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!/^\S+@\S+\.\S+$/.test(loja.email)) return Response.json({ erro: "Sua conta precisa de um e-mail válido." }, { status: 400 });
   if (temSyncPay()) {
     try {
-      const p = await criaPixSyncPay({ lojaId: loja.id, nome: loja.nome, plano: c.plano, origem: new URL(request.url).origin });
+      const p = await criaPixSyncPay({ lojaId: loja.id, nome: loja.nome, email: loja.email, plano: c.plano, origem: new URL(request.url).origin });
       return Response.json({ ...p, expira_em: null, status: "pending" });
     } catch (e) {
       return Response.json({ erro: e instanceof Error ? e.message : "Falha ao gerar o Pix." }, { status: 502 });

@@ -29,9 +29,9 @@ const carregaSdk = () => new Promise<void>((ok, falha) => {
 
 /** Pix com QR Code (a tela confere sozinha até cair o pagamento) ou cartão, direto pelo Mercado Pago. */
 type Cfg = { pix: boolean; pixAuto?: boolean; cartao: "syncpay" | "mp" | null; spChave: string | null };
-function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, somenteCartao, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; pixAuto: boolean; somenteCartao?: boolean; onPago: () => void }) {
+function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, onPago }: { plano: "mensal" | "anual"; valor: number; email: string; cartao: "syncpay" | "mp" | null; spChave: string | null; pixAuto: boolean; onPago: () => void }) {
   const db = supabaseBrowser();
-  const [aba, setAba] = useState<"pix" | "cartao">(somenteCartao ? "cartao" : "pix");
+  const [aba, setAba] = useState<"pix" | "cartao">("pix");
   const [pixBruto, setPix] = useState<{ plano: string; id: string; qr: string; qr_base64: string | null; expira_em: string | null } | null>(null);
   const pix = pixBruto && pixBruto.plano === plano ? pixBruto : null; // trocou de plano: o QR Code antigo some
   const [ocupado, setOcupado] = useState(false);
@@ -220,7 +220,7 @@ function PagarAuto({ plano, valor, email, cartao, spChave, pixAuto, somenteCarta
 
   return (
     <div className="space-y-4">
-      {cartao && !somenteCartao && (
+      {cartao && (
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-bold">
           {([["pix", "Pix"], ["cartao", "Cartão de crédito"]] as const).map(([k, t]) => (
             <button key={k} type="button" onClick={() => { setAba(k); setErro(""); }} className={`rounded-lg px-3 py-2.5 transition ${aba === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>{t}</button>
@@ -343,7 +343,6 @@ export default function Assinatura() {
   useEffect(() => { supabaseBrowser().auth.getUser().then(({ data }: { data: { user: { email?: string } | null } }) => setEmail(data.user?.email ?? "")); }, []);
   const [, setMsg] = useMsg();
   const [cfg, setCfg] = useState<Cfg | null>(null);
-  const [abaPag, setAbaPag] = useState<"pix" | "cartao">("pix");
   useEffect(() => { fetch("/api/assinatura/config", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => setCfg({ pix: false, cartao: null, spChave: null })); }, []);
   const [auto, setAuto] = useState<{ ativa: boolean; plano?: string; tipo?: string } | null>(null);
   const [cancelando, setCancelando] = useState(false);
@@ -385,7 +384,7 @@ export default function Assinatura() {
       {pendente && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-bold">{novo ? "Conta criada! Agora é só pagar para liberar o acesso." : loja.pago_ate ? "Sua loja está desativada. Pague para reativar." : "Sua loja ainda não foi liberada."}</p>
-          <p className="mt-1">{cfg?.cartao ? "Pague com cartão (liberação automática) ou por Pix (envie o comprovante e a equipe libera)." : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
+          <p className="mt-1">{cfg?.pix ? "Pague abaixo com cartão ou Pix. A liberação é automática." : "Faça o Pix abaixo e envie o comprovante na própria página. Assim que confirmarmos, o painel e a sua loja são liberados."}</p>
         </div>
       )}
 
@@ -443,24 +442,11 @@ export default function Assinatura() {
             </div>
             <p className="max-w-[10rem] text-right text-xs text-zinc-500">Plano {plano}. Cancele quando quiser, direto no painel.</p>
           </div>
-          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : (
-            <div className="space-y-5">
-              {cfg.cartao && (
-                <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-sm font-bold">
-                  {([["pix", "Pix"], ["cartao", "Cartão de crédito"]] as const).map(([k, t]) => (
-                    <button key={k} type="button" onClick={() => setAbaPag(k)} className={`rounded-lg px-3 py-2.5 transition ${abaPag === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>{t}</button>
-                  ))}
-                </div>
-              )}
-              {cfg.cartao && abaPag === "cartao" ? (
-                <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={false} somenteCartao onPago={() => window.location.assign("/painel")} />
-              ) : (
-                <div className="space-y-6">
-                  <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
-                  <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
-                  <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
-                </div>
-              )}
+          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={false} onPago={() => window.location.assign("/painel")} /> : (
+            <div className="space-y-6">
+              <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
+              <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
+              <p className="rounded-xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500"><b className="text-zinc-700">Passo 3:</b> a equipe confere o pagamento, atualiza o seu vencimento e libera a loja. Você recebe tudo aqui no painel.</p>
             </div>
           )}
         </div>
