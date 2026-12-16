@@ -51,7 +51,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
   return (
     <div className="mx-auto w-full max-w-[2200px] px-4 py-5 sm:py-8 lg:px-10 xl:px-14">
       <EventoProduto item={{ id: p.id, nome: p.nome, preco: p.preco, categoria: p.categoria }} />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 xl:gap-16">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,500px)_minmax(0,620px)] lg:justify-center xl:gap-14">
         <div className="min-w-0 md:sticky md:top-20 md:self-start">
           <Galeria fotos={fotos} alt={p.nome} cor={cor} />
         </div>
