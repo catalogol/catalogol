@@ -285,13 +285,13 @@ function AdminInterno() {
   const casca = (children: React.ReactNode) => (
     <div className="painel">
       <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-[18px] w-auto" />
           <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
-          <nav className="ml-auto flex gap-2 text-sm font-semibold">
+          <nav className="sem-barra -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 text-sm font-semibold [&_a]:shrink-0 [&_a]:whitespace-nowrap sm:mx-0 sm:ml-auto sm:w-auto sm:flex-wrap sm:justify-end sm:overflow-visible sm:px-0">
             <Link href="/admin/parceiros" className={btn}>Parceiros</Link>
             <Link href="/admin/numeros" className={btn}>Números</Link>
             <Link href="/admin/pix-automatico" className={btn}>Pix Automático</Link>
