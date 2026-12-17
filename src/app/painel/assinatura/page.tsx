@@ -373,6 +373,9 @@ export default function Assinatura() {
   const emDia = !!venc && venc >= h;
   const dias = venc ? Math.round((new Date(`${venc}T12:00:00Z`).getTime() - new Date(`${h}T12:00:00Z`).getTime()) / 86400000) : null;
   const valor = plano === "anual" ? PRECO_ANUAL : PRECO_MENSAL;
+  // Plano em dia: não gera Pix nem mostra o pagamento até o lojista pedir para renovar (evita cobrança pendente à toa a cada visita).
+  const [querRenovar, setQuerRenovar] = useState(false);
+  const mostraPagamento = pendente || !emDia || querRenovar;
   const checkoutEnviado = useRef(false);
   useEffect(() => {
     if (!pendente || checkoutEnviado.current) return;
@@ -449,7 +452,13 @@ export default function Assinatura() {
             </div>
             <p className="max-w-[10rem] text-right text-xs text-zinc-500">Plano {plano}. Cancele quando quiser, direto no painel.</p>
           </div>
-          {cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={false} onPago={() => window.location.assign("/painel")} /> : (
+          {!mostraPagamento ? (
+            <div className="rounded-2xl bg-emerald-50 p-4 text-center text-sm text-emerald-900">
+              <p className="font-extrabold">Seu plano está em dia{venc ? ` até ${fmt(venc)}` : ""}.</p>
+              <p className="mt-1">Não precisa pagar nada agora. Se quiser adiantar e renovar por mais tempo, é só clicar abaixo.</p>
+              <button type="button" onClick={() => setQuerRenovar(true)} className="p-btn-primario mt-3 w-full rounded-xl px-5 py-3 text-sm font-bold">Renovar mais dias</button>
+            </div>
+          ) : cfg === null ? <p className="text-sm text-zinc-500">Carregando…</p> : cfg.pix ? <PagarAuto plano={plano} valor={valor} email={email} cartao={cfg.cartao} spChave={cfg.spChave} pixAuto={false} onPago={() => window.location.assign("/painel")} /> : (
             <div className="space-y-6">
               <Passo n={1} titulo="Faça o Pix"><PixEstatico valor={valor} lojaId={loja.id} onCopia={copia} /></Passo>
               <Passo n={2} titulo="Envie o comprovante"><Comprovante lojaId={loja.id} plano={plano} valor={valor} /></Passo>
