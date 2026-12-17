@@ -51,9 +51,10 @@ export default async function LojaLayout({ children, params }: { children: React
     ligasDe.set(l, [...(ligasDe.get(l) ?? []), n]);
   }
   // "Clubes": uma entrada por liga (sem Seleções); "Seleções": uma por seleção que a loja tem.
-  const clubes = ordenaLigas([...ligasDe.keys()].filter((l) => l !== "Seleções")).map((l) => ({ nome: l, href: lnk("liga", l) }));
-  const selecoes = (ligasDe.get("Seleções") ?? []).map((n) => ({ nome: resolveTime(n, extras).nome, href: lnk("time", n) })).sort((a, b) => a.nome.localeCompare(b.nome));
-  const categorias = [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([nome]) => ({ nome, href: lnk("categoria", nome) }));
+  const mn = loja.vitrine.menu;
+  const clubes = !mn.clubes ? [] : ordenaLigas([...ligasDe.keys()].filter((l) => l !== "Seleções")).map((l) => ({ nome: l, href: lnk("liga", l) }));
+  const selecoes = !mn.selecoes ? [] : (ligasDe.get("Seleções") ?? []).map((n) => ({ nome: resolveTime(n, extras).nome, href: lnk("time", n) })).sort((a, b) => a.nome.localeCompare(b.nome));
+  const categorias = (mn.categorias ?? [...cont.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([nome]) => nome)).filter((c) => cont.has(c)).map((nome) => ({ nome, href: lnk("categoria", nome) }));
   const ligasRodape = ordenaLigas([...ligasDe.keys()]).filter((l) => LIGAS_PRINCIPAIS.includes(l) && l !== "Seleções").map((l) => ({ nome: l, href: lnk("liga", l) }));
   // Pixels do lojista (se a coluna ainda não existir, a consulta falha e a loja segue sem pixel).
   const { data: px } = await supabasePublico().from("lojas").select("pixels").eq("id", loja.id).maybeSingle();

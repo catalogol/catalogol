@@ -282,6 +282,50 @@ export default function Aparencia() {
         </div>
       </Secao>
 
+      <Secao titulo="Menu do topo" aba="identidade" ordem={5}>
+        <p className="text-sm text-zinc-500">Escolha o que aparece no menu do cabeçalho da loja (no celular, dentro do botão de três riscos).</p>
+        <div className="flex flex-wrap gap-4">
+          <Interruptor ligado={e.vitrine.menu.clubes} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, clubes: v } } })} rotulo={e.vitrine.menu.clubes ? "Clubes: aparece" : "Clubes: escondido"} />
+          <Interruptor ligado={e.vitrine.menu.selecoes} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, selecoes: v } } })} rotulo={e.vitrine.menu.selecoes ? "Seleções: aparece" : "Seleções: escondido"} />
+        </div>
+        <p className="mt-3 text-sm font-bold">Categorias no menu</p>
+        {e.vitrine.menu.categorias === null ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-zinc-600">Automático: as 6 categorias com mais produtos.</span>
+            <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, categorias: [...listaCats()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c) } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold shadow-sm hover:bg-zinc-50">Escolher minhas categorias</button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <ul className="space-y-2">
+              {e.vitrine.menu.categorias.map((c, i, arr) => {
+                const troca = (j: number) => { const n = [...arr]; [n[i], n[j]] = [n[j], n[i]]; setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, categorias: n } } }); };
+                return (
+                  <li key={c} className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm">
+                    <span className="flex-1 font-semibold">{c}</span>
+                    <button type="button" disabled={i === 0} onClick={() => troca(i - 1)} aria-label="Subir" className="h-8 w-8 rounded-lg border border-zinc-300 disabled:opacity-30">↑</button>
+                    <button type="button" disabled={i === arr.length - 1} onClick={() => troca(i + 1)} aria-label="Descer" className="h-8 w-8 rounded-lg border border-zinc-300 disabled:opacity-30">↓</button>
+                    <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, categorias: arr.filter((x) => x !== c) } } })} aria-label="Tirar do menu" className="h-8 w-8 rounded-lg border border-red-200 text-red-600">✕</button>
+                  </li>
+                );
+              })}
+              {e.vitrine.menu.categorias.length === 0 && <li className="text-sm text-zinc-500">Nenhuma categoria no menu.</li>}
+            </ul>
+            {listaCats().filter(([c]) => !e.vitrine.menu.categorias?.includes(c)).length > 0 && (
+              <div>
+                <p className="mb-1 text-xs text-zinc-500">Toque pra adicionar:</p>
+                <div className="flex flex-wrap gap-2">
+                  {listaCats().filter(([c]) => !e.vitrine.menu.categorias?.includes(c)).map(([c]) => (
+                    <button key={c} type="button" disabled={(e.vitrine.menu.categorias?.length ?? 0) >= 12} onClick={() => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, categorias: [...(e.vitrine.menu.categorias ?? []), c] } } })} className="rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs font-semibold hover:bg-zinc-50 disabled:opacity-40">+ {c}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, menu: { ...e.vitrine.menu, categorias: null } } })} className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold shadow-sm hover:bg-zinc-50">Voltar ao automático</button>
+          </div>
+        )}
+        <p className="text-xs text-zinc-400">Lembre de clicar em Salvar no fim da página.</p>
+      </Secao>
+
       <Secao titulo="Tipo de loja" aba="identidade" ordem={2}>
         <p className="mb-3 text-sm text-zinc-500">Camisas de time mostram "Escolha por time" e ligas. Os outros tipos (roupas, tênis, acessórios...) escondem isso e usam textos de produto.</p>
         <div className="grid grid-cols-2 gap-3">
