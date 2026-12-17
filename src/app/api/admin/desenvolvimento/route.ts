@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { clienteDoLojista, idDoUsuario } from "@/lib/supabase-token";
 import { slugify, soDigitos } from "@/lib/format";
-import { lerFeed, sincronizaFornecedor } from "@/lib/fornecedor-api";
+import { lerFeedCache, sincronizaFornecedor } from "@/lib/fornecedor-api";
 
 export const maxDuration = 30;
 
@@ -25,7 +25,7 @@ async function ligaFornecedor(db: ReturnType<typeof clienteAdmin>, lojaId: strin
   if (error) return { ok: false, erro: "Não consegui ligar o fornecedor à loja." };
   const { data: loja } = await db.from("lojas").select("id,fornecedor_id,forn_intervalo,forn_margem,forn_preco_modo,ativa,em_desenvolvimento").eq("id", lojaId).single();
   try {
-    const resumo = await sincronizaFornecedor(db, loja!, await lerFeed(f), f);
+    const resumo = await sincronizaFornecedor(db, loja!, await lerFeedCache(db, f.id as string, f), f);
     return { ok: true, resumo };
   } catch (e) {
     return { ok: false, erro: "Fornecedor ligado, mas a primeira importação falhou: " + (e instanceof Error ? e.message : "erro") };

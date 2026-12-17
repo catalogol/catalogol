@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
-import { lerFeed, sincronizaFornecedor } from "@/lib/fornecedor-api";
+import { lerFeedCache, sincronizaFornecedor } from "@/lib/fornecedor-api";
 import { cpfHash, cpfValido } from "@/lib/cpf";
 import { guardaCpf } from "@/lib/cpf-cofre";
 import { slugify, soDigitos } from "@/lib/format";
@@ -75,7 +75,7 @@ async function puxaCatalogo(db: SupabaseClient, lojaId: string, fornId: string) 
     if (!f || !f.ativo || f.tipo === "parceiro") return;
     const { data: l } = await db.from("lojas").select("id,fornecedor_id,forn_intervalo,forn_margem,forn_preco_modo").eq("id", lojaId).single();
     if (!l) return;
-    await sincronizaFornecedor(db, l, await lerFeed(f), f);
+    await sincronizaFornecedor(db, l, await lerFeedCache(db, fornId, f), f);
   } catch (e) {
     await db.from("lojas").update({ forn_resumo: `Primeira carga falhou: ${e instanceof Error ? e.message : "erro"}` }).eq("id", lojaId);
   }

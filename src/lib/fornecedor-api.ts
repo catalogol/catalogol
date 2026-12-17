@@ -47,8 +47,12 @@ async function lerGuigolApi(base: string, chaveEnv: string): Promise<ItemFeed[]>
   const p1 = (await get("/produtos?pagina=1&por_pagina=100")) as PagProd;
   const prods: Record<string, unknown>[] = [...(p1.produtos ?? [])];
   const total = Math.min(p1.total_paginas || 1, 30);
-  const resto = await Promise.all(Array.from({ length: Math.max(0, total - 1) }, (_, i) => get(`/produtos?pagina=${i + 2}&por_pagina=100`) as Promise<PagProd>));
-  for (const j of resto) prods.push(...(j.produtos ?? []));
+  // No máximo 3 páginas ao mesmo tempo: pedir tudo de uma vez já derrubou a API da Guigol.
+  const paginas = Array.from({ length: Math.max(0, total - 1) }, (_, i) => i + 2);
+  for (let i = 0; i < paginas.length; i += 3) {
+    const lote = await Promise.all(paginas.slice(i, i + 3).map((n) => get(`/produtos?pagina=${n}&por_pagina=100`) as Promise<PagProd>));
+    for (const j of lote) prods.push(...(j.produtos ?? []));
+  }
   const info = new Map(prods.map((p) => [String(p.id), p]));
   if (!est.produtos?.length) throw new Error("A API do fornecedor devolveu o estoque vazio.");
   return est.produtos.filter((e) => !/caixa\s+misteriosa/i.test(e.nome)).map((e) => {
@@ -144,6 +148,34 @@ export async function lerFeed(f: Forn): Promise<ItemFeed[]> {
   return j.produtos;
 }
 
+const MIN = 60_000;
+/**
+ * Lê o catálogo do fornecedor passando por uma cópia guardada no banco (fornecedor_feed_cache), compartilhada por todas as lojas.
+ * - Cópia recente (maxIdadeMin): usa direto, sem chamar o fornecedor.
+ * - Fornecedor fora do ar: usa a última cópia (até 48h) e só tenta de novo depois de 5 minutos, para não martelar a API.
+ */
+export async function lerFeedCache(admin: SupabaseClient, fornId: string, f: Forn, maxIdadeMin = 10): Promise<ItemFeed[]> {
+  const { data: c } = await admin.from("fornecedor_feed_cache").select("feed,atualizado_em,erro,erro_em").eq("fornecedor_id", fornId).maybeSingle();
+  const feed = Array.isArray(c?.feed) && c!.feed.length ? (c!.feed as ItemFeed[]) : null;
+  const idade = c?.atualizado_em ? (Date.now() - new Date(c.atualizado_em as string).getTime()) / MIN : Infinity;
+  if (feed && idade <= maxIdadeMin) return feed;
+  const falhouHa = c?.erro_em ? (Date.now() - new Date(c.erro_em as string).getTime()) / MIN : Infinity;
+  if (falhouHa < 5) { // acabou de falhar: não insiste
+    if (feed && idade <= 48 * 60) return feed;
+    throw new Error((c?.erro as string) || "O fornecedor está fora do ar. Tente de novo em alguns minutos.");
+  }
+  try {
+    const novo = await lerFeed(f);
+    await admin.from("fornecedor_feed_cache").upsert({ fornecedor_id: fornId, feed: novo, atualizado_em: new Date().toISOString(), erro: null, erro_em: null });
+    return novo;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Falha ao ler o catálogo.";
+    await admin.from("fornecedor_feed_cache").upsert({ fornecedor_id: fornId, feed: c?.feed ?? [], atualizado_em: c?.atualizado_em ?? new Date(0).toISOString(), erro: msg, erro_em: new Date().toISOString() });
+    if (feed && idade <= 48 * 60) return feed;
+    throw e;
+  }
+}
+
 type LojaForn = { id: string; fornecedor_id: string; forn_intervalo: number; forn_margem: number; forn_preco_modo?: string | null };
 
 /** Sincroniza uma loja com o feed já lido: cria/atualiza produtos, estoque por tamanho e preço (sem mexer em preço manual). */
@@ -215,7 +247,7 @@ export async function sincronizaVencidas(admin: SupabaseClient, orcamentoMs: num
       const { data: f } = await admin.from("fornecedores").select("feed_url,custos,ativo,tipo,chave_env").eq("id", fid).maybeSingle();
       if (f?.tipo === "parceiro") cache.set(fid, "parceiro");
       else if (!f || !f.ativo) cache.set(fid, "Fornecedor inativo.");
-      else try { cache.set(fid, { forn: f, feed: await lerFeed(f) }); } catch (e) { cache.set(fid, e instanceof Error ? e.message : "Falha no feed."); }
+      else try { cache.set(fid, { forn: f, feed: await lerFeedCache(admin, fid, f, 90) }); } catch (e) { cache.set(fid, e instanceof Error ? e.message : "Falha no feed."); }
     }
     const c = cache.get(fid)!;
     if (c === "parceiro") { await admin.from("lojas").update({ forn_proximo: new Date(Date.now() + 7 * 864e5).toISOString() }).eq("id", l.id); continue; }
