@@ -156,7 +156,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
         <>
           <Carrossel banners={bannersTopo} padrao={loja.banner_modo} />
           {lancamentos.length > 0 && (
-            <Vitrine titulo="Lançamentos" subtitulo={`As ${tn.itens} que acabaram de chegar na loja.`}>
+            <Vitrine grade={vt.layoutVitrines === "grade"} titulo="Lançamentos" subtitulo={`As ${tn.itens} que acabaram de chegar na loja.`}>
               {lancamentos.map((p) => (
                 <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
               ))}
@@ -170,8 +170,8 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {!futebol && <PorPeca itens={vt.pecas.map((c) => ({ nome: c.nome, href: href({ categoria: c.categoria }), img: c.img }))} cor={cor} />}
           {fileiras.map((f, i) => (
             <div key={f.categoria} className="space-y-10">
-              <Vitrine titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
-                {f.itens.map((p) => (
+              <Vitrine grade={vt.layoutVitrines === "grade"} titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
+                {(vt.layoutVitrines === "grade" ? f.itens.slice(0, 8) : f.itens).map((p) => (
                   <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
                 ))}
               </Vitrine>

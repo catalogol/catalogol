@@ -13,6 +13,7 @@ export default function Vitrine({
   id,
   verTodos,
   auto = true,
+  grade = false,
   children,
 }: {
   titulo: string;
@@ -20,6 +21,8 @@ export default function Vitrine({
   id?: string;
   verTodos?: string;
   auto?: boolean;
+  /** true = produtos em grade (linhas, um embaixo do outro) em vez de carrossel. */
+  grade?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -42,7 +45,7 @@ export default function Vitrine({
     return () => ro.disconnect();
   }, []);
 
-  useRolagemAuto(ref, auto && !cabe);
+  useRolagemAuto(ref, auto && !cabe && !grade);
 
   return (
     <section id={id} className="scroll-mt-24">
@@ -50,12 +53,15 @@ export default function Vitrine({
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{titulo}</h2>
         <span className="h-px flex-1 bg-zinc-200" />
         {verTodos && <Link href={verTodos} className="text-sm font-semibold underline">Ver todas</Link>}
-        <div className="hidden gap-2 sm:flex">
+        <div className={`${grade ? "hidden" : "hidden sm:flex"} gap-2`}>
           <button aria-label="Anterior" onClick={() => rola(-1)} className="h-9 w-9 rounded-full border border-zinc-300 text-lg hover:bg-zinc-100">‹</button>
           <button aria-label="Próximo" onClick={() => rola(1)} className="h-9 w-9 rounded-full border border-zinc-300 text-lg hover:bg-zinc-100">›</button>
         </div>
       </div>
       {subtitulo && <p className="mt-1 text-sm text-zinc-500">{subtitulo}</p>}
+      {grade ? (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 [&>*]:!w-auto">{children}</div>
+      ) : (
       <div ref={ref} className="sem-barra -mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:gap-4">
         {children}
         {auto && !cabe && (
@@ -64,6 +70,7 @@ export default function Vitrine({
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }

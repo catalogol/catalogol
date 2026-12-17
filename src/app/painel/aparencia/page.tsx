@@ -270,6 +270,18 @@ export default function Aparencia() {
         <p className="mt-2 px-1 text-xs text-zinc-500">{ABAS.find((a) => a.id === aba)?.dica}</p>
       </div>
 
+      <Secao titulo="Layout dos produtos na home" aba="inicial" ordem={0}>
+        <p className="mb-3 text-sm text-zinc-500">Como as seções de produtos (Lançamentos e cada categoria) aparecem na página inicial.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {([["carrossel", "Carrossel", "Uma fileira que passa sozinha, de lado."], ["grade", "Em linhas", "Produtos um embaixo do outro, separados por categoria."]] as const).map(([k, nome, dica]) => (
+            <button key={k} type="button" onClick={() => setE({ ...e, vitrine: { ...e.vitrine, layoutVitrines: k } })} className={`rounded-2xl border-2 p-3 text-left text-sm transition ${e.vitrine.layoutVitrines === k ? "border-[#0a5cff] shadow-md" : "border-zinc-200 hover:border-zinc-300"}`}>
+              <span className="font-semibold">{nome}</span>
+              <span className="mt-0.5 block text-xs text-zinc-500">{dica}</span>
+            </button>
+          ))}
+        </div>
+      </Secao>
+
       <Secao titulo="Tipo de loja" aba="identidade" ordem={2}>
         <p className="mb-3 text-sm text-zinc-500">Camisas de time mostram "Escolha por time" e ligas. Os outros tipos (roupas, tênis, acessórios...) escondem isso e usam textos de produto.</p>
         <div className="grid grid-cols-2 gap-3">
