@@ -12,6 +12,7 @@ import Depoimentos from "./_c/Depoimentos";
 import ComoRecebe from "./_c/ComoRecebe";
 import Faq from "./_c/Faq";
 import type { Banner } from "@/lib/loja";
+import { expandeTamanhos } from "@/lib/tamanhos";
 import { BannerFaixa } from "./_c/BannerImg";
 import { faqPadrao, termosNicho, IMG_CATEGORIAS, IMG_LIGAS, LOJA_DEMO, DEPOIMENTOS_PADRAO } from "@/lib/padroes";
 
@@ -23,15 +24,17 @@ type Props = {
   searchParams: Promise<{ categoria?: string; liga?: string; time?: string; q?: string; pagina?: string; todas?: string }>;
 };
 
-type Linha = { id: string; nome: string; preco: number | null; categoria: string | null; produto_fotos: { url: string; ordem: number }[] | null };
+type Linha = { id: string; nome: string; preco: number | null; categoria: string | null; tamanhos?: string | null; rastrear_estoque?: boolean | null; estoque?: unknown; produto_fotos: { url: string; ordem: number }[] | null };
 const paraCard = (p: Linha): ProdutoCard => ({
   id: p.id,
   nome: p.nome,
   preco: p.preco,
   categoria: p.categoria,
+  tamanhos: expandeTamanhos(p.tamanhos ?? null),
+  estoque: p.rastrear_estoque ? ((p.estoque ?? {}) as Record<string, number>) : null,
   foto: [...(p.produto_fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null,
 });
-const CAMPOS = "id,nome,preco,categoria,produto_fotos(url,ordem)";
+const CAMPOS = "id,nome,preco,categoria,tamanhos,rastrear_estoque,estoque,produto_fotos(url,ordem)";
 
 export default async function Catalogo({ params, searchParams }: Props) {
   const { slug } = await params;
@@ -158,7 +161,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
           {lancamentos.length > 0 && (
             <Vitrine grade={vt.layoutVitrines === "grade"} titulo="Lançamentos" subtitulo={`As ${tn.itens} que acabaram de chegar na loja.`}>
               {lancamentos.map((p) => (
-                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
+                <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} compra largura="w-[46%] shrink-0 sm:w-[23%]" />
               ))}
             </Vitrine>
           )}
@@ -172,7 +175,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
             <div key={f.categoria} className="space-y-10">
               <Vitrine grade={vt.layoutVitrines === "grade"} titulo={f.categoria} verTodos={href({ categoria: f.categoria })}>
                 {(vt.layoutVitrines === "grade" ? f.itens.slice(0, 8) : f.itens).map((p) => (
-                  <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} largura="w-[46%] shrink-0 sm:w-[23%]" />
+                  <CartaoProduto key={p.id} slug={slug} p={p} cor={cor} compra largura="w-[46%] shrink-0 sm:w-[23%]" />
                 ))}
               </Vitrine>
               {bannerApos(i + 2)}
@@ -221,7 +224,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
         </div>
         <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
           {cards.map((p) => (
-            <li key={p.id}><CartaoProduto slug={slug} p={p} cor={cor} /></li>
+            <li key={p.id}><CartaoProduto slug={slug} p={p} cor={cor} compra /></li>
           ))}
         </ul>
         {cards.length === 0 && <p className="py-16 text-center text-zinc-500">Nenhum produto encontrado.</p>}

@@ -1,7 +1,8 @@
 import Link from "@/app/catalogo/[slug]/_c/LinkLeve";
 import { brl } from "@/lib/format";
+import CompraRapida from "./CompraRapida";
 
-export type ProdutoCard = { id: string; nome: string; preco: number | null; categoria: string | null; foto: string | null };
+export type ProdutoCard = { id: string; nome: string; preco: number | null; categoria: string | null; foto: string | null; tamanhos?: string[]; estoque?: Record<string, number> | null };
 
 export function Estrelas({ tamanho = 13 }: { tamanho?: number }) {
   return (
@@ -13,9 +14,9 @@ export function Estrelas({ tamanho = 13 }: { tamanho?: number }) {
   );
 }
 
-export default function CartaoProduto({ slug, p, cor, largura }: { slug: string; p: ProdutoCard; cor: string; largura?: string }) {
-  return (
-    <Link href={`/catalogo/${slug}/produto/${p.id}`} className={`group block ${largura ?? ""}`}>
+export default function CartaoProduto({ slug, p, cor, largura, compra = false }: { slug: string; p: ProdutoCard; cor: string; largura?: string; compra?: boolean }) {
+  const link = (
+    <Link href={`/catalogo/${slug}/produto/${p.id}`} className={`group block ${compra ? "" : largura ?? ""}`}>
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-zinc-100">
         {p.foto ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -31,5 +32,12 @@ export default function CartaoProduto({ slug, p, cor, largura }: { slug: string;
         <Estrelas tamanho={12} />
       </p>
     </Link>
+  );
+  if (!compra) return link;
+  return (
+    <div className={largura}>
+      {link}
+      <CompraRapida slug={slug} produto={{ id: p.id, nome: p.nome, preco: p.preco, foto: p.foto ?? undefined }} tamanhos={p.tamanhos ?? []} estoque={p.estoque} cor={cor} />
+    </div>
   );
 }
