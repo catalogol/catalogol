@@ -22,6 +22,7 @@ export function normaliza(s: string): string {
 // Nomes que o importador gera (ou o fornecedor usa) e que diferem do nome do escudo.
 const APELIDOS: Record<string, string> = {
   "inter milao": "inter milan",
+  "internazionale": "inter milan",
   "inter milan": "inter milan",
   "milan": "ac milan",
   "bayern munique": "bayern munich",
@@ -76,4 +77,22 @@ const ORDEM_LIGAS = ["Seleções", "Brasileirão", "Premier League", "La Liga", 
 export function ordenaLigas(ligas: string[]): string[] {
   const resto = ligas.filter((l) => !ORDEM_LIGAS.includes(l)).sort((a, b) => a.localeCompare(b));
   return [...ORDEM_LIGAS.filter((l) => ligas.includes(l)), ...resto];
+}
+
+// Nome do time no começo do nome do produto ("Borussia Dortmund Visitante 26-27" -> Borussia Dortmund). Vale o maior nome que bate.
+const NO_INICIO: { n: string; t: Time }[] = [
+  ...TIMES.map((t) => ({ n: normaliza(t.nome), t })),
+  ...Object.entries(APELIDOS).flatMap(([ap, canon]) => { const t = indice.get(normaliza(canon)); return t ? [{ n: normaliza(ap), t }] : []; }),
+].filter((x) => x.n);
+
+export function timeNoInicio(nome: string | null | undefined): Time | null {
+  const c = nome ? normaliza(nome) : "";
+  if (!c) return null;
+  let melhor: { n: string; t: Time } | null = null;
+  for (const x of NO_INICIO) if ((c === x.n || c.startsWith(x.n + " ")) && (!melhor || x.n.length > melhor.n.length)) melhor = x;
+  if (melhor) return (melhor as { t: Time }).t;
+  // Nome mais curto que o do escudo ("Vasco" x "Vasco da Gama"): tenta as primeiras palavras, da maior para a menor (só vale se for um time só).
+  const pal = c.split(" ");
+  for (let k = Math.min(4, pal.length); k >= 1; k--) { const t = achaTime(pal.slice(0, k).join(" ")); if (t) return t; }
+  return null;
 }

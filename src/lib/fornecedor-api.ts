@@ -1,4 +1,5 @@
 import { tamanhoEmPortugues } from "@/lib/tamanhos";
+import { timeNoInicio } from "./times";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ItemFeed = {
@@ -180,7 +181,7 @@ type LojaForn = { id: string; fornecedor_id: string; forn_intervalo: number; for
 
 /** Sincroniza uma loja com o feed já lido: cria/atualiza produtos, estoque por tamanho e preço (sem mexer em preço manual). */
 export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn, feed: ItemFeed[], forn: Forn): Promise<string> {
-  const { data: atuais } = await admin.from("produtos").select("id,forn_ref,preco_manual").eq("loja_id", loja.id).not("forn_ref", "is", null);
+  const { data: atuais } = await admin.from("produtos").select("id,forn_ref,preco_manual,time_nome").eq("loja_id", loja.id).not("forn_ref", "is", null);
   const mapa = new Map((atuais ?? []).map((p) => [p.forn_ref as string, p]));
   const manual = loja.forn_preco_modo === "manual"; // o lojista define todos os preços sozinho
   const vistos = new Set<string>();
@@ -199,10 +200,12 @@ export async function sincronizaFornecedor(admin: SupabaseClient, loja: LojaForn
     if (ex) {
       const upd: Record<string, unknown> = { estoque, rastrear_estoque: true, forn_custo: custo, ativo: !sem };
       if (!ex.preco_manual && !manual) upd.preco = custo + Number(loja.forn_margem);
+      // Produto sem time (vindo de antes): descobre pelo nome, para aparecer em "Compre por Time" e nas Ligas. Não mexe em time já definido.
+      if (!ex.time_nome) { const t = timeNoInicio(it.nome); if (t) upd.time_nome = t.nome; }
       updates.push({ id: ex.id as string, upd });
     } else {
       novosRows.push({
-        loja_id: loja.id, forn_ref: ref, nome: it.nome, titulo_original: it.nome, categoria: it.categoria ?? null,
+        loja_id: loja.id, forn_ref: ref, nome: it.nome, titulo_original: it.nome, categoria: it.categoria ?? null, time_nome: timeNoInicio(it.nome)?.nome ?? null,
         tamanhos: Object.keys(estoque).join(", ") || null, preco: manual ? null : custo + Number(loja.forn_margem), forn_custo: custo,
         estoque, rastrear_estoque: true, ativo: !sem,
       });
