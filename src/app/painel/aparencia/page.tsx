@@ -558,8 +558,8 @@ export default function Aparencia() {
                   <input type="checkbox" checked={on} onChange={(ev) => setE({ ...e, vitrine: { ...e.vitrine, ligas: { ...e.vitrine.ligas, ocultas: ev.target.checked ? e.vitrine.ligas.ocultas.filter((x) => x !== l) : [...e.vitrine.ligas.ocultas, l] } } })} />
                   {l}
                 </label>
-                <div className="flex items-center gap-2">
-                    <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`liga:${l}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`liga:${l}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
+                <div className="flex flex-col items-stretch gap-2 [&_label]:justify-center">
+                    <div className="aspect-[8/5] w-full overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`liga:${l}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`liga:${l}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
                     <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `liga:${l}`, f)} />
                     {e.vitrine.imagens[`liga:${l}`] && <button type="button" onClick={() => tiraImagem(`liga:${l}`)} className="text-xs text-red-700 underline">Remover imagem</button>}
                   </div>
@@ -598,8 +598,8 @@ export default function Aparencia() {
                       <button type="button" disabled={ocupado} onClick={() => renomeiaCategoria(c)} className="font-semibold text-[#0A5CFF] underline">Renomear</button>
                       {n === 0 ? <button type="button" onClick={() => removeCategoria(c)} className="text-red-700 underline">Excluir</button> : <span className="font-normal text-zinc-400">Para excluir, mude os produtos de categoria</span>}
                     </div>
-                    <div className="flex items-center gap-2">
-                    <div className="h-10 w-[86px] shrink-0 overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
+                    <div className="flex flex-col items-stretch gap-2 [&_label]:justify-center">
+                    <div className="aspect-[8/5] w-full overflow-hidden rounded bg-zinc-100">{e.vitrine.imagens[`cat:${c}`] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.vitrine.imagens[`cat:${c}`]} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-zinc-400">padrão</span>}</div>
                     <BotaoArquivo pequeno rotulo="Trocar imagem" desabilitado={ocupado || semMigracao} onFile={(f) => subeVitrine("imagem", `cat:${c}`, f)} />
                     {e.vitrine.imagens[`cat:${c}`] && <button type="button" onClick={() => tiraImagem(`cat:${c}`)} className="text-xs text-red-700 underline">Remover imagem</button>}
                   </div>
