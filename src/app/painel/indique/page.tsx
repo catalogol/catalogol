@@ -21,6 +21,7 @@ export default function Indique() {
   const [minhas, setMinhas] = useState<Minha[]>([]);
   const [copiado, setCopiado] = useState(false);
   const [origem, setOrigem] = useState("");
+  const [codForn, setCodForn] = useState<string | null>(null);
   const [saldo, setSaldo] = useState<Saldo | null>(null);
   const [comissoes, setComissoes] = useState<Comissao[]>([]);
   const [saques, setSaques] = useState<Saque[]>([]);
@@ -30,6 +31,8 @@ export default function Indique() {
 
   const carrega = useCallback(async () => {
     setOrigem(window.location.origin);
+    const { data: pr } = await db.rpc("parceiro_resumo");
+    setCodForn((pr as { codigo?: string | null } | null)?.codigo ?? null);
     const { data: l } = await db.from("lojas").select("cpf_hash").eq("id", loja.id).maybeSingle();
     setTemCpf(Boolean((l as { cpf_hash?: string } | null)?.cpf_hash));
     const { data: m } = await db.rpc("minhas_indicacoes");
@@ -66,7 +69,7 @@ export default function Indique() {
     carrega();
   }
   const comissao = saldo?.modo === "comissao";
-  const link = `${origem}/entrar?ref=${loja.slug}`;
+  const link = codForn ? `${origem}/entrar?modo=criar&f=${codForn}` : `${origem}/entrar?ref=${loja.slug}`;
   const assinaram = minhas.filter((m) => m.status === "assinou").length;
   async function copia() {
     try { await navigator.clipboard.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { setMsg(link); }

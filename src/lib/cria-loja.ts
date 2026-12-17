@@ -36,16 +36,24 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
 
   // Veio pelo link de divulgação de um fornecedor: a loja já nasce vinculada a ele.
   const codForn = String(c?.forn ?? "").trim().toLowerCase();
-  let { data: forn } = codForn ? await db.from("fornecedores").select("id").eq("codigo", codForn).eq("ativo", true).maybeSingle() : { data: null };
+  let { data: forn } = codForn ? await db.from("fornecedores").select("id,loja_id").eq("codigo", codForn).eq("ativo", true).maybeSingle() : { data: null };
   // Link de indicação de um parceiro (lojista em modo comissão, definido só pelo admin) que já tem fornecedor: quem entra por ele nasce ligado ao mesmo fornecedor.
   if (!forn && valida && indicador.indique_modo === "comissao" && indicador.fornecedor_id) {
-    const r = await db.from("fornecedores").select("id").eq("id", indicador.fornecedor_id).eq("ativo", true).maybeSingle();
+    const r = await db.from("fornecedores").select("id,loja_id").eq("id", indicador.fornecedor_id).eq("ativo", true).maybeSingle();
     forn = r.data;
+  }
+
+  // Link só com o código do fornecedor (/entrar?modo=criar&f=codigo): se o fornecedor tem uma loja parceira em modo comissão, a indicação (e a comissão) vai para ela.
+  let indicadorId: string | null = valida ? (indicador.id as string) : null;
+  let viaForn = false;
+  if (!indicadorId && forn?.loja_id) {
+    const { data: pl } = await db.from("lojas").select("id,cpf_hash,indique_modo").eq("id", forn.loja_id as string).maybeSingle();
+    if (pl && pl.indique_modo === "comissao" && pl.cpf_hash && pl.cpf_hash !== hash) { indicadorId = pl.id as string; viaForn = true; }
   }
 
   const { data: loja, error } = await db
     .from("lojas")
-    .insert({ fornecedor_id: forn?.id ?? null, dono_id: donoId, dono_nome: v.dono_nome, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: valida ? indicador.id : null })
+    .insert({ fornecedor_id: forn?.id ?? null, dono_id: donoId, dono_nome: v.dono_nome, nome: v.nome, slug: v.slug, whatsapp: v.whatsapp, cpf_hash: hash, plano: v.plano, ativa: false, indicado_por: indicadorId })
     .select("id")
     .single();
   if (error) {
@@ -54,6 +62,7 @@ export async function criaLoja(db: SupabaseClient, donoId: string, c: DadosLoja 
   }
   await guardaCpf(loja.id, v.cpf).catch(() => {}); // criptografado, só o servidor lê
   if (valida) await db.from("indicacoes").insert({ indicador_id: indicador.id, indicado_id: loja.id });
+  else if (viaForn && indicadorId) await db.from("indicacoes").insert({ indicador_id: indicadorId, indicado_id: loja.id });
   // Ligada a um fornecedor com catálogo: já puxa os produtos agora (em segundo plano), sem esperar o pagamento nem o ciclo automático.
   if (forn?.id) after(() => puxaCatalogo(db, loja.id, forn.id as string));
   return { ok: true, lojaId: loja.id };
