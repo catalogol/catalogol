@@ -9,7 +9,7 @@ import { btn, campo, card, Selo, Titulo } from "../ui";
 type Item = { nome: string; tamanho: string; qtd: number; preco: number | null; personalizacao?: string };
 type Cliente = { nome: string; whatsapp: string; email: string | null; cep: string; rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; obs: string | null };
 type Status = "novo" | "negociacao" | "pago" | "atendido" | "perdido" | "cancelado";
-type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; rastreio_codigo?: string | null; rastreio_transportadora?: string | null; enviado_em?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null };
+type Pedido = { id: string; numero: number | null; itens: Item[]; total: number | null; status: Status; cliente_nome: string | null; cliente: Cliente | null; criado_em: string; pagamento_id?: string | null; pagamento_status?: string | null; pagamento_meio?: string | null; pagamento_bandeira?: string | null; pagamento_parcelas?: number | null; pagamento_detalhe?: string | null; rastreio_codigo?: string | null; rastreio_transportadora?: string | null; enviado_em?: string | null; valor_pago?: number | null; valor_liquido?: number | null; pago_em?: string | null; cupom_codigo?: string | null; desconto?: number | null; frete_nome?: string | null; frete_valor?: number | null; frete_prazo?: number | null; frete_servico?: string | null; etiqueta_id?: string | null; etiqueta_em?: string | null; etiqueta_valor?: number | null };
 
 const COR = { novo: "amarelo", negociacao: "azul", pago: "verde", atendido: "verde", perdido: "cinza", cancelado: "cinza" } as const;
 const ROTULO: Record<Status, string> = { novo: "Novo", negociacao: "Em negociação", pago: "Pago", atendido: "Concluído", perdido: "Venda perdida", cancelado: "Cancelado" };
@@ -75,7 +75,8 @@ function PedidosLista() {
 
   const carrega = useCallback(async () => {
     const base = "id,numero,itens,total,status,cliente_nome,cliente,criado_em";
-    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,rastreio_codigo,rastreio_transportadora,enviado_em,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    let { data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,rastreio_codigo,rastreio_transportadora,enviado_em,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo,frete_servico,etiqueta_id,etiqueta_em,etiqueta_valor`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300);
+    if (!data) ({ data } = await db.from("pedidos").select(`${base},pagamento_id,pagamento_status,pagamento_meio,pagamento_bandeira,pagamento_parcelas,pagamento_detalhe,rastreio_codigo,rastreio_transportadora,enviado_em,valor_pago,valor_liquido,pago_em,cupom_codigo,desconto,frete_nome,frete_valor,frete_prazo`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     if (!data) ({ data } = await db.from("pedidos").select(`${base},pagamento_status,pagamento_meio,pago_em`).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     if (!data) ({ data } = await db.from("pedidos").select(base).eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(300));
     setLista((data as Pedido[]) ?? []);
@@ -94,6 +95,24 @@ function PedidosLista() {
     const { error } = await db.from("pedidos").update(upd).eq("id", p.id);
     if (error) { alert("Não consegui salvar. Rode a migração de rastreio no banco."); return; }
     setLista((l) => l.map((x) => (x.id === p.id ? { ...x, ...upd } : x)));
+  }
+  const [etq, setEtq] = useState<{ ocupado?: string; url?: Record<string, string>; erro?: Record<string, string> }>({});
+  async function geraEtiqueta(p: Pedido) {
+    const jaTem = !!p.etiqueta_em;
+    if (!jaTem && !confirm(`Gerar a etiqueta do pedido #${p.numero}?\n\nO valor do frete (${p.frete_nome ?? "serviço escolhido"}) é cobrado do saldo da sua conta na SuperFrete/Melhor Envio.`)) return;
+    setEtq((e) => ({ ...e, ocupado: p.id, erro: { ...e.erro, [p.id]: "" } }));
+    try {
+      const token = (await db.auth.getSession()).data.session?.access_token;
+      const r = await fetch("/api/frete/etiqueta", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ pedido_id: p.id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.erro ?? "Não consegui gerar a etiqueta.");
+      setEtq((e) => ({ ...e, ocupado: undefined, url: { ...e.url, [p.id]: d.url } }));
+      window.open(d.url, "_blank", "noopener,noreferrer");
+      carrega();
+    } catch (err) {
+      setEtq((e) => ({ ...e, ocupado: undefined, erro: { ...e.erro, [p.id]: err instanceof Error ? err.message : "Erro ao gerar a etiqueta." } }));
+      carrega();
+    }
   }
   function avisaRastreio(p: Pedido) {
     if (!p.cliente || !p.rastreio_codigo) return;
@@ -245,6 +264,18 @@ function PedidosLista() {
                       <p className="text-zinc-500">O cliente ainda não pagou pelo site. Se combinaram pelo WhatsApp, marque como pago abaixo ou gere um link de pagamento.</p>
                     )}
                   </div>
+                  {p.frete_servico && /^\d+$/.test(p.frete_servico) && p.status !== "cancelado" && (
+                    <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
+                      <p className="mb-1 font-bold">Etiqueta de envio</p>
+                      <p className="mb-2 text-zinc-500">Gera a etiqueta do frete que o cliente escolheu ({p.frete_nome ?? "frete calculado"}). O valor sai do saldo da sua conta na SuperFrete ou no Melhor Envio.</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button className={btn} disabled={etq.ocupado === p.id} onClick={() => geraEtiqueta(p)}>{etq.ocupado === p.id ? "Gerando..." : p.etiqueta_em ? "Imprimir etiqueta de novo" : "Gerar etiqueta"}</button>
+                        {etq.url?.[p.id] && <a className={btn} href={etq.url[p.id]} target="_blank" rel="noopener noreferrer">Abrir etiqueta (PDF)</a>}
+                        {p.etiqueta_em && <span className="text-xs text-emerald-700">Etiqueta gerada em {dh(p.etiqueta_em)}{p.etiqueta_valor ? ` · ${brl(p.etiqueta_valor)}` : ""}</span>}
+                      </div>
+                      {etq.erro?.[p.id] && <p className="mt-2 text-xs text-red-700">{etq.erro[p.id]}</p>}
+                    </div>
+                  )}
                   <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13px]">
                     <p className="mb-2 font-bold">Rastreio</p>
                     <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">

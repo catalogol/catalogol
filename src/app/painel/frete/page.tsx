@@ -159,12 +159,92 @@ function Frete() {
   );
 }
 
+type Rem = { rem_nome: string; rem_telefone: string; rem_email: string; rem_rua: string; rem_numero: string; rem_complemento: string; rem_bairro: string; rem_cidade: string; rem_uf: string };
+const REM0: Rem = { rem_nome: "", rem_telefone: "", rem_email: "", rem_rua: "", rem_numero: "", rem_complemento: "", rem_bairro: "", rem_cidade: "", rem_uf: "" };
+
+/** Quem envia: esses dados saem impressos na etiqueta de envio. */
+function Remetente() {
+  const { db } = useLoja();
+  const [msg, setMsg] = useMsg();
+  const [r, setR] = useState<Rem>(REM0);
+  const [pronto, setPronto] = useState<"carregando" | "sem-frete" | "ok">("carregando");
+  const [temDoc, setTemDoc] = useState(true);
+  const [ocupado, setOcupado] = useState(false);
+  const bearer = useCallback(async () => `Bearer ${(await db.auth.getSession()).data.session!.access_token}`, [db]);
+
+  useEffect(() => {
+    (async () => {
+      const resp = await fetch("/api/frete/remetente", { headers: { Authorization: await bearer() } });
+      const d = await resp.json().catch(() => ({}));
+      if (!d.remetente) return setPronto("sem-frete");
+      const x = d.remetente as Rem & { cep: string; tem_documento: boolean; nome_loja: string; whatsapp: string };
+      const base: Rem = { ...REM0, ...x };
+      if (!base.rem_nome) base.rem_nome = x.nome_loja ?? "";
+      if (!base.rem_telefone) base.rem_telefone = (x.whatsapp ?? "").replace(/^55/, "");
+      const cep = (x.cep ?? "").replace(/\D/g, "");
+      if (!base.rem_rua && cep.length === 8) {
+        try {
+          const v = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+          if (!v.erro) Object.assign(base, { rem_rua: v.logradouro ?? "", rem_bairro: v.bairro ?? "", rem_cidade: v.localidade ?? "", rem_uf: v.uf ?? "" });
+        } catch { /* sem internet para o ViaCEP: o lojista preenche */ }
+      }
+      setR(base);
+      setTemDoc(!!x.tem_documento);
+      setPronto("ok");
+    })();
+  }, [bearer]);
+
+  async function salva(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    const resp = await fetch("/api/frete/remetente", { method: "POST", headers: { "Content-Type": "application/json", Authorization: await bearer() }, body: JSON.stringify(r) });
+    const d = await resp.json().catch(() => ({}));
+    setOcupado(false);
+    setMsg(resp.ok ? "Dados do remetente salvos." : (d.erro ?? "Não consegui salvar."));
+  }
+  const f = (k: keyof Rem, rotulo: string, extra = "") => (
+    <label className={`block text-sm ${extra}`}>{rotulo}
+      <input className={`${campo} mt-1`} value={r[k]} onChange={(e) => setR({ ...r, [k]: e.target.value })} />
+    </label>
+  );
+
+  if (pronto !== "ok") return null;
+  return (
+    <form onSubmit={salva} className={`${card} space-y-4 text-sm`}>
+      <div>
+        <h2 className="font-semibold">Dados do remetente (etiqueta de envio)</h2>
+        <p className="mt-1 text-zinc-500">Esses dados saem impressos na etiqueta que você gera pelo pedido. O CEP é o de origem que você já informou acima.{temDoc ? " O CPF/CNPJ vem do seu cadastro." : " Seu cadastro está sem CPF/CNPJ: fale com o suporte para incluir, ele é obrigatório na etiqueta."}</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {f("rem_nome", "Nome de quem envia (pessoa ou loja)")}
+        {f("rem_telefone", "Telefone com DDD")}
+        {f("rem_email", "E-mail")}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr_2fr]">
+        {f("rem_rua", "Rua")}
+        {f("rem_numero", "Número")}
+        {f("rem_complemento", "Complemento (opcional)")}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr]">
+        {f("rem_bairro", "Bairro")}
+        {f("rem_cidade", "Cidade")}
+        {f("rem_uf", "UF")}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={ocupado} className={btnPreto}>{ocupado ? "Salvando..." : "Salvar remetente"}</button>
+        {msg && <span className="text-sm text-zinc-600">{msg}</span>}
+      </div>
+    </form>
+  );
+}
+
 export default function PaginaFrete() {
   return (
     <div className="max-w-3xl space-y-5">
       <Titulo sub="Defina um frete fixo (Brasil todo ou por região) e/ou calcule PAC, SEDEX, Jadlog, Loggi e J&T direto no carrinho.">Frete</Titulo>
       <FreteFixo />
       <Frete />
+      <Remetente />
     </div>
   );
 }
