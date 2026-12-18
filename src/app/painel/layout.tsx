@@ -97,6 +97,23 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     carrega();
   }, [carrega]);
 
+  // Tema do painel (claro é o padrão). Guardado no aparelho e na conta, para valer em qualquer lugar.
+  const [escuro, setEscuro] = useState(false);
+  useEffect(() => {
+    Promise.resolve().then(() => { try { if (localStorage.getItem("catalogol:painel-tema") === "escuro") setEscuro(true); } catch {} });
+    db.auth.getUser().then((r: { data: { user: { user_metadata?: Record<string, unknown> } | null } }) => {
+      const t = r.data.user?.user_metadata?.painel_tema;
+      if (t === "escuro" || t === "claro") { setEscuro(t === "escuro"); try { localStorage.setItem("catalogol:painel-tema", t); } catch {} }
+    }, () => {});
+  }, [db]);
+  function trocaTema() {
+    const novo = !escuro;
+    setEscuro(novo);
+    const t = novo ? "escuro" : "claro";
+    try { localStorage.setItem("catalogol:painel-tema", t); } catch {}
+    db.auth.updateUser({ data: { painel_tema: t } }).then(() => {}, () => {});
+  }
+
   // Sinal de presença: o admin vê se o lojista está online (aba aberta e visível) e quando entrou por último.
   // Tudo em try/catch: em navegadores com armazenamento bloqueado (webview do Instagram, aba anônima) o localStorage
   // lança erro e o sinal nunca era enviado. Também bate ao mexer na tela e ao trocar de página, não só a cada 2 min.
@@ -419,7 +436,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   return (
     <LojaCtx.Provider value={{ loja, email, db, recarrega: carrega }}>
       <AvisoProvider>
-      <div className="painel flex">
+      <div className={`painel flex${escuro ? " painel-escuro" : ""}`}>
         {/* menu lateral (desktop) */}
         <aside className="p-lateral sticky top-0 hidden h-dvh w-64 shrink-0 flex-col md:flex">
           {marca}
@@ -448,6 +465,11 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             {modoAdmin && <button onClick={voltaAdmin} className="whitespace-nowrap rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">← Voltar ao admin</button>}
             </div>
             <BarraPremiacao />
+            <button type="button" onClick={trocaTema} title={escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"} aria-label={escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100">
+              {escuro
+                ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>}
+            </button>
             <a href={`https://${loja.slug}.catalogol.com`} target="_blank" rel="noopener noreferrer" className="p-btn-primario inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold sm:ml-0 sm:px-4">
               Ver loja
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
