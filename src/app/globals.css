@@ -163,6 +163,7 @@ body {
 .painel-escuro .p-lateral {
   --color-zinc-50: #f7f9fe; --color-zinc-100: #eef3fb; --color-zinc-200: #e1e8f5; --color-zinc-300: #cbd5e8; --color-zinc-400: #94a3c4;
   --color-zinc-500: #5b6b8c; --color-zinc-600: #46567a; --color-zinc-700: #2f3e63; --color-zinc-800: #1b2850; --color-zinc-900: #0b1735; --color-zinc-950: #060d22;
+  --color-sky-50: #f0f9ff; --color-sky-100: #dff2fe; --color-sky-700: #0369a1; --color-blue-50: #eff6ff; --color-blue-100: #dbeafe;
 }
 .painel-escuro .p-lateral .bg-white, .painel-escuro .p-lateral [class*="bg-white/"] { background-color: rgb(255 255 255 / 0.08); }
 .painel-escuro .p-lateral [class*="hover:bg-white/"]:not(:hover) { background-color: transparent; }
