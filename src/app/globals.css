@@ -141,6 +141,7 @@ body {
   --color-sky-50: #0d2b45; --color-sky-100: #103a5d; --color-sky-700: #7cc8ff;
   --color-blue-50: #0f2650; --color-blue-100: #12306a; --color-blue-700: #8db8ff; --color-blue-800: #a9c9ff;
   --color-violet-50: #251a4d; --color-violet-100: #2f2163; --color-violet-700: #bda6ff; --color-violet-800: #cdbcff;
+  --color-red-900: #ffc9ce; --color-amber-900: #ffe2ad; --color-emerald-900: #b5f2d6; --color-emerald-500: #4ade80; --color-sky-900: #bfe3ff; --color-blue-900: #c6dbff; --color-violet-900: #dccfff;
   background: #0a1127;
   background-image: radial-gradient(900px 380px at 85% -80px, rgb(10 92 255 / 0.16), transparent 70%);
   background-repeat: no-repeat;
@@ -150,6 +151,8 @@ body {
 .painel-escuro .bg-white, .painel-escuro [class*="bg-white/"] { background-color: #111a33; }
 .painel-escuro header.sticky { background-color: rgb(10 17 39 / 0.85); }
 .painel-escuro .hover\:bg-white:hover { background-color: #162040; }
+.painel-escuro [class*="hover:bg-white/"]:not(:hover), .painel-escuro [class*="hover:bg-white/"]:not(:hover).bg-white { background-color: transparent; }
+.painel-escuro [class*="hover:bg-white/"]:hover { background-color: rgb(255 255 255 / 0.1); }
 .painel-escuro input::placeholder, .painel-escuro textarea::placeholder { color: #6f80a6; }
 .painel-escuro input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
 .painel-escuro select, .painel-escuro textarea { background-color: #0d1530; border-color: #2a3a63; color: #eaf0fb; }
@@ -162,6 +165,9 @@ body {
   --color-zinc-500: #5b6b8c; --color-zinc-600: #46567a; --color-zinc-700: #2f3e63; --color-zinc-800: #1b2850; --color-zinc-900: #0b1735; --color-zinc-950: #060d22;
 }
 .painel-escuro .p-lateral .bg-white, .painel-escuro .p-lateral [class*="bg-white/"] { background-color: rgb(255 255 255 / 0.08); }
+.painel-escuro .p-lateral [class*="hover:bg-white/"]:not(:hover) { background-color: transparent; }
+.painel-escuro .p-lateral [class*="hover:bg-white/"]:hover { background-color: rgb(255 255 255 / 0.08); }
+.painel-escuro .p-lateral .p-menu-ativo { background-color: transparent; }
 /* modais e popups do painel que fixam fundo branco */
 .painel-escuro [class*="bg-[#fff"], .painel-escuro [class*="bg-[#F"] { background-color: #111a33; }
 
