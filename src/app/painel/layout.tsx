@@ -98,13 +98,30 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }, [carrega]);
 
   // Sinal de presença: o admin vê se o lojista está online (aba aberta e visível) e quando entrou por último.
+  // Tudo em try/catch: em navegadores com armazenamento bloqueado (webview do Instagram, aba anônima) o localStorage
+  // lança erro e o sinal nunca era enviado. Também bate ao mexer na tela e ao trocar de página, não só a cada 2 min.
   useEffect(() => {
-    const bate = () => { if (document.visibilityState === "visible" && !localStorage.getItem("catalogol:admin-sessao")) db.rpc("registrar_acesso").then(() => {}, () => {}); };
-    bate();
-    const t = setInterval(bate, 120_000);
-    document.addEventListener("visibilitychange", bate);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", bate); };
-  }, [db]);
+    let ultimo = 0;
+    const bate = (forca = false) => {
+      try {
+        if (document.visibilityState !== "visible") return;
+        let admin = false;
+        try { admin = !!localStorage.getItem("catalogol:admin-sessao"); } catch {}
+        if (admin) return;
+        const agora = Date.now();
+        if (!forca && agora - ultimo < 60_000) return;
+        ultimo = agora;
+        db.rpc("registrar_acesso").then(() => {}, () => { ultimo = 0; });
+      } catch {}
+    };
+    bate(true);
+    const t = setInterval(() => bate(true), 120_000);
+    const aoVoltar = () => bate();
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
+    window.addEventListener("pointerdown", aoVoltar, { passive: true });
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", aoVoltar); window.removeEventListener("focus", aoVoltar); window.removeEventListener("pointerdown", aoVoltar); };
+  }, [db, caminho]);
 
   // Admin trabalhando dentro do painel de um cliente: guarda a sessão dele para o botão "Voltar ao admin".
   const [modoAdmin, setModoAdmin] = useState(false);
