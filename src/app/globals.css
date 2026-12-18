@@ -170,7 +170,7 @@ body {
 .painel-escuro .p-lateral [class*="hover:bg-white/"]:hover { background-color: rgb(255 255 255 / 0.08); }
 .painel-escuro .p-lateral .p-menu-ativo { background-color: transparent; }
 /* modais e popups do painel que fixam fundo branco */
-.painel-escuro [class*="bg-[#fff"], .painel-escuro [class*="bg-[#F"] { background-color: #111a33; }
+.painel-escuro [class*="bg-[#f3f6fc"], .painel-escuro [class*="bg-[#fff"] { background-color: #0a1127; }
 
 /* componentes do painel */
 .p-btn-primario {
