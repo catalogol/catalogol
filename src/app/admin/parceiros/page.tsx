@@ -10,8 +10,11 @@ import { PRECO_ANUAL, PRECO_MENSAL } from "../../_landing/config";
 type L = {
   id: string; slug: string; nome: string; ativa: boolean; plano: "mensal" | "anual"; pago_ate: string | null; criado_em: string;
   valor_plano: number | null; conta_teste: boolean; em_desenvolvimento: boolean; indicado_por: string | null;
-  indique_modo: "dias" | "comissao"; indique_pct: number; pix_saque: string | null;
+  indique_modo: "dias" | "comissao"; indique_pct: number; pix_saque: string | null; parceiro_tipo: "fornecedor" | "webdesigner" | null;
 };
+type Forn = { id: string; codigo: string; nome: string; tipo: string; loja_id: string | null };
+type Acesso = { nome: string; email: string; senha: string; slug?: string; codigo?: string | null };
+const TIPO_ROT = { fornecedor: "Fornecedor", webdesigner: "Web designer" } as const;
 type Cm = { id: string; indicador_id: string; indicado_id: string; base: number; pct: number; valor: number; criado_em: string; liberado_em: string; saque_id: string | null };
 type Sq = { id: string; loja_id: string; valor: number; chave_pix: string; status: "pendente" | "pago"; criado_em: string; pago_em: string | null };
 
@@ -49,18 +52,59 @@ function Parceiros() {
   const [aberto, setAberto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [agora] = useState(() => Date.now());
+  const [forns, setForns] = useState<Forn[]>([]);
+  const [novoForm, setNovoForm] = useState(false);
+  const [novo, setNovo] = useState({ tipo: "fornecedor", nome: "", email: "", whatsapp: "", pct: "20", fornecedor: "" });
+  const [acesso, setAcesso] = useState<Acesso | null>(null);
+  const [origem, setOrigem] = useState("https://catalogol.com");
+  useEffect(() => { Promise.resolve().then(() => setOrigem(window.location.origin)); }, []);
+
+  async function chama(corpo: Record<string, unknown>) {
+    const { data: s } = await db.auth.getSession();
+    const r = await fetch("/api/admin/parceiros", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session?.access_token}` }, body: JSON.stringify(corpo) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erro ?? "Algo deu errado.");
+    return d;
+  }
+  async function cria(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado("novo");
+    try {
+      const d = await chama({ acao: "criar", ...novo });
+      setAcesso({ nome: novo.nome, email: d.email, senha: d.senha, slug: d.slug, codigo: d.codigo });
+      setNovo({ tipo: "fornecedor", nome: "", email: "", whatsapp: "", pct: "20", fornecedor: "" });
+      setNovoForm(false);
+      await carrega();
+    } catch (er) { setMsg(er instanceof Error ? er.message : "Falha ao criar."); }
+    setOcupado(null);
+  }
+  async function novaSenha(p: L) {
+    if (!confirm(`Gerar uma NOVA senha para ${p.nome}? A senha atual deixa de valer.`)) return;
+    try { const d = await chama({ acao: "senha", loja_id: p.id }); setAcesso({ nome: p.nome, email: d.email, senha: d.senha, slug: p.slug }); } catch (er) { setMsg(er instanceof Error ? er.message : "Falha."); }
+  }
+  async function mudaPct(p: L) {
+    const v = prompt(`Nova comissão de ${p.nome} (%):`, String(Number(p.indique_pct)));
+    if (!v) return;
+    try { await chama({ acao: "pct", loja_id: p.id, pct: v }); setMsg("Comissão atualizada. Vale para as próximas mensalidades."); carrega(); } catch (er) { setMsg(er instanceof Error ? er.message : "Falha."); }
+  }
+  const codigoDe = (p: L) => forns.find((f) => f.loja_id === p.id && ["guigol_api", "woocommerce"].includes(f.tipo))?.codigo ?? null;
+  const linkRef = (p: L) => `${origem}/entrar?modo=criar&ref=${p.slug}`;
+  const linkSync = (p: L) => { const c = codigoDe(p); return c ? `${origem}/entrar?modo=criar&f=${c}` : null; };
+  const msgAcesso = (a: Acesso) => `Seu acesso ao painel de parceiros do Catalogol está pronto!\n\nLink para entrar: ${origem}/entrar\nE-mail: ${a.email}\nSenha: ${a.senha}\n\nNo primeiro acesso você escolhe uma senha nova.`;
 
   const carrega = useCallback(async () => {
     const { data: sessao } = await db.auth.getSession();
     if (!sessao.session) return router.replace("/entrar");
     const { data: admin } = await db.rpc("eh_admin");
     if (!admin) return setEstado("negado");
-    const [a, b, c] = await Promise.all([
-      db.from("lojas").select("id,slug,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste,em_desenvolvimento,indicado_por,indique_modo,indique_pct,pix_saque"),
+    const [a, f, b, c] = await Promise.all([
+      db.from("lojas").select("id,slug,nome,ativa,plano,pago_ate,criado_em,valor_plano,conta_teste,em_desenvolvimento,indicado_por,indique_modo,indique_pct,pix_saque,parceiro_tipo"),
+      db.from("fornecedores").select("id,codigo,nome,tipo,loja_id"),
       db.from("comissoes").select("id,indicador_id,indicado_id,base,pct,valor,criado_em,liberado_em,saque_id").order("criado_em", { ascending: false }),
       db.from("saques").select("id,loja_id,valor,chave_pix,status,criado_em,pago_em").order("criado_em", { ascending: false }),
     ]);
     setLojas((a.data as L[] | null) ?? []);
+    setForns((f.data as Forn[] | null) ?? []);
     setComs((b.data as Cm[] | null) ?? []);
     setSaques((c.data as Sq[] | null) ?? []);
     setEstado("ok");
@@ -138,10 +182,57 @@ function Parceiros() {
 
   return casca(
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold tracking-tight">Parceiros</h1>
-        <p className="mt-1 text-sm text-zinc-500">Quem indica lojas, quanto cada um já gerou e quanto você deve pagar.</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Parceiros</h1>
+          <p className="mt-1 text-sm text-zinc-500">Cadastre fornecedores e web designers, defina o acesso e a comissão de cada um.</p>
+        </div>
+        <button onClick={() => setNovoForm((v) => !v)} className="p-btn-primario rounded-xl px-4 py-2.5 text-sm font-semibold">{novoForm ? "Fechar" : "+ Novo parceiro"}</button>
       </div>
+
+      {acesso && (
+        <section className={`${card} mb-6 space-y-3 border-emerald-200 bg-emerald-50`}>
+          <h2 className="text-base font-extrabold text-emerald-900">Acesso de {acesso.nome} pronto</h2>
+          <p className="whitespace-pre-wrap rounded-xl bg-white p-3 font-mono text-xs text-zinc-700">{msgAcesso(acesso)}</p>
+          {acesso.slug && <p className="text-xs text-emerald-900">Link de divulgação: <span className="font-mono">{`${origem}/entrar?modo=criar&ref=${acesso.slug}`}</span>{acesso.codigo ? <> · com catálogo sincronizado: <span className="font-mono">{`${origem}/entrar?modo=criar&f=${acesso.codigo}`}</span></> : null}</p>}
+          <div className="flex gap-2"><button onClick={() => copia(msgAcesso(acesso), "Mensagem copiada!")} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Copiar mensagem</button><button onClick={() => setAcesso(null)} className={btn + " !px-3 !py-1.5 !text-xs"}>Fechar</button></div>
+          <p className="text-[11px] text-emerald-800">A senha só aparece agora. Se perder, gere outra na linha do parceiro.</p>
+        </section>
+      )}
+
+      {novoForm && (
+        <form onSubmit={cria} className={`${card} mb-6 space-y-4 text-sm`}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">Tipo de parceiro
+              <select className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.tipo} onChange={(e) => setNovo({ ...novo, tipo: e.target.value, fornecedor: "" })}>
+                <option value="fornecedor">Fornecedor</option><option value="webdesigner">Web designer</option>
+              </select>
+            </label>
+            <label className="block">Nome do parceiro
+              <input required className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
+            </label>
+            <label className="block">E-mail de acesso
+              <input required type="email" className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
+            </label>
+            <label className="block">WhatsApp (opcional)
+              <input className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.whatsapp} onChange={(e) => setNovo({ ...novo, whatsapp: e.target.value })} />
+            </label>
+            <label className="block">Comissão sobre cada mensalidade (%)
+              <input required inputMode="decimal" className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.pct} onChange={(e) => setNovo({ ...novo, pct: e.target.value })} />
+            </label>
+            {novo.tipo === "fornecedor" && (
+              <label className="block">Catálogo integrado (opcional)
+                <select className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm" value={novo.fornecedor} onChange={(e) => setNovo({ ...novo, fornecedor: e.target.value })}>
+                  <option value="">Sem catálogo sincronizado (só o link comum)</option>
+                  {forns.filter((f) => ["guigol_api", "woocommerce"].includes(f.tipo) && !f.loja_id).map((f) => <option key={f.id} value={f.codigo}>{f.nome} ({f.codigo})</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          <p className="text-xs text-zinc-500">O sistema gera uma senha provisória (ele troca no primeiro acesso) e o link de divulgação. {novo.tipo === "webdesigner" ? "O web designer monta as lojas dos clientes e ganha a comissão quando o cliente assinar." : "O fornecedor acompanha as lojas trazidas pelo link e o faturamento delas."}</p>
+          <button disabled={ocupado === "novo"} className="p-btn-primario rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{ocupado === "novo" ? "Criando…" : "Criar parceiro"}</button>
+        </form>
+      )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Kpi t="Devo pagar agora" v={brl(k.devoAgora)} cor={k.devoAgora > 0 ? "text-amber-600" : "text-zinc-900"} nota="saques que os parceiros já pediram e esperam o seu Pix" />
@@ -180,7 +271,7 @@ function Parceiros() {
                   return (
                     <Fragment key={x.p.id}>
                       <tr onClick={() => setAberto(aberta ? null : x.p.id)} className="cursor-pointer hover:bg-zinc-50">
-                        <td className="px-5 py-3"><b>{x.p.nome}</b> <span className="text-xs text-zinc-400">{x.p.slug}</span></td>
+                        <td className="px-5 py-3"><b>{x.p.nome}</b> <span className="text-xs text-zinc-400">{x.p.slug}</span>{x.p.parceiro_tipo && <span className="ml-2 align-middle"><Selo cor={x.p.parceiro_tipo === "fornecedor" ? "azul" : "amarelo"}>{TIPO_ROT[x.p.parceiro_tipo]}</Selo></span>}</td>
                         <td className="px-2">{Number(x.p.indique_pct)}%</td>
                         <td className="px-2"><b className="font-extrabold text-emerald-700">{x.ativas.length}</b> <span className="text-xs text-zinc-500">de {x.indicadas.length}</span></td>
                         <td className="px-2">{brl(x.mensalEst)}</td>
@@ -192,6 +283,11 @@ function Parceiros() {
                       {aberta && (
                         <tr className="bg-zinc-50/60">
                           <td colSpan={8} className="space-y-5 px-5 py-4">
+                            <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3 text-xs">
+                              <div className="flex flex-wrap items-center gap-2"><b className="w-36 shrink-0">Link (sem catálogo sincronizado)</b><span className="min-w-0 flex-1 truncate font-mono text-zinc-600">{linkRef(x.p)}</span><button onClick={() => copia(linkRef(x.p), "Link copiado!")} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar</button></div>
+                              {linkSync(x.p) && <div className="flex flex-wrap items-center gap-2"><b className="w-36 shrink-0">Link (catálogo sincronizado)</b><span className="min-w-0 flex-1 truncate font-mono text-zinc-600">{linkSync(x.p)}</span><button onClick={() => copia(linkSync(x.p)!, "Link copiado!")} className={btn + " !px-3 !py-1.5 !text-xs"}>Copiar</button></div>}
+                              <div className="flex flex-wrap gap-2 pt-1"><button onClick={() => mudaPct(x.p)} className={btn + " !px-3 !py-1.5 !text-xs"}>Mudar comissão ({Number(x.p.indique_pct)}%)</button>{x.p.parceiro_tipo && <button onClick={() => novaSenha(x.p)} className={btn + " !px-3 !py-1.5 !text-xs"}>Gerar nova senha de acesso</button>}</div>
+                            </div>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-zinc-600">
                               <span>Chave Pix cadastrada: {x.p.pix_saque ? <b className="font-mono text-zinc-800">{x.p.pix_saque}</b> : <i>ainda não informou</i>}</span>
                               <span>Total já gerado em comissões: <b className="text-zinc-800">{brl(x.total)}</b></span>

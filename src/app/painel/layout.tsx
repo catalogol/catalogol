@@ -142,12 +142,14 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   // Admin trabalhando dentro do painel de um cliente: guarda a sessão dele para o botão "Voltar ao admin".
   const [modoAdmin, setModoAdmin] = useState(false);
-  useEffect(() => { try { setModoAdmin(!!localStorage.getItem("catalogol:admin-sessao")); } catch {} }, []);
+  const [voltarParceiro, setVoltarParceiro] = useState(false);
+  useEffect(() => { try { const g = localStorage.getItem("catalogol:admin-sessao"); setModoAdmin(!!g); setVoltarParceiro(!!g && JSON.parse(g)?.voltar === "/parceiro"); } catch {} }, []);
   async function voltaAdmin() {
     try {
       const guardada = JSON.parse(localStorage.getItem("catalogol:admin-sessao") ?? "null");
       if (guardada?.access_token && guardada?.refresh_token) await db.auth.setSession({ access_token: guardada.access_token, refresh_token: guardada.refresh_token });
       localStorage.removeItem("catalogol:admin-sessao");
+      if (guardada?.voltar === "/parceiro") return window.location.assign("/parceiro");
     } catch {}
     window.location.assign("/admin");
   }
@@ -462,7 +464,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             {loja.ativa && loja.pago_ate && loja.pago_ate < hojeBr() && <Link href="/painel/assinatura" className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Assinatura vencida</Link>}
             {loja?.em_desenvolvimento && <span className="whitespace-nowrap rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-600/25">Em desenvolvimento</span>}
             {pendente && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/25">Aguardando pagamento</span>}
-            {modoAdmin && <button onClick={voltaAdmin} className="whitespace-nowrap rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">← Voltar ao admin</button>}
+            {modoAdmin && <button onClick={voltaAdmin} className="whitespace-nowrap rounded-xl border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100">{voltarParceiro ? "← Voltar ao meu painel" : "← Voltar ao admin"}</button>}
             </div>
             <BarraPremiacao />
             <button type="button" onClick={trocaTema} title={escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"} aria-label={escuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100">
