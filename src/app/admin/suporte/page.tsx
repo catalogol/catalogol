@@ -1,15 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { AvisoProvider, useMsg } from "../../painel/Aviso";
-import { btn, btnPreto, card, Selo } from "../../painel/ui";
-import FichaLoja from "./FichaLoja";
-import Conversa, { hora } from "../../painel/suporte/Conversa";
-import { SELO_STATUS, type Chamado } from "../../painel/suporte/dados";
-
-type Linha = Chamado & { loja_id: string; lojas: { nome: string; slug: string; whatsapp: string | null } | null };
+import { AvisoProvider } from "../../painel/Aviso";
+import { btn } from "../../painel/ui";
+import { SELO_STATUS } from "../../painel/suporte/dados";
+import Atendentes from "./Atendentes";
+import ChatEquipe, { Avatar, type Conversa, type Eu } from "./ChatEquipe";
 
 export default function AdminSuporte() {
   return (
@@ -19,109 +17,125 @@ export default function AdminSuporte() {
   );
 }
 
+type Filtro = "abertas" | "aguardando_lojista" | "resolvido" | "todas";
+const FILTROS: { id: Filtro; rotulo: string }[] = [
+  { id: "abertas", rotulo: "Precisa responder" },
+  { id: "aguardando_lojista", rotulo: "Aguardando lojista" },
+  { id: "resolvido", rotulo: "Resolvidas" },
+  { id: "todas", rotulo: "Todas" },
+];
+
+function quando(iso: string) {
+  const d = new Date(iso), h = new Date();
+  const mesmoDia = d.toDateString() === h.toDateString();
+  if (mesmoDia) return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const ontem = new Date(h.getTime() - 86400000);
+  if (d.toDateString() === ontem.toDateString()) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
 function Interno() {
   const router = useRouter();
   const db = supabaseBrowser();
   const [estado, setEstado] = useState<"carregando" | "negado" | "ok">("carregando");
-  const [lista, setLista] = useState<Linha[]>([]);
+  const [eu, setEu] = useState<Eu | null>(null);
+  const [lista, setLista] = useState<Conversa[]>([]);
   const [aberto, setAberto] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState<"pendentes" | "todos">("pendentes");
-  const [, setMsg] = useMsg();
+  const [filtro, setFiltro] = useState<Filtro>("abertas");
+  const [busca, setBusca] = useState("");
+  const [equipe, setEquipe] = useState(false);
 
   const carrega = useCallback(async () => {
     const { data: s } = await db.auth.getSession();
     if (!s.session) return router.replace("/entrar");
-    const { data: admin } = await db.rpc("eh_admin");
-    if (!admin) return setEstado("negado");
-    const { data } = await db.from("chamados").select("id,loja_id,numero,motivo,status,atualizado_em,lojas(nome,slug,whatsapp)").order("atualizado_em", { ascending: false });
-    setLista((data as unknown as Linha[]) ?? []);
+    const { data: quem } = await db.rpc("minha_equipe");
+    if (!quem) return setEstado("negado");
+    setEu(quem as Eu);
+    const { data } = await db.rpc("suporte_inbox");
+    setLista((data as Conversa[]) ?? []);
     setEstado("ok");
   }, [db, router]);
   useEffect(() => {
-    carrega();
-    const t = setInterval(carrega, 15000);
+    Promise.resolve().then(carrega);
+    const t = setInterval(carrega, 10000);
     return () => clearInterval(t);
   }, [carrega]);
 
-  async function muda(c: Linha, status: Chamado["status"]) {
-    const { error } = await db.from("chamados").update({ status }).eq("id", c.id);
-    setMsg(error ? error.message : status === "resolvido" ? "Chamado resolvido." : "Chamado reaberto.");
-    carrega();
-  }
-
-  const atual = lista.find((c) => c.id === aberto);
   const pendentes = lista.filter((c) => c.status === "aguardando_equipe").length;
-  const visiveis = filtro === "pendentes" ? lista.filter((c) => c.status !== "resolvido") : lista;
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return lista.filter((c) => {
+      if (filtro === "abertas" && c.status !== "aguardando_equipe") return false;
+      if (filtro === "aguardando_lojista" && c.status !== "aguardando_lojista") return false;
+      if (filtro === "resolvido" && c.status !== "resolvido") return false;
+      if (q && !`${c.loja_nome} ${c.motivo} ${c.numero} ${c.ultima_texto ?? ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [lista, filtro, busca]);
+  const atual = lista.find((c) => c.id === aberto) ?? null;
 
-  const casca = (children: React.ReactNode) => (
-    <div className="painel">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
+  if (estado === "carregando") return <div className="painel grid place-items-center" />;
+  if (estado === "negado" || !eu) return <div className="painel grid min-h-screen place-items-center p-6"><div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center"><h1 className="text-xl font-extrabold">Acesso restrito</h1><p className="mt-1 text-sm text-zinc-500">Esta área é só da equipe de suporte.</p></div></div>;
+
+  const admin = eu.papel === "admin";
+  return (
+    <div className="painel flex h-[100dvh] flex-col">
+      <header className="z-30 shrink-0 border-b border-zinc-200/70 bg-white">
+        <div className="flex items-center gap-x-3 px-3 py-2.5 sm:px-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/cubo.svg" alt="" className="h-8 w-auto" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/wordmark-claro.png" alt="Catalogol" className="h-[18px] w-auto" />
-          <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Admin</span>
-          <nav className="sem-barra -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 text-sm font-semibold [&_a]:shrink-0 [&_a]:whitespace-nowrap sm:mx-0 sm:ml-auto sm:w-auto sm:flex-wrap sm:justify-end sm:overflow-visible sm:px-0">
-            <Link href="/admin" className={btn}>Lojas</Link>
-            <Link href="/admin/parceiros" className={btn}>Parceiros</Link>
-            <Link href="/admin/escudos" className={btn}>Escudos</Link>
+          <img src="/logo/wordmark-claro.png" alt="Catalogol" className="hidden h-[18px] w-auto sm:block" />
+          <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Suporte</span>
+          <span className="hidden text-xs text-zinc-500 sm:block">{eu.nome}</span>
+          <nav className="sem-barra ml-auto flex gap-2 text-sm font-semibold [&_a]:whitespace-nowrap">
+            {admin && <button className={btn} onClick={() => setEquipe((v) => !v)}>👥 Atendentes</button>}
+            {admin && <Link href="/admin" className={btn}>Lojas</Link>}
+            {admin && <Link href="/admin/parceiros" className={`${btn} hidden sm:block`}>Parceiros</Link>}
+            {!admin && <button className={btn} onClick={async () => { await db.auth.signOut(); router.replace("/entrar"); }}>Sair</button>}
           </nav>
         </div>
       </header>
-      <main className="p-entra mx-auto max-w-4xl p-4 sm:p-8">{children}</main>
-    </div>
-  );
+      {equipe && admin && <div className="shrink-0 overflow-y-auto px-3"><Atendentes db={db} aoFechar={() => setEquipe(false)} /></div>}
 
-  if (estado === "carregando") return <div className="painel grid place-items-center" />;
-  if (estado === "negado") return casca(<div className={card}><h1 className="text-xl font-extrabold">Acesso restrito</h1></div>);
-
-  if (atual)
-    return casca(
-      <div>
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">{atual.motivo}</h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              #{atual.numero} · {atual.lojas?.nome ?? "Loja"} · {hora(atual.atualizado_em)}
-              {atual.lojas?.whatsapp && <> · <a className="font-semibold text-[#0a5cff]" href={`https://wa.me/55${atual.lojas.whatsapp.replace(/\D/g, "").replace(/^55/, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
-            </p>
-            <div className="mt-2"><Selo cor={SELO_STATUS[atual.status].cor}>{SELO_STATUS[atual.status].rotulo}</Selo></div>
-          </div>
-          <div className="flex gap-2">
-            <button className={btn} onClick={() => setAberto(null)}>← Voltar</button>
-            {atual.status === "resolvido" ? <button className={btn} onClick={() => muda(atual, "aguardando_equipe")}>Reabrir</button> : <button className={btnPreto} onClick={() => muda(atual, "resolvido")}>Marcar como resolvido</button>}
-          </div>
-        </div>
-        <FichaLoja db={db} lojaId={atual.loja_id} />
-        <Conversa db={db} chamadoId={atual.id} souEquipe resolvido={atual.status === "resolvido"} aoMudar={carrega} />
-      </div>,
-    );
-
-  return casca(
-    <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Suporte</h1>
-          <p className="mt-1 text-sm text-zinc-500">{pendentes} aguardando resposta da equipe.</p>
-        </div>
-        <div className="flex gap-2">
-          <button className={filtro === "pendentes" ? btnPreto : btn} onClick={() => setFiltro("pendentes")}>Em aberto</button>
-          <button className={filtro === "todos" ? btnPreto : btn} onClick={() => setFiltro("todos")}>Todos</button>
-        </div>
-      </div>
-      <div className="space-y-3">
-        {visiveis.map((c) => (
-          <button key={c.id} onClick={() => setAberto(c.id)} className={`${card} flex w-full items-center justify-between gap-3 text-left transition hover:border-zinc-300`}>
-            <div className="min-w-0">
-              <p className="truncate font-bold">{c.lojas?.nome ?? "Loja"} · {c.motivo}</p>
-              <p className="text-xs text-zinc-500">#{c.numero} · atualizado em {hora(c.atualizado_em)}</p>
+      <div className="flex min-h-0 flex-1">
+        <aside className={`${atual ? "hidden md:flex" : "flex"} w-full min-h-0 shrink-0 flex-col border-r border-zinc-200 bg-white md:w-[360px]`}>
+          <div className="space-y-2 border-b border-zinc-100 p-3">
+            <div className="flex items-baseline justify-between"><h1 className="text-lg font-extrabold">Conversas</h1><span className="text-xs text-zinc-500">{pendentes} para responder</span></div>
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar loja, assunto ou mensagem…" className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm outline-none focus:border-zinc-400" />
+            <div className="sem-barra -mx-1 flex gap-1.5 overflow-x-auto px-1 text-xs font-semibold">
+              {FILTROS.map((f) => (
+                <button key={f.id} onClick={() => setFiltro(f.id)} className={`shrink-0 rounded-full px-3 py-1 ${filtro === f.id ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"}`}>{f.rotulo}</button>
+              ))}
             </div>
-            <Selo cor={c.status === "aguardando_equipe" ? "vermelho" : SELO_STATUS[c.status].cor}>{c.status === "aguardando_equipe" ? "Responder" : SELO_STATUS[c.status].rotulo}</Selo>
-          </button>
-        ))}
-        {visiveis.length === 0 && <p className={`${card} text-center text-sm text-zinc-500`}>Nenhum chamado por aqui.</p>}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {visiveis.map((c) => {
+              const precisa = c.status === "aguardando_equipe";
+              const previa = c.ultima_texto || (c.ultima_anexos > 0 ? "📷 Imagem" : "");
+              return (
+                <button key={c.id} onClick={() => setAberto(c.id)} className={`flex w-full items-center gap-3 border-b border-zinc-100 px-3 py-3 text-left transition hover:bg-zinc-50 ${aberto === c.id ? "bg-blue-50/70" : ""}`}>
+                  <Avatar nome={c.loja_nome} logo={c.logo_url} tam={46} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2"><p className={`truncate text-[14px] ${precisa ? "font-extrabold" : "font-bold"}`}>{c.loja_nome}</p><span className={`shrink-0 text-[11px] ${precisa ? "font-bold text-[#0A5CFF]" : "text-zinc-400"}`}>{quando(c.atualizado_em)}</span></div>
+                    <p className="truncate text-xs text-zinc-500">#{c.numero} · {c.motivo}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={`truncate text-[13px] ${precisa ? "font-semibold text-zinc-800" : "text-zinc-500"}`}>{c.ultima_autor === "equipe" ? "Você: " : ""}{previa}</p>
+                      {precisa ? <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0A5CFF]" title="Precisa responder" /> : <span className="shrink-0 text-[10px] font-semibold text-zinc-400">{SELO_STATUS[c.status].rotulo}</span>}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {visiveis.length === 0 && <p className="p-8 text-center text-sm text-zinc-500">{filtro === "abertas" ? "Tudo respondido por aqui. 🎉" : "Nenhuma conversa nesse filtro."}</p>}
+          </div>
+        </aside>
+        <section className={`${atual ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
+          {atual ? <ChatEquipe key={atual.id} db={db} c={atual} eu={eu} aoMudar={carrega} aoVoltar={() => setAberto(null)} /> : (
+            <div className="grid h-full place-items-center bg-zinc-50 p-6 text-center text-zinc-500"><div><p className="text-4xl">💬</p><p className="mt-2 text-sm font-semibold">Escolha uma conversa para atender</p></div></div>
+          )}
+        </section>
       </div>
-    </>,
+    </div>
   );
 }

@@ -31,45 +31,15 @@ function Linha({ t, children }: { t: string; children: React.ReactNode }) {
 }
 
 /** Ficha da loja para a equipe: tudo o que ajuda a entender o chamado sem pedir print ao lojista. */
-export default function FichaLoja({ db, lojaId }: { db: SupabaseClient; lojaId: string }) {
+export default function FichaLoja({ db, lojaId, fechada = false }: { db: SupabaseClient; lojaId: string; fechada?: boolean }) {
   const [d, setD] = useState<Dados | null>(null);
-  const [aberta, setAberta] = useState(true);
+  const [aberta, setAberta] = useState(!fechada);
 
   useEffect(() => {
     let vivo = true;
     (async () => {
-      const [l, em, pr, pa, pe, pp, ft, cp] = await Promise.all([
-        db.from("lojas").select("*").eq("id", lojaId).maybeSingle(),
-        db.rpc("admin_emails"),
-        db.from("produtos").select("id,ativo,preco", { count: "exact" }).eq("loja_id", lojaId).limit(5000),
-        db.from("pedidos").select("id", { count: "exact", head: true }).eq("loja_id", lojaId),
-        db.from("pedidos").select("criado_em").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(1),
-        db.from("pedidos").select("id", { count: "exact", head: true }).eq("loja_id", lojaId).eq("pagamento_status", "approved"),
-        db.from("produto_fotos").select("produto_id").eq("loja_id", lojaId).limit(30000),
-        db.from("comprovantes_pagamento").select("id", { count: "exact", head: true }).eq("loja_id", lojaId).eq("status", "pendente"),
-      ]);
-      const loja = (l.data ?? {}) as Record<string, unknown>;
-      let fornecedor: string | null = null;
-      if (loja.fornecedor_id) {
-        const { data: f } = await db.from("fornecedores").select("nome").eq("id", loja.fornecedor_id as string).maybeSingle();
-        fornecedor = (f as { nome?: string } | null)?.nome ?? "Fornecedor";
-      }
-      const prods = (pr.data as { id: string; ativo: boolean; preco: number | null }[] | null) ?? [];
-      const comFoto = new Set(((ft.data as { produto_id: string }[] | null) ?? []).map((x) => x.produto_id));
-      if (!vivo) return;
-      setD({
-        email: ((em.data as { loja_id: string; email: string }[] | null) ?? []).find((x) => x.loja_id === lojaId)?.email ?? "sem e-mail",
-        loja,
-        produtos: pr.count ?? prods.length,
-        produtosAtivos: prods.filter((p) => p.ativo).length,
-        semFoto: prods.filter((p) => p.ativo && !comFoto.has(p.id)).length,
-        semPreco: prods.filter((p) => p.ativo && !p.preco).length,
-        pedidos: pa.count ?? 0,
-        pedidosPagos: pp.count ?? 0,
-        ultimoPedido: ((pe.data as { criado_em: string }[] | null) ?? [])[0]?.criado_em ?? null,
-        fornecedor,
-        comprovantePendente: (cp.count ?? 0) > 0,
-      });
+      const { data } = await db.rpc("suporte_ficha", { p_loja: lojaId });
+      if (vivo && data) setD(data as Dados);
     })();
     return () => { vivo = false; };
   }, [db, lojaId]);

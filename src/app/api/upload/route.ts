@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const { data: admin } = await db.rpc("eh_admin");
     if (!admin) return Response.json({ erro: "Só o administrador sobe escudos." }, { status: 403 });
     pasta = "escudos";
-  } else if (tipo === "suporte" && (await db.rpc("eh_admin")).data) {
+  } else if (tipo === "suporte" && (await db.rpc("eh_equipe")).data) {
     pasta = "suporte";
   } else {
     const { data: loja } = await db.from("lojas").select("id").eq("dono_id", sessao.user.id).maybeSingle();

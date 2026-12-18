@@ -5,7 +5,7 @@ import { useMsg } from "../Aviso";
 import { btnPreto, campo, card } from "../ui";
 import type { supabaseBrowser } from "@/lib/supabase/browser";
 
-export type Mensagem = { id: string; autor: "lojista" | "equipe"; texto: string; anexos: string[]; criado_em: string };
+export type Mensagem = { id: string; autor: "lojista" | "equipe"; texto: string; anexos: string[]; criado_em: string; atendente_nome?: string | null };
 type Db = ReturnType<typeof supabaseBrowser>;
 
 /** Pede ao servidor para avisar por e-mail (não atrapalha nada se falhar). */
@@ -27,7 +27,7 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
   const fim = useRef<HTMLDivElement>(null);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("chamado_mensagens").select("id,autor,texto,anexos,criado_em").eq("chamado_id", chamadoId).order("criado_em");
+    const { data } = await db.from("chamado_mensagens").select("id,autor,texto,anexos,criado_em,atendente_nome").eq("chamado_id", chamadoId).order("criado_em");
     setMsgs((data as unknown as Mensagem[]) ?? []);
   }, [db, chamadoId]);
 
@@ -76,7 +76,7 @@ export default function Conversa({ db, chamadoId, souEquipe, resolvido, aoMudar 
           return (
             <div key={m.id} className={`flex ${meu ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${meu ? "p-btn-primario" : "border border-zinc-200 bg-white text-zinc-800"}`}>
-                <p className={`mb-0.5 text-[11px] font-bold uppercase tracking-wide ${meu ? "text-white/70" : "text-zinc-400"}`}>{m.autor === "equipe" ? "Equipe Catalogol" : "Lojista"}</p>
+                <p className={`mb-0.5 text-[11px] font-bold uppercase tracking-wide ${meu ? "text-white/70" : "text-zinc-400"}`}>{m.autor === "equipe" ? (m.atendente_nome ? `${m.atendente_nome} · Catalogol` : "Equipe Catalogol") : "Lojista"}</p>
                 {m.texto && <p className="whitespace-pre-wrap break-words leading-relaxed">{m.texto}</p>}
                 {m.anexos?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">

@@ -89,6 +89,11 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     let comoAdmin = false;
     try { comoAdmin = !!localStorage.getItem("catalogol:admin-sessao"); } catch {}
     if ((l as { so_parceiro?: boolean } | null)?.so_parceiro && !comoAdmin) return router.replace("/parceiro");
+    if (!l) {
+      // Atendente do suporte não tem loja: vai direto para a caixa de entrada.
+      const { data: at } = await db.rpc("eh_atendente");
+      if (at) return router.replace("/admin/suporte");
+    }
     setLoja((l as LojaPainel) ?? null);
     setEstado(l ? "ok" : "sem-loja");
   }, [db, router]);

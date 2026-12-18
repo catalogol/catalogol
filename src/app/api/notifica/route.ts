@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const { data: visivel } = await usuario.from("chamado_mensagens").select("id").eq("id", id).maybeSingle();
     if (!visivel) return Response.json({ erro: "Sem acesso." }, { status: 403 });
     const { data: m } = await db.from("chamado_mensagens").update({ notificado_em: new Date().toISOString() }).eq("id", id).is("notificado_em", null).gte("criado_em", desde).select("autor,texto,chamado_id").maybeSingle();
-    if (!m) return Response.json({ ok: false });
+    if (!m || m.autor === "nota") return Response.json({ ok: false });
     const { data: c } = await db.from("chamados").select("numero,motivo,loja_id").eq("id", m.chamado_id).maybeSingle();
     const { data: loja } = c ? await db.from("lojas").select("nome,dono_id,notificacoes").eq("id", c.loja_id).maybeSingle() : { data: null };
     if (!c || !loja) return Response.json({ ok: false });
