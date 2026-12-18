@@ -448,6 +448,7 @@ export default function Aparencia() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <CampoCor rotulo="Cor principal" dica="Preços, destaques e detalhes da loja." valor={e.cor_principal} onChange={(v) => setE({ ...e, cor_principal: v })} />
           <CampoCor rotulo="Botão de compra" dica="“Adicionar ao carrinho”, “Finalizar compra” e “Pagar”. Sem escolher, usa o padrão da loja." valor={e.vitrine.corBotao ?? e.cor_principal} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, corBotao: v } })} onReset={e.vitrine.corBotao ? () => setE({ ...e, vitrine: { ...e.vitrine, corBotao: null } }) : undefined} />
+          <CampoCor rotulo="Cor dos valores" dica="Preços nos cards, na página do produto e no carrinho. Sem escolher, usa a cor principal." valor={e.vitrine.corPreco ?? e.cor_principal} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, corPreco: v } })} onReset={e.vitrine.corPreco ? () => setE({ ...e, vitrine: { ...e.vitrine, corPreco: null } }) : undefined} />
           <CampoCor rotulo="Ícones e textos do menu (topo)" dica="Menu, busca, carrinho e links do cabeçalho. Automática = branco em topo escuro e preto em topo claro." valor={e.vitrine.corMenu ?? "#ffffff"} onChange={(v) => setE({ ...e, vitrine: { ...e.vitrine, corMenu: v } })} onReset={e.vitrine.corMenu ? () => setE({ ...e, vitrine: { ...e.vitrine, corMenu: null } }) : undefined} rotuloReset="Automática" />
         </div>
       </Secao>

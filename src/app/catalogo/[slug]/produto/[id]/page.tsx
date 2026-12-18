@@ -66,7 +66,7 @@ export default async function Produto({ params }: { params: Promise<{ slug: stri
 
           <div className="flex flex-wrap items-center gap-3">
             {desconto > 0 && <span className="text-lg font-medium text-zinc-400 line-through">{brl(p.preco_antigo)}</span>}
-            <span className="text-4xl font-extrabold tracking-tight">{brl(p.preco)}</span>
+            <span className="text-4xl font-extrabold tracking-tight" style={{ color: "var(--cor-preco, inherit)" }}>{brl(p.preco)}</span>
             {desconto > 0 && (
               <span className="rounded-lg px-3 py-1.5 text-sm font-extrabold" style={{ background: cor, color: textoSobre(cor) }}>-{desconto}% OFF</span>
             )}

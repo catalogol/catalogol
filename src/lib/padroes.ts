@@ -23,6 +23,8 @@ export type ConfigVitrine = {
   avisoTexto: string | null;
   /** Cor dos botões de compra (Adicionar ao carrinho, Finalizar, Pagar). null = padrão. */
   corBotao: string | null;
+  /** Cor dos valores (preços) na loja. null = cor principal. */
+  corPreco: string | null;
   /** Cor dos ícones e textos do menu do topo. null = automática (clara ou escura conforme o fundo). */
   corMenu: string | null;
   /** Textos das páginas de informações do rodapé editados pelo lojista (por id). Vazio = texto padrão. */
@@ -51,7 +53,7 @@ export type ConfigVitrine = {
   /** Menu do topo: mostrar Clubes/Seleções e quais categorias aparecem (null = automático, as 6 com mais produtos). */
   menu: { clubes: boolean; selecoes: boolean; categorias: string[] | null };
 };
-export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corMenu: null, politicas: {}, politicasExtras: [], empresa: { razao: "", cnpj: "", email: "", endereco: "" }, modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol", pecas: [], layoutVitrines: "carrossel", menu: { clubes: true, selecoes: true, categorias: null } };
+export const VITRINE_PADRAO: ConfigVitrine = { ligas: { visivel: false, ocultas: [] }, categorias: { visivel: false, ocultas: [], extras: [] }, depoimentos: { visivel: true }, imagens: {}, favicon: null, tema: "claro", lancamentos: [], lancamentosManual: false, logoAltura: 44, avisoTexto: null, corBotao: null, corPreco: null, corMenu: null, politicas: {}, politicasExtras: [], empresa: { razao: "", cnpj: "", email: "", endereco: "" }, modoVenda: "ambos", mostrarWhats: true, jaVende: [], origemProdutos: null, seoTitulo: null, seoDescricao: null, nicho: "futebol", pecas: [], layoutVitrines: "carrossel", menu: { clubes: true, selecoes: true, categorias: null } };
 /** Loja de demonstração: continua com ligas e categorias ligadas e com as artes da Catalogol. */
 export const LOJA_DEMO = "demonstracao";
 /** `demo`: a loja de demonstração nunca mostra o WhatsApp, mesmo que o número esteja no cadastro. */
@@ -69,6 +71,7 @@ export function lerVitrine(v: unknown, secoesLigadas = false, demo = false): Con
     tema: o.tema === "escuro" ? "escuro" : "claro",
     lancamentos: lista((o as { lancamentos?: unknown }).lancamentos),
     avisoTexto: (() => { const c = (o as { avisoTexto?: unknown }).avisoTexto; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
+    corPreco: (() => { const c = (o as { corPreco?: unknown }).corPreco; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     corBotao: (() => { const c = (o as { corBotao?: unknown }).corBotao; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     corMenu: (() => { const c = (o as { corMenu?: unknown }).corMenu; return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : null; })(),
     politicasExtras: (() => { const x = (o as { politicasExtras?: unknown }).politicasExtras; if (!Array.isArray(x)) return []; return x.flatMap((i): { id: string; t: string; x: string }[] => { const r = i as { id?: unknown; t?: unknown; x?: unknown }; return typeof r?.id === "string" && /^[a-z0-9-]{1,30}$/.test(r.id) && typeof r.t === "string" && r.t.trim() ? [{ id: r.id, t: r.t.trim().slice(0, 60), x: typeof r.x === "string" ? r.x.slice(0, 6000) : "" }] : []; }).slice(0, 10); })(),

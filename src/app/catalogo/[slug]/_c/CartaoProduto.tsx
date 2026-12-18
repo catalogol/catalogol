@@ -27,7 +27,7 @@ export default function CartaoProduto({ slug, p, cor, largura, compra = false }:
         )}
       </div>
       <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{p.nome}</p>
-      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-base font-extrabold" style={{ color: cor }}>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-base font-extrabold" style={{ color: `var(--cor-preco, ${cor})` }}>
         {brl(p.preco)}
         <Estrelas tamanho={12} />
       </p>

@@ -71,7 +71,7 @@ export default function CompraRapida({
         ))}
       </div>
       {aviso && <p className="mt-1 text-xs font-semibold text-red-600">{aviso}</p>}
-      <button type="button" onClick={adiciona} className="mt-2 w-full rounded-lg px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide text-white sm:text-[13px]" style={{ background: cor }}>
+      <button type="button" onClick={adiciona} className="mt-2 w-full rounded-lg px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide text-white sm:text-[13px]" style={{ background: `var(--cor-botao, ${cor})`, color: "var(--cor-botao-texto, #fff)" }}>
         {ok ? "Adicionado ✓" : "Adicionar ao carrinho"}
       </button>
     </div>

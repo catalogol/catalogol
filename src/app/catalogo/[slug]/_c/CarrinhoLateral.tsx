@@ -86,7 +86,7 @@ export default function CarrinhoLateral({ slug, cor }: { slug: string; cor: stri
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-[15px] font-medium leading-snug">{i.nome}</p>
-                  <p className="shrink-0 text-sm font-bold" style={{ color: cor }}>{brl(i.preco)}</p>
+                  <p className="shrink-0 text-sm font-bold" style={{ color: `var(--cor-preco, ${cor})` }}>{brl(i.preco)}</p>
                 </div>
                 <p className="mt-1 text-sm text-zinc-500">
                   Tamanho {i.tamanho}
