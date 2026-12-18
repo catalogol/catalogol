@@ -5,7 +5,7 @@ import { useLoja } from "../LojaContext";
 import { useMsg } from "../Aviso";
 import { btn, btnPreto, campo, card, Selo, Titulo } from "../ui";
 
-type Estado = { fornecedor_id: string | null; forn_intervalo: number; forn_margem: number; forn_ultimo: string | null; forn_proximo: string | null; forn_resumo: string | null; forn_preco_modo: "margem" | "manual" };
+type Estado = { fornecedor_id: string | null; forn_intervalo: number; forn_margem: number; forn_ultimo: string | null; forn_proximo: string | null; forn_resumo: string | null; forn_auto: boolean; forn_preco_modo: "margem" | "manual" };
 const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "ainda não rodou");
 
 export default function Fornecedor() {
@@ -17,7 +17,7 @@ export default function Fornecedor() {
   const [forn, setForn] = useState<{ nome: string; logo_url: string | null } | null>(null);
 
   const carrega = useCallback(async () => {
-    const { data } = await db.from("lojas").select("fornecedor_id,forn_intervalo,forn_margem,forn_ultimo,forn_proximo,forn_resumo,forn_preco_modo").eq("id", loja.id).single();
+    const { data } = await db.from("lojas").select("fornecedor_id,forn_intervalo,forn_margem,forn_ultimo,forn_proximo,forn_resumo,forn_auto,forn_preco_modo").eq("id", loja.id).single();
     const { data: f } = await db.rpc("meu_fornecedor");
     setForn((f as { nome: string; logo_url: string | null }[] | null)?.[0] ?? null);
     if (data) { setE(data as Estado); setMargem(String(data.forn_margem ?? 20).replace(".", ",")); }
@@ -34,7 +34,7 @@ export default function Fornecedor() {
     setMsg(r.ok ? `Catálogo atualizado: ${j.resumo}.` : j.erro ?? "Falha ao atualizar.");
     await carrega();
   }
-  async function salva(campoNome: "forn_intervalo" | "forn_margem" | "forn_preco_modo", valor: number | string) {
+  async function salva(campoNome: "forn_intervalo" | "forn_margem" | "forn_preco_modo" | "forn_auto", valor: number | string | boolean) {
     const { error } = await db.from("lojas").update({ [campoNome]: valor }).eq("id", loja.id);
     setMsg(error ? "Não consegui salvar." : "Salvo.");
     await carrega();
@@ -65,15 +65,26 @@ export default function Fornecedor() {
                 </div>
               </div>
             </div>
-            <p className="text-sm text-zinc-500">Última atualização: {quando(e.forn_ultimo)}. Próxima: {quando(e.forn_proximo)}.{e.forn_resumo ? ` (${e.forn_resumo})` : ""}</p>
-            <div>
-              <p className="mb-1.5 text-sm font-semibold text-zinc-800">Atualizar o catálogo a cada</p>
-              <div className="flex gap-2">
-                {[2, 12, 24].map((h) => (
-                  <button key={h} onClick={() => salva("forn_intervalo", h)} className={e.forn_intervalo === h ? btnPreto : btn}>{h}h</button>
-                ))}
+            <p className="text-sm text-zinc-500">Última atualização: {quando(e.forn_ultimo)}. {e.forn_auto ? `Próxima: ${quando(e.forn_proximo)}.` : "Atualização automática pausada."}{e.forn_resumo ? ` (${e.forn_resumo})` : ""}</p>
+            <div className="flex items-start justify-between gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+              <div>
+                <p className="text-sm font-semibold text-zinc-800">Atualização automática</p>
+                <p className="mt-0.5 text-xs text-zinc-500">{e.forn_auto ? "Ligada: o catálogo e o estoque do fornecedor entram sozinhos no intervalo escolhido." : "Desligada: nada muda na sua loja sozinho. Use “Forçar atualização agora” quando quiser puxar o catálogo."}</p>
               </div>
+              <button role="switch" aria-checked={e.forn_auto} onClick={() => salva("forn_auto", !e.forn_auto)} className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${e.forn_auto ? "bg-[#0A5CFF]" : "bg-zinc-300"}`}>
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${e.forn_auto ? "left-[22px]" : "left-0.5"}`} />
+              </button>
             </div>
+            {e.forn_auto && (
+              <div>
+                <p className="mb-1.5 text-sm font-semibold text-zinc-800">Atualizar o catálogo a cada</p>
+                <div className="flex gap-2">
+                  {[2, 12, 24].map((h) => (
+                    <button key={h} onClick={() => salva("forn_intervalo", h)} className={e.forn_intervalo === h ? btnPreto : btn}>{h}h</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div>
               <p className="mb-1.5 text-sm font-semibold text-zinc-800">Como definir o preço de venda</p>
               <div className="flex flex-wrap gap-2">
@@ -94,7 +105,7 @@ export default function Fornecedor() {
               )}
             </div>
             <button className={btnPreto} onClick={agora} disabled={ocupado || !loja.ativa}>{ocupado ? "Atualizando, pode levar até 1 minuto…" : "Forçar atualização agora"}</button>
-            <p className="text-xs text-zinc-500">Puxa na hora o catálogo e o estoque do fornecedor, sem esperar o próximo horário. Depois disso, o intervalo escolhido recomeça a contar.</p>
+            <p className="text-xs text-zinc-500">Puxa na hora o catálogo e o estoque do fornecedor, sem esperar o próximo horário. Com a atualização automática ligada, o intervalo escolhido recomeça a contar depois disso.</p>
             <p className="text-xs text-zinc-400">Para trocar de fornecedor, fale com o suporte.</p>
           </div>
         </>
