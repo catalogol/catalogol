@@ -34,6 +34,8 @@ type Parceiro = { tipo: "fornecedor" | "vendedor"; id: string; nome: string; cod
 type Aba = "pagantes" | "ativas" | "aguardando" | "inativas" | "desenvolvimento";
 type Ordem = "nome" | "plano" | "venc" | "criada" | "produtos";
 type Filtro = "todas" | "vencendo" | "atraso";
+type Origem = { chave: string; rotulo: string; tipo: "normal" | "fornecedor" | "parceiro" | "indicacao" };
+const COR_ORIGEM: Record<Origem["tipo"], string> = { normal: "bg-zinc-100 text-zinc-600", fornecedor: "bg-blue-50 text-blue-700", parceiro: "bg-violet-50 text-violet-700", indicacao: "bg-amber-50 text-amber-700" };
 const POR_PAGINA = 20;
 const slugAuto = (nome: string, atual: { nome: string; slug: string }) => (atual.slug === "" || atual.slug === slugSimples(atual.nome) ? slugSimples(nome) : atual.slug);
 const slugSimples = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -92,6 +94,7 @@ function AdminInterno() {
   const [ordem, setOrdem] = useState<Ordem>("criada");
   const [asc, setAsc] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [origemSel, setOrigemSel] = useState("todas");
   const [pagina, setPagina] = useState(0);
   const [aberta, setAberta] = useState<string | null>(null);
   const [parceiroAberto, setParceiroAberto] = useState<string | null>(null);
@@ -233,10 +236,39 @@ function AdminInterno() {
     atualiza(l.id, { pago_ate: base.toISOString().slice(0, 10), ativa: true });
   }
 
+  /** De onde a loja veio: link normal, um fornecedor/parceiro (link de divulgação) ou indicação de outro lojista. */
+  const origemDe = useCallback((l: Loja): Origem => {
+    if (l.indicado_por) {
+      const p = parceiros.find((x) => x.loja_id === l.indicado_por);
+      if (p) return { chave: `p:${p.id}`, rotulo: p.nome, tipo: p.tipo === "fornecedor" ? "fornecedor" : "parceiro" };
+      const ind = lojas.find((x) => x.id === l.indicado_por);
+      return { chave: "ind", rotulo: ind ? `Indicação de ${ind.nome}` : "Indicação de lojista", tipo: "indicacao" };
+    }
+    if (l.fornecedor_id) {
+      const p = parceiros.find((x) => x.id === l.fornecedor_id);
+      return { chave: `p:${l.fornecedor_id}`, rotulo: p?.nome ?? "Fornecedor", tipo: "fornecedor" };
+    }
+    return { chave: "normal", rotulo: "Link normal", tipo: "normal" };
+  }, [lojas, parceiros]);
+
+  const resumoOrigens = useMemo(() => {
+    const m = new Map<string, { chave: string; rotulo: string; tipo: Origem["tipo"]; total: number; pagantes: number }>();
+    for (const l of lojas) {
+      if (l.conta_teste || l.em_desenvolvimento) continue;
+      const o = origemDe(l);
+      const r = m.get(o.chave) ?? { chave: o.chave, rotulo: o.chave === "ind" ? "Indicação de lojista" : o.rotulo, tipo: o.tipo, total: 0, pagantes: 0 };
+      r.total++;
+      if (grupoDe(l) === "pagantes") r.pagantes++;
+      m.set(o.chave, r);
+    }
+    return [...m.values()].sort((a, b) => (a.chave === "normal" ? -1 : b.chave === "normal" ? 1 : b.total - a.total));
+  }, [lojas, origemDe]);
+
   const buscadas = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return q ? lojas.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (!/[a-z@]/.test(q) && (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000"))) : lojas;
-  }, [lojas, busca, emails]);
+    const base = origemSel === "todas" ? lojas : lojas.filter((l) => origemDe(l).chave === origemSel);
+    return q ? base.filter((l) => l.nome.toLowerCase().includes(q) || l.slug.includes(q) || (emails[l.id] ?? "").toLowerCase().includes(q) || (!/[a-z@]/.test(q) && (l.whatsapp ?? "").includes(q.replace(/\D/g, "") || "\u0000"))) : base;
+  }, [lojas, busca, emails, origemSel, origemDe]);
 
   const contagem = useMemo(() => {
     const c = { pagantes: 0, ativas: 0, aguardando: 0, inativas: 0, desenvolvimento: 0 };
@@ -414,7 +446,19 @@ function AdminInterno() {
         </section>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <section className="mt-6">
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">De onde vieram (sem testes) · total e pagantes</p>
+        <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <button onClick={() => { setOrigemSel("todas"); setPagina(0); }} className={`rounded-full border px-3 py-1.5 ${origemSel === "todas" ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400"}`}>Todas {resumoOrigens.reduce((t, r) => t + r.total, 0)}</button>
+          {resumoOrigens.map((r) => (
+            <button key={r.chave} onClick={() => { setOrigemSel(origemSel === r.chave ? "todas" : r.chave); setPagina(0); }} className={`rounded-full border px-3 py-1.5 ${origemSel === r.chave ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400"}`}>
+              {r.rotulo} <span className="ml-1 opacity-70">{r.total} · {r.pagantes} pagantes</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl bg-zinc-100 p-1 text-sm font-semibold">
           {([["pagantes", "Pagantes"], ["ativas", "Ativas (teste e gratuitas)"], ["aguardando", "Aguardando pagamento"], ["inativas", "Inativas"], ["desenvolvimento", "Em desenvolvimento"]] as [Aba, string][]).map(([k, r]) => (
             <button key={k} onClick={() => { setAba(k); setFiltro("todas"); setPagina(0); }} className={`rounded-lg px-3.5 py-1.5 transition ${aba === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>
@@ -487,11 +531,12 @@ function AdminInterno() {
 
       <div className={`${card} mt-4 overflow-hidden !p-0`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[1080px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
               <tr>
                 <th className="cursor-pointer px-4 py-3 font-semibold" onClick={() => ordena("nome")}>Loja{seta("nome")}</th>
                 <th className="px-3 py-3 font-semibold">Contato</th>
+                <th className="px-3 py-3 font-semibold">Origem</th>
                 <th className="px-3 py-3 font-semibold">Último acesso</th>
                 <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("plano")}>Plano e valor{seta("plano")}</th>
                 <th className="cursor-pointer px-3 py-3 font-semibold" onClick={() => ordena("venc")}>Vencimento{seta("venc")}</th>
@@ -517,6 +562,7 @@ function AdminInterno() {
                         <div className="break-all text-xs font-semibold text-zinc-700">{emails[l.id] ?? "—"}</div>
                         {zap ? <a href={`https://wa.me/55${zap.replace(/^55/, "")}`} target="_blank" className="text-xs text-zinc-500 hover:underline">{l.whatsapp}</a> : <span className="text-xs text-zinc-400">—</span>}
                       </td>
+                      <td className="px-3 py-3">{(() => { const o = origemDe(l); return <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${COR_ORIGEM[o.tipo]}`}>{o.rotulo}</span>; })()}</td>
                       <td className="px-3 py-3 text-xs">
                         {(() => { const v = visto(acessos[l.id], agora); return <><div className={`flex items-center gap-1.5 font-semibold ${v.online ? "text-emerald-700" : "text-zinc-600"}`}><span className={`h-2 w-2 rounded-full ${v.online ? "bg-emerald-500" : "bg-zinc-300"}`} />{v.txt}</div>{acessos[l.id]?.ultimo_login && <div className="mt-0.5 text-zinc-400">login {dataBr(acessos[l.id].ultimo_login)}</div>}</>; })()}
                       </td>
@@ -554,7 +600,7 @@ function AdminInterno() {
                     </tr>
                     {aberta === l.id && (
                       <tr className="bg-zinc-50/80">
-                        <td colSpan={8} className="px-4 py-4">
+                        <td colSpan={9} className="px-4 py-4">
                           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
                             <label className="flex items-center gap-2 font-semibold text-zinc-600">
                               Plano
@@ -601,7 +647,7 @@ function AdminInterno() {
                   </Fragment>
                 );
               })}
-              {visiveis.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</td></tr>}
+              {visiveis.length === 0 && <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-zinc-500">Nenhuma loja nesta lista.</td></tr>}
             </tbody>
           </table>
         </div>
