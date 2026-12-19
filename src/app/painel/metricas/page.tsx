@@ -86,18 +86,20 @@ export default function Metricas() {
   const noPer = useMemo(() => pedidos.filter((p) => { const t = new Date(p.criado_em).getTime(); return t >= a && t < b; }), [pedidos, a, b]);
   const validos = noPer.filter(vale);
   const faturamento = validos.reduce((s, p) => s + fat(p), 0);
-  // Só conta como pago o que o Mercado Pago aprovou (Pix ou cartão), nunca o status marcado à mão.
-  const pagosPer = noPer.filter((p) => p.pagamento_status === "approved");
+  // Pago = aprovado pelo Mercado Pago (Pix/cartão) ou marcado como Pago/Atendido pelo lojista. Pix e cartão contam só o que passou pelo checkout.
+  const pagoOk = (p: Pedido) => p.pagamento_status === "approved" || p.status === "pago" || p.status === "atendido";
+  const pagosPer = noPer.filter(pagoOk);
   const valorPagos = pagosPer.reduce((s, p) => s + valorPedido(p), 0);
-  const pixPagos = pagosPer.filter((p) => p.pagamento_meio === "bank_transfer");
-  const cartaoPagos = pagosPer.filter((p) => (p.pagamento_meio ?? "").includes("card"));
+  const aprovadosPer = noPer.filter((p) => p.pagamento_status === "approved");
+  const pixPagos = aprovadosPer.filter((p) => p.pagamento_meio === "bank_transfer");
+  const cartaoPagos = aprovadosPer.filter((p) => (p.pagamento_meio ?? "").includes("card"));
   const pendPer = noPer.filter((p) => p.status !== "cancelado" && !!p.pagamento_status && !["approved", "rejected", "cancelled"].includes(p.pagamento_status));
   const valorPend = pendPer.reduce((s, p) => s + Math.max(0, (p.total ?? 0) - Number(p.desconto ?? 0) + Number(p.frete_valor ?? 0)), 0);
   const ticket = validos.length ? faturamento / validos.length : 0;
 
   const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
-  // A meta do mês conta só pedidos pagos (aprovados pelo Mercado Pago), pela data do pedido.
-  const noMes = pedidos.filter((p) => p.pagamento_status === "approved" && new Date(p.criado_em) >= inicioMes).reduce((s, p) => s + valorPedido(p), 0);
+  // A meta do mês conta pedidos pagos (aprovados pelo Mercado Pago ou marcados como Pago/Atendido), pela data do pedido.
+  const noMes = pedidos.filter((p) => pagoOk(p) && new Date(p.criado_em) >= inicioMes).reduce((s, p) => s + valorPedido(p), 0);
   const diaDoMes = new Date().getDate();
   const diasNoMes = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const previsao = diaDoMes ? (noMes / diaDoMes) * diasNoMes : 0;
