@@ -76,6 +76,7 @@ export default function Numeros() {
   const [comps, setComps] = useState<Cp[]>([]);
   const [peds, setPeds] = useState<Pd[]>([]);
   const [diasGrafico, setDiasGrafico] = useState(30);
+  const [periodoVendas, setPeriodoVendas] = useState<"todas" | "30" | "mes">("todas");
   const [novasMes, setNovasMes] = useState<number | null>(null);
   const [churn, setChurn] = useState<number | null>(null);
 
@@ -252,6 +253,55 @@ export default function Numeros() {
               </div>
             </div>
           )}
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-zinc-700">Vendas pagas dos lojistas</h2>
+          {(() => {
+            const h = new Date().toISOString().slice(0, 10);
+            const mes = h.slice(0, 7);
+            const nomes = new Map(lojas.map((l) => [l.id, l]));
+            const pagos = peds.filter((p) => {
+              const l = nomes.get(p.loja_id);
+              if (!l || l.conta_teste) return false;
+              if (!(p.pagamento_status === "approved" || p.status === "pago" || p.status === "atendido")) return false;
+              if (periodoVendas === "30") return dias(h, p.criado_em) <= 30;
+              if (periodoVendas === "mes") return p.criado_em.slice(0, 7) === mes;
+              return true;
+            });
+            const por = new Map<string, { nome: string; qtd: number; valor: number; ultima: string }>();
+            pagos.forEach((p) => {
+              const x = por.get(p.loja_id) ?? { nome: nomes.get(p.loja_id)!.nome, qtd: 0, valor: 0, ultima: p.criado_em };
+              x.qtd += 1; x.valor += Number(p.total ?? 0); if (p.criado_em > x.ultima) x.ultima = p.criado_em; por.set(p.loja_id, x);
+            });
+            const lista = [...por.values()].sort((a, b) => b.valor - a.valor);
+            const total = lista.reduce((t, x) => t + x.valor, 0);
+            const qtdTotal = lista.reduce((t, x) => t + x.qtd, 0);
+            return (
+              <div className={`${card} !p-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-500"><b className="text-zinc-800">{lista.length}</b> {lista.length === 1 ? "loja vendeu" : "lojas venderam"} · {qtdTotal} {qtdTotal === 1 ? "pedido pago" : "pedidos pagos"} · <b className="text-zinc-800">{brl2(total)}</b>. Conta pedidos com pagamento aprovado ou marcados como Pago/Atendido pelo lojista. Do maior para o menor valor.</p>
+                  <div className="flex gap-1.5 text-xs font-semibold">
+                    {([["todas", "Tudo"], ["30", "30 dias"], ["mes", "Este mês"]] as const).map(([k, r]) => (
+                      <button key={k} onClick={() => setPeriodoVendas(k)} className={`rounded-full border px-3 py-1.5 ${periodoVendas === k ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600"}`}>{r}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-3 divide-y divide-zinc-100 text-sm">
+                  {lista.map((r, i) => (
+                    <div key={r.nome + i} className="flex items-center gap-3 py-2">
+                      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-zinc-400">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold text-zinc-900">{r.nome}</span>
+                      <span className="hidden shrink-0 text-xs text-zinc-500 sm:block">última {new Date(r.ultima).toLocaleDateString("pt-BR")}</span>
+                      <span className="w-24 shrink-0 text-right text-xs text-zinc-500">{r.qtd} pedido{r.qtd === 1 ? "" : "s"}</span>
+                      <b className="w-28 shrink-0 text-right tabular-nums">{brl2(r.valor)}</b>
+                    </div>
+                  ))}
+                  {lista.length === 0 && <p className="py-4 text-center text-zinc-500">Nenhuma venda paga neste período.</p>}
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         <section>
