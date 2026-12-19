@@ -35,7 +35,7 @@ export default function Inicio() {
       ]);
       setProd({ total: t.count ?? 0, ativos: a.count ?? 0, semPreco: s.count ?? 0 });
       setPedidos((ped.data as Pedido[]) ?? []);
-      const { data: ap } = await db.from("pedidos").select("total,desconto,frete_valor,valor_pago").eq("loja_id", loja.id).eq("pagamento_status", "approved").limit(20000);
+      const { data: ap } = await db.from("pedidos").select("total,desconto,frete_valor,valor_pago").eq("loja_id", loja.id).or("pagamento_status.eq.approved,status.in.(pago,atendido)").limit(20000);
       const lista = (ap as Pedido[]) ?? [];
       setPagos({ qtd: lista.length, valor: lista.reduce((s, p) => s + valorPedido(p), 0) });
     })();
