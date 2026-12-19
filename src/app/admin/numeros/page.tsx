@@ -76,6 +76,7 @@ export default function Numeros() {
   const [comps, setComps] = useState<Cp[]>([]);
   const [peds, setPeds] = useState<Pd[]>([]);
   const [diasGrafico, setDiasGrafico] = useState(30);
+  const [pagosTodos, setPagosTodos] = useState(false);
   const [novasMes, setNovasMes] = useState<number | null>(null);
   const [churn, setChurn] = useState<number | null>(null);
 
@@ -145,6 +146,8 @@ export default function Numeros() {
     const caixaMes = (k: string) => aprov.filter((p) => mesKey(p.pago_em!) === k).reduce((t, p) => t + Number(p.valor), 0);
     const caixa = meses.map((k) => ({ k, v: caixaMes(k) }));
     const caixaTotal = aprov.reduce((t, p) => t + Number(p.valor), 0);
+    const nomeDe = new Map(lojas.map((l) => [l.id, l.nome]));
+    const pagos = [...aprov].sort((a, b) => (b.pago_em! < a.pago_em! ? -1 : 1)).map((p) => ({ loja_id: p.loja_id, nome: nomeDe.get(p.loja_id) ?? "Loja removida", valor: Number(p.valor), plano: p.plano, quando: p.pago_em!, mes: mesKey(p.pago_em!) }));
 
     // Renovações previstas: lojas ativas que vencem na janela e quanto entra se renovarem.
     const janela = (n: number) => {
@@ -176,7 +179,7 @@ export default function Numeros() {
     const ranking = [...porLoja.values()].sort((a, b) => b.valor - a.valor);
     const movPagosSistema = vendas.filter((p) => p.pagamento_status === "approved").reduce((t, p) => t + Number(p.total ?? 0), 0);
 
-    return { movTotal, mov30, ranking, movPedidos: vendas.length, movPagosSistema, mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, pagantesDia, novasPagantes3m, caixa, caixaTotal, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
+    return { movTotal, mov30, ranking, movPedidos: vendas.length, movPagosSistema, mesAtual, gratis, totalCad: pagas.length, ativas, mrr, anuais, pagantes, inativas, aguardando, conversao, churnTotal, cadastros, pagantesMes, pagantesDia, novasPagantes3m, caixa, caixaTotal, pagos, j7: janela(7), j30: janela(30), j90: janela(90), atraso, comDevida, comTotal, saquePend, saquePago };
   }, [lojas, pags, coms, saques, comps, peds, diasGrafico]);
 
   // Projeção de 12 meses (cenário ajustável): base atual com perda mensal + novas lojas pagantes por mês.
@@ -306,6 +309,37 @@ export default function Numeros() {
             <p className="mb-3 text-xs text-zinc-500">Só conta pagamentos feitos pelo Pix/cartão do painel (total até agora: {brl2(m.caixaTotal)}). Pagamentos antigos confirmados na mão não aparecem aqui.</p>
             <Barras dados={m.caixa} cor="#0A5CFF" fmt={(n) => (n ? brl(n) : "—")} />
           </div>
+          {(() => {
+            const mesAtual = m.caixa[m.caixa.length - 1].k;
+            const lista = pagosTodos ? m.pagos : m.pagos.filter((x) => x.mes === mesAtual);
+            const total = lista.reduce((t, x) => t + x.valor, 0);
+            return (
+              <div className={`${card} mt-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-bold">Lojas que pagaram no checkout</h2>
+                    <p className="text-xs text-zinc-500">{lista.length} {lista.length === 1 ? "pagamento" : "pagamentos"} · {brl2(total)} · do mais recente para o mais antigo</p>
+                  </div>
+                  <div className="flex gap-1.5 text-xs font-semibold">
+                    <button onClick={() => setPagosTodos(false)} className={`rounded-full border px-3 py-1.5 ${!pagosTodos ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600"}`}>Este mês</button>
+                    <button onClick={() => setPagosTodos(true)} className={`rounded-full border px-3 py-1.5 ${pagosTodos ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-600"}`}>Todos</button>
+                  </div>
+                </div>
+                <ul className="mt-3 divide-y divide-zinc-100 text-sm">
+                  {lista.map((x, i) => (
+                    <li key={i} className="flex items-center gap-3 py-2">
+                      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-zinc-400">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold text-zinc-900">{x.nome}</span>
+                      <span className="hidden text-xs capitalize text-zinc-500 sm:block">{x.plano}</span>
+                      <span className="w-32 shrink-0 text-right text-xs text-zinc-500">{new Date(x.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
+                      <b className="w-24 shrink-0 text-right tabular-nums">{brl2(x.valor)}</b>
+                    </li>
+                  ))}
+                  {lista.length === 0 && <li className="py-4 text-center text-zinc-500">Nenhum pagamento {pagosTodos ? "ainda" : "neste mês"}.</li>}
+                </ul>
+              </div>
+            );
+          })()}
           {m.atraso.length > 0 && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{m.atraso.length} {m.atraso.length === 1 ? "loja ativa está" : "lojas ativas estão"} com pagamento vencido: {m.atraso.slice(0, 6).map((l) => l.nome).join(", ")}{m.atraso.length > 6 ? "…" : ""}. <Link href="/admin" className="underline">Ver na lista</Link></p>}
         </section>
 
